@@ -60,7 +60,7 @@ local function create()
 
     -- Onglets plats avec repère doré / flat tabs with a gold marker
     local opts = {}
-    for _, t in ipairs(UI.order) do opts[#opts + 1] = { t.key, t.label } end
+    for _, t in ipairs(UI.order) do opts[#opts + 1] = { t.key, ns.T(t.label) } end
     local tabW = math.floor((UI.WIDTH - 32) / math.max(#opts, 1)) + 1
     local tabs = W.Segmented(f, opts, function() return UI.current end, function(v) UI.Show(v) end, tabW, 26, "GameFontNormal")
     tabs:SetPoint("TOPLEFT", 16, -40)

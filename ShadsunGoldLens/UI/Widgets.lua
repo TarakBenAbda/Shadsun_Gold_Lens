@@ -26,7 +26,7 @@ function W.Text(parent, template, text, justify, width)
     local fs = parent:CreateFontString(nil, "ARTWORK", template or "GameFontHighlight")
     fs:SetJustifyH(justify or "LEFT")
     if width then fs:SetWidth(width) end
-    if text then fs:SetText(text) end
+    if text then fs:SetText(ns.T(text)) end
     return fs
 end
 
@@ -42,7 +42,7 @@ end
 function W.Button(parent, text, w, h, onClick)
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     b:SetSize(w or 100, h or 22)
-    b:SetText(text)
+    b:SetText(ns.T(text))
     if onClick then b:SetScript("OnClick", onClick) end
     return b
 end
@@ -149,8 +149,8 @@ W.FIELD_BG = { 0.02, 0.025, 0.035, 0.92 }
 
 local function tip(owner, title, text, anchor)
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_TOP")
-    GameTooltip:SetText(title, 1, 0.82, 0)
-    if text then GameTooltip:AddLine(text, 1, 1, 1, true) end
+    GameTooltip:SetText(ns.T(title), 1, 0.82, 0)
+    if text then GameTooltip:AddLine(ns.T(text), 1, 1, 1, true) end
     GameTooltip:Show()
 end
 W.ShowTip = tip
@@ -474,6 +474,7 @@ function W.Dropdown(parent, w, prefix, getText, build, onSelect, tipText)
     W.SetArrow(arrow, "down")
     arrow:SetVertexColor(W.GOLD[1], W.GOLD[2], W.GOLD[3])
     b.arrow = arrow
+    prefix = ns.T(prefix)
     b.prefix = prefix
     function b:Refresh()
         self:SetText(prefix .. U.Color("ffffffff", getText() or "?"))
@@ -501,8 +502,8 @@ end
 function W.Cycle(parent, w, prefix, options, get, set, tipText)
     local b
     local function labelOf(v)
-        for _, o in ipairs(options) do if o[1] == v then return o[2] end end
-        return options[1] and options[1][2] or "?"
+        for _, o in ipairs(options) do if o[1] == v then return ns.T(o[2]) end end
+        return options[1] and ns.T(options[1][2]) or "?"
     end
     local function step(dir)
         local cur, idx = get(), 1
@@ -513,7 +514,7 @@ function W.Cycle(parent, w, prefix, options, get, set, tipText)
     end
     b = W.Dropdown(parent, w, prefix, function() return labelOf(get()) end, function()
         local items, cur = {}, get()
-        for _, o in ipairs(options) do items[#items + 1] = { text = o[2], value = o[1], checked = (o[1] == cur), color = o[3] } end
+        for _, o in ipairs(options) do items[#items + 1] = { text = ns.T(o[2]), value = o[1], checked = (o[1] == cur), color = o[3] } end
         return items
     end, function(v) set(v) end, tipText)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -544,7 +545,7 @@ function W.Segmented(parent, options, get, set, w, h, font)
         b.label:SetJustifyH("CENTER")
         b:SetPoint("TOPLEFT", x, 0)
         x = x + bw - 1
-        b:SetText(o[2])
+        b:SetText(ns.T(o[2]))
         b.value = o[1]
         b.bar = b:CreateTexture(nil, "OVERLAY")
         b.bar:SetHeight(2)
@@ -674,8 +675,8 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
             end)
             h:SetScript("OnEnter", function(self)
                 fs:SetTextColor(1, 1, 1)
-                tip(self, c.label, (c.tip and (c.tip .. "\n") or "") .. "Cliquez pour trier."
-                    .. (onMenu and "\nClic droit : choisir les colonnes." or ""))
+                tip(self, c.label, (c.tip and (ns.T(c.tip) .. "\n") or "") .. ns.T("Cliquez pour trier.")
+                    .. (onMenu and ("\n" .. ns.T("Clic droit : choisir les colonnes.")) or ""))
             end)
             h:SetScript("OnLeave", function() fs:SetTextColor(1, 0.82, 0); GameTooltip:Hide() end)
         end

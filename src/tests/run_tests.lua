@@ -2186,6 +2186,72 @@ do
     check("Aucune erreur interne (bloc v0.16.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
 end
 
+-- =============================================================================
+-- 14. v0.17.0 (étape 1) : langue de l'interface — détection, réglage manuel
+-- =============================================================================
+do
+    local function bootLang(locale, pref)
+        M.locale = locale
+        local G = pref and { settings = { language = pref } } or {}
+        local ns = boot({}, G, {})
+        return ns, G
+    end
+    local function fmtCount(s) local n = 0; for _ in s:gmatch("%%[%d%.]*[dsfx]") do n = n + 1 end; return n end
+    local ns = bootLang("frFR")
+    check("Langue : client français → français ; réglage « auto » par défaut", ns.Lang() == "fr" and ns.settings.language == "auto"
+        and ns.L.BUY == "Achat PNJ" and ns.T("Objet") == "Objet")
+    ns.UI.Show("opp")
+    check("Français : onglets et sous-onglets inchangés", ns.UI.tabs.opp:GetText() == "Opportunités"
+        and ns.UI.pages.opp.tabs.buttons[1]:GetText() == "PNJ » HDV")
+    -- Cohérence des traductions : toutes les clés ns.L traduites, mêmes « %s / %d »
+    local missingL, badFmt = {}, {}
+    for k, v in pairs(ns.L) do
+        if type(v) == "string" then
+            local e = ns.L_EN[k]
+            if not e then missingL[#missingL + 1] = k elseif fmtCount(e) ~= fmtCount(v) then badFmt[#badFmt + 1] = k end
+        end
+    end
+    for fr, en in pairs(ns.EN) do if fmtCount(fr) ~= fmtCount(en) then badFmt[#badFmt + 1] = fr end end
+    check("Traductions : toutes les clés de Locale/frFR.lua ont leur anglais", #missingL == 0, table.concat(missingL, ", "))
+    check("Traductions : mêmes paramètres (%s, %d) en français et en anglais", #badFmt == 0, table.concat(badFmt, " | "))
+    -- Client anglais
+    ns = bootLang("enUS")
+    check("Langue : client anglais → anglais (clés ns.L et textes)", ns.Lang() == "en" and ns.L.BUY == "Vendor buy"
+        and ns.T("Opportunités") == "Opportunities" and ns.T("%d objet inconnu", 2) == "2 objet inconnu")
+    ns.UI.Show("opp")
+    check("Anglais : onglets et sous-onglets traduits", ns.UI.tabs.opp:GetText() == "Opportunities" and ns.UI.tabs.markets:GetText() == "Markets"
+        and ns.UI.pages.opp.tabs.buttons[1]:GetText() == "Vendor » AH" and ns.UI.pages.opp.tabs.buttons[3]:GetText() == "AH » AH")
+    M.ProcessItem(GameTooltip, 159)
+    local tx = strip(joined(GameTooltip))
+    check("Anglais : infobulle avec les libellés anglais (« Vendor buy »)", tx:find("Vendor buy", 1, true) ~= nil, tx)
+    ns = bootLang("deDE")
+    check("Langue : client allemand (non pris en charge) → anglais", ns.Lang() == "en")
+    ns = bootLang("enUS", "fr")
+    check("Réglage manuel « Français » sur un client anglais → français", ns.Lang() == "fr" and ns.L.BUY == "Achat PNJ")
+    ns = bootLang("frFR", "en")
+    check("Réglage manuel « English » sur un client français → anglais (pour tester)", ns.Lang() == "en" and ns.L.BUY == "Vendor buy")
+    ns = bootLang("frFR", "xx")
+    check("Valeur de réglage inconnue → automatique", ns.settings.language == "auto" and ns.Lang() == "fr")
+    -- Paramètres : sélecteur de langue et bouton « Appliquer »
+    ns.UI.Show("options")
+    local op = ns.UI.pages.options
+    local reloaded = 0
+    _G.ReloadUI = function() reloaded = reloaded + 1 end
+    check("Paramètres : sélecteur « Langue » (Automatique / Français / English)", op.languageButton ~= nil
+        and strip(op.languageButton:GetText()):find("Automatique / Automatic", 1, true) ~= nil, op.languageButton and op.languageButton:GetText())
+    op.languageButton:Select("en")
+    op.languageApply:Click()
+    check("Paramètres : choix « English » enregistré, « Appliquer » recharge l'interface", ns.settings.language == "en" and reloaded == 1)
+    -- Commande /sgl lang
+    SlashCmdList.SHADSUNGOLDLENS("lang fr")
+    check("/sgl lang fr : réglage enregistré et rechargement", ns.settings.language == "fr" and reloaded == 2)
+    SlashCmdList.SHADSUNGOLDLENS("lang xyz")
+    check("/sgl lang xyz : message d'aide, rien ne change", ns.settings.language == "fr" and reloaded == 2
+        and M.printed[#M.printed]:find("/sgl lang fr | en | auto", 1, true) ~= nil)
+    check("Aucune erreur interne (bloc langue)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
+    M.locale = "frFR"
+end
+
 rprint("")
 for _, l in ipairs(results) do rprint(l) end
 rprint("")

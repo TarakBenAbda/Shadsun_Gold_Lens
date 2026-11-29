@@ -93,6 +93,15 @@ SlashCmdList.SHADSUNGOLDLENS = function(msg)
         elseif cmd == "info" then
             local id = U.ItemID(rest) or ns.lastItem
             if id then itemInfoToChat(id) else U.Print("usage : /sgl info <ID>") end
+        elseif cmd == "lang" or cmd == "langue" or cmd == "language" then
+            local v = rest:lower()
+            if v == "fr" or v == "en" or v == "auto" then
+                ns.settings.language = v
+                U.Print(ns.T("langue : %s — rechargement de l'interface…", ns.LANG_LABELS[v]))
+                ReloadUI()
+            else
+                U.Print(ns.T("usage : /sgl lang fr | en | auto"))
+            end
         elseif cmd == "minimap" then
             ns.settings.minimap.hide = not ns.settings.minimap.hide
             ns.Minimap.Apply()

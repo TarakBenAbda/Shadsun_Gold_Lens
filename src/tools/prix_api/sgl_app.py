@@ -30,6 +30,8 @@ if HERE not in sys.path:
 
 import sgl_prix_api as E   # noqa: E402
 import sgl_core as core    # noqa: E402
+import sgl_i18n as I18N    # noqa: E402
+from sgl_i18n import t     # noqa: E402
 
 # --- Mode sans fenêtre : une mise à jour (processus enfant de la boucle) -----
 if __name__ == "__main__" and "--maj" in sys.argv:
@@ -160,6 +162,10 @@ class CanvasButton:
     def _click(self):
         if self.state != "disabled":
             self.cmd()
+
+    def cget(self, key):
+        """Libellé (text) ou état (state) du bouton / button label or state."""
+        return self.c.itemcget(self.txt, "text") if key == "text" else getattr(self, key, None)
 
     def configure(self, state=None, text=None, **kw):
         if state is not None:
@@ -322,6 +328,7 @@ class App:
         self._banner_action = None
         self.busy_online = False
         self.cfg = core.load()
+        I18N.set_preference(self.cfg["app"].get("langue", "auto"))
         core.setup_engine()
         self.tray = None
         self.quitting = False
@@ -575,7 +582,7 @@ class App:
         TH.frame(bg, k)
         c = self.canvas
         c.create_image(0, 0, image=self._photo(bg), anchor="nw")
-        self._header_texts(k, X, Y, "Prix des hôtels des ventes", "")
+        self._header_texts(k, X, Y, t("Prix des hôtels des ventes"), "")
         # Versions de l'application et de l'add-on, avec leur état (mis à jour par refresh_main)
         hx, hy = self.HB[0], self.HB[1]
         self._ver_anchor = (X(hx + 154), Y(hy + 70), k)
@@ -590,7 +597,7 @@ class App:
         self.cards = {}
         for i, fac in enumerate(E.FACTIONS):
             cx = self._card_x[i]
-            c.create_text(X(cx + 106), Y(cy0 + 32), text=FAC_NAMES[fac], anchor="w", fill=FAC_COLORS[fac],
+            c.create_text(X(cx + 106), Y(cy0 + 32), text=t(FAC_NAMES[fac]), anchor="w", fill=FAC_COLORS[fac],
                           font=(SERIF, -int(20 * k), "bold"))
             l1 = CanvasText(c, c.create_text(X(cx + 107), Y(cy0 + 58), text="", anchor="w", fill=DIM, font=(SANS, -int(13 * k))))
             l2 = CanvasText(c, c.create_text(X(cx + 18), Y(cy0 + 116), text="", anchor="w", fill=TEXT, font=(SANS, -int(21 * k), "bold")))
@@ -602,7 +609,7 @@ class App:
         # Bandeau « nouvelle version de l'add-on »
         self.banner_txt = CanvasText(c, c.create_text(X(526), Y(561), text="", anchor="w", fill=GOLD,
                                                       font=(SANS, -int(14 * k), "bold")))
-        self.banner_btn = CanvasButton(self, X(1036), Y(545), int(196 * k), int(32 * k), "Installer l'add-on",
+        self.banner_btn = CanvasButton(self, X(1036), Y(545), int(196 * k), int(32 * k), t("Installer l'add-on"),
                                        self.install_addon_now, "blue", None, k, font=(SANS, -int(13 * k), "bold"))
         self.banner_btn.set_visible(False)
         # Boutons (icônes fournies)
@@ -614,15 +621,15 @@ class App:
                 ("Dossier AddOns", self.open_addons, "blue", "icone_coffre.png", 192)]
         self.buttons = {}
         for text, cmd, kind, ic, w in spec:
-            self.buttons[text] = CanvasButton(self, X(x), Y(y), int(w * k), int(h * k), text, cmd, kind, ic, k,
+            self.buttons[text] = CanvasButton(self, X(x), Y(y), int(w * k), int(h * k), t(text), cmd, kind, ic, k,
                                               font=(SANS, -int(13 * k), "bold"))
             x += w + bgap
-        self.buttons["Quitter"] = CanvasButton(self, X(1104), Y(53), int(128 * k), int(42 * k), "Quitter", self.quit,
+        self.buttons["Quitter"] = CanvasButton(self, X(1104), Y(53), int(128 * k), int(42 * k), t("Quitter"), self.quit,
                                                "blue", "icone_griffon.png", k, font=(SANS, -int(13 * k), "bold"))
         self.btn_update = self.buttons["Mettre à jour maintenant"]
         # Pied de page
         self._info_icon = self._photo(TH.icon("info", int(16 * k)))
-        foot = "En jeu : /reload (ou le bouton Recharger de l'onglet Marchés) charge les nouveaux prix."
+        foot = t("En jeu : /reload (ou le bouton Recharger de l'onglet Marchés) charge les nouveaux prix.")
         c.create_image(X(470), Y(712), image=self._info_icon, anchor="w")
         c.create_text(X(494), Y(712), text=foot, anchor="w", fill=DIM, font=(SANS, -int(14 * k)))
         if self.cfg["source"].get("type") == "foreverah":
@@ -1101,8 +1108,8 @@ class App:
             text, action = "Téléchargement en cours…", None
         self._banner_action = action
         self.banner_txt.configure(text=text)
-        self.banner_btn.configure(text=("Mettre à jour" if core.can_self_update() else "Télécharger")
-                                  if action == "app" else "Installer l'add-on")
+        self.banner_btn.configure(text=t("Mettre à jour" if core.can_self_update() else "Télécharger")
+                                  if action == "app" else t("Installer l'add-on"))
         self._draw_versions()
         self.banner_btn.set_visible(action is not None)
         self.btn_update.configure(state="disabled" if (self.busy_update or sch.running) else "normal")
@@ -1129,7 +1136,7 @@ class App:
             x = (bb[2] if bb else x + 200 * k) + 22 * k
         # Lien « Vérifier » : vérification immédiate des mises à jour
         busy = getattr(self, "checking", False)
-        link = c.create_text(x - 6 * k, y, text="Vérification…" if busy else "\u21bb Vérifier", anchor="w",
+        link = c.create_text(x - 6 * k, y, text=t("Vérification…") if busy else t("\u21bb Vérifier"), anchor="w",
                              fill=DIM if busy else GOLD, font=(SANS, -int(13 * k), "underline"), tags="versions")
         self._ver_items.append(link)
         self.check_link = link
@@ -1137,6 +1144,30 @@ class App:
             c.tag_bind(link, "<Button-1>", lambda e: self.check_updates_now())
             c.tag_bind(link, "<Enter>", lambda e: c.configure(cursor="hand2"))
             c.tag_bind(link, "<Leave>", lambda e: c.configure(cursor=""))
+        # Lien de langue : bascule vers l'autre langue (réglage manuel, pour tester)
+        # Language link: switches to the other language (manual setting, for testing)
+        bb = c.bbox(link)
+        lx = (bb[2] if bb else x + 80 * k) + 18 * k
+        other = "en" if I18N.lang() == "fr" else "fr"
+        lang_link = c.create_text(lx, y, text=I18N.PREF_LABELS[other], anchor="w", fill=GOLD,
+                                  font=(SANS, -int(13 * k), "underline"), tags="versions")
+        self._ver_items.append(lang_link)
+        self.lang_link = lang_link
+        c.tag_bind(lang_link, "<Button-1>", lambda e, o=other: self.set_language(o))
+        c.tag_bind(lang_link, "<Enter>", lambda e: c.configure(cursor="hand2"))
+        c.tag_bind(lang_link, "<Leave>", lambda e: c.configure(cursor=""))
+
+    def set_language(self, pref):
+        """Change la langue (auto, fr, en), l'enregistre et redessine la fenêtre.
+        Changes the language (auto, fr, en), saves it and redraws the window."""
+        I18N.set_preference(pref)
+        self.cfg["app"]["langue"] = I18N.preference()
+        core.save(self.cfg)
+        if self.tray:                      # libellés du menu de l'icône / tray menu labels
+            self._stop_tray()
+            self._start_tray()
+        if self.mode == "main":
+            self._render()
 
     def install_addon_now(self):
         action = self._banner_action
@@ -1302,11 +1333,15 @@ class App:
         if not HAS_TRAY or self.tray:
             return
         try:
+            def lang_item(pref):
+                return pystray.MenuItem(I18N.PREF_LABELS[pref], lambda: self.q.put(("language", pref)),
+                                        checked=lambda item, p=pref: I18N.preference() == p, radio=True)
             menu = pystray.Menu(
-                pystray.MenuItem("Ouvrir", lambda: self.q.put(("show",)), default=True),
-                pystray.MenuItem("Mettre à jour maintenant", lambda: self.q.put(("update",))),
-                pystray.MenuItem("Vérifier les nouvelles versions", lambda: self.q.put(("check_versions",))),
-                pystray.MenuItem("Quitter", lambda: self.q.put(("quit",))))
+                pystray.MenuItem(t("Ouvrir"), lambda: self.q.put(("show",)), default=True),
+                pystray.MenuItem(t("Mettre à jour maintenant"), lambda: self.q.put(("update",))),
+                pystray.MenuItem(t("Vérifier les nouvelles versions"), lambda: self.q.put(("check_versions",))),
+                pystray.MenuItem(t("Langue") + " / Language", pystray.Menu(*[lang_item(p) for p in I18N.PREFS])),
+                pystray.MenuItem(t("Quitter"), lambda: self.q.put(("quit",))))
             self.tray = pystray.Icon(core.APP_ID, coin_image(64), core.APP_NAME, menu)
             self.tray.run_detached()
         except Exception:
@@ -1391,10 +1426,10 @@ class App:
                     self.cb_rs.current(keys.index(key))
                     self._rs_changed(key)
         elif kind == "sched":
-            t, d = ev[1], ev[2]
-            if t == "debut":
+            phase, d = ev[1], ev[2]
+            if phase == "debut":
                 self.busy_update = True
-            elif t == "fin":
+            elif phase == "fin":
                 self.busy_update = False
                 self.last_code = d.get("code")
                 if self.tray and self.last_code not in (0, None):
@@ -1403,6 +1438,8 @@ class App:
                     except Exception:
                         pass
             self.refresh_main()
+        elif kind == "language":
+            self.set_language(ev[1])
         elif kind == "show":
             self.show()
         elif kind == "check_versions":

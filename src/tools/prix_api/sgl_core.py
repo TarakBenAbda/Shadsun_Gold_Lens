@@ -113,7 +113,7 @@ def toc_version(addon_dir):
 # Configuration
 # -----------------------------------------------------------------------------
 APP_DEFAULTS = {
-    "app": {"assistant_fait": "0", "version": APP_VERSION, "avis_zone_vu": "0"},
+    "app": {"assistant_fait": "0", "version": APP_VERSION, "avis_zone_vu": "0", "langue": "auto"},
     "source": {"type": "foreverah"},
     "marche": {"region": "eu", "type_marche": "", "hdv_alliance": "", "hdv_horde": "", "hdv_neutre": "",
                "prix_annonce": "total", "namespace": "dynamic-forever-{region}", "ruleset_api": "1"},

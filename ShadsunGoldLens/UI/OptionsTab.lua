@@ -118,6 +118,22 @@ ns.UI.RegisterTab("options", "Paramètres", function(page)
         function() return ns.settings.ah.speed end,
         function(v) ns.settings.ah.speed = v end))
     speedBtn:SetPoint("TOPLEFT", x2, yb - 96)
+    -- Langue de l'interface (1.8 / 0.17) : appliquée au rechargement
+    local langOpts = {}
+    for _, k in ipairs(ns.LANGS) do langOpts[#langOpts + 1] = { k, ns.LANG_LABELS[k] } end
+    local langBtn = add(W.Cycle(page, 250, ns.T("Langue") .. " : ", langOpts,
+        function() return ns.settings.language or "auto" end,
+        function(v) ns.settings.language = v end,
+        ns.T("Automatique : français si le jeu est en français, anglais sinon. Le changement s'applique au rechargement de l'interface.")))
+    langBtn:SetPoint("TOPLEFT", x2, yb - 152)
+    page.languageButton = langBtn
+    local applyLang = W.Button(page, "Appliquer (recharger)", 150, 22, function() ReloadUI() end)
+    applyLang:SetPoint("LEFT", langBtn, "RIGHT", 8, 0)
+    applyLang:SetScript("OnEnter", function(self)
+        W.ShowTip(self, ns.T("Langue"), ns.T("Recharge l'interface du jeu (/reload) pour appliquer la langue choisie."))
+    end)
+    applyLang:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    page.languageApply = applyLang
     local dbBtn = W.Button(page, "État de la base de données", 190, 22, function() ns.UI.Show("db") end)
     dbBtn:SetPoint("TOPLEFT", 4, -460)
 

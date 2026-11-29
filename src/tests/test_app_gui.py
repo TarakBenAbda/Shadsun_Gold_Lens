@@ -24,6 +24,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(tempfile.gettempdir(), 
 os.makedirs(OUT, exist_ok=True)
 
 tmp = tempfile.mkdtemp(prefix="sgl_gui_")
+os.environ["SGL_LANGUE_SYSTEME"] = "fr"   # Windows en français (détection de la langue)
 os.environ["SGL_DATA_DIR"] = os.path.join(tmp, "appdata")
 forever = os.path.join(tmp, "World of Warcraft", "_forever_")
 os.makedirs(os.path.join(forever, "Interface", "AddOns"))
@@ -224,6 +225,29 @@ check("Nom du personnage affiché en petit, avec sa localisation fixe (PVP · EU
 check("Fenêtre principale dessinée : 5 boutons, symboles des HDV, bouton principal actif",
       sorted(a.buttons) == sorted(["Mettre à jour maintenant", "Journal", "Paramètres", "Dossier AddOns", "Quitter"])
       and a.btn_update.state == "normal")
+# Langue (1.8) : détection, lien de bascule dans l'en-tête, retour en automatique
+import sgl_i18n as I18N   # noqa: E402
+check("Langue : Windows en français → français ; lien « English » dans l'en-tête",
+      I18N.lang() == "fr" and a.canvas.itemcget(a.lang_link, "text") == "English")
+a.set_language("en")
+pump(root, 0.3)
+heads = [a.canvas.itemcget(i, "text") for i in a.canvas.find_all() if a.canvas.type(i) == "text"]
+check("Langue : bascule en anglais — titre, cartes, boutons, pied de page ; réglage enregistré",
+      "Auction house prices" in heads and "Alliance AH" in heads and a.buttons["Journal"].cget("text") == "Log"
+      and a.buttons["Mettre à jour maintenant"].cget("text") == "Update now"
+      and core.load()["app"]["langue"] == "en" and a.canvas.itemcget(a.lang_link, "text") == "Français", heads[:8])
+check("Langue : en anglais, lien « Check »", a.canvas.itemcget(a.check_link, "text").endswith("Check"))
+a.set_language("auto")
+pump(root, 0.3)
+check("Langue : retour en automatique → français (Windows en français)",
+      I18N.lang() == "fr" and a.buttons["Journal"].cget("text") == "Journal" and core.load()["app"]["langue"] == "auto")
+os.environ["SGL_LANGUE_SYSTEME"] = "de"
+check("Détection : Windows en allemand (langue non prise en charge) → anglais ; valeur inconnue → automatique",
+      I18N.detect() == "en" and I18N.set_preference("xx") == "en" and I18N.preference() == "auto")
+os.environ["SGL_LANGUE_SYSTEME"] = "fr"
+I18N.set_preference("auto")
+check("Traduction : texte absent du dictionnaire → reste en français ; mise en forme %",
+      I18N.t("Texte inconnu %d", 3) == "Texte inconnu 3")
 # Fenêtre minuscule (cas du premier affichage sous Windows) : pas de plantage
 root.geometry("200x120")
 pump(root, 0.6)

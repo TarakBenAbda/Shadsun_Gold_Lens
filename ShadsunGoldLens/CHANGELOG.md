@@ -1,5 +1,17 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## En cours : 0.17.0 et application 1.8.0 — version anglaise (non publiée)
+
+### Étape 1 — mécanique de la langue (28 novembre 2026)
+- **Add-on** : langue détectée d'après le client du jeu (français → français ; toute autre langue → anglais).
+  - Réglage manuel : Paramètres → **Langue : Automatique / Français / English**, puis **« Appliquer (recharger) »** ; ou `/sgl lang en`, `/sgl lang fr`, `/sgl lang auto`.
+  - Traduits à cette étape : onglets et sous-onglets, aides des en-têtes de colonnes, toutes les lignes de l'infobulle d'objet (Locale/enUS.lua).
+  - Un texte pas encore traduit reste en français (jamais d'erreur).
+- **Application** : langue détectée d'après l'affichage de Windows (français → français ; sinon anglais).
+  - Réglage manuel : lien **« English » / « Français »** dans l'en-tête, à droite de « ↻ Vérifier » ; menu de l'icône → **Langue / Language** (Automatique, Français, English). Changement immédiat, enregistré dans `[app] langue`.
+  - Traduits à cette étape : titre, cartes des HDV, boutons, bandeau, pied de page, menu de l'icône.
+- Lexique français-anglais : `src/docs/LEXIQUE-FR-EN.md`.
+
 ## Application 1.7.1 — 26 novembre 2026
 
 Add-on inchangé (0.16.1).

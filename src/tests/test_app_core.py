@@ -29,6 +29,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools", "prix_api"))
 TMP = tempfile.mkdtemp(prefix="sgl_core_")
+os.environ["SGL_LANGUE_SYSTEME"] = "fr"   # Windows en français (détection de la langue)
 os.environ["SGL_DATA_DIR"] = os.path.join(TMP, "appdata")
 
 import sgl_prix_api as E   # noqa: E402

@@ -41,6 +41,7 @@ DB.defaults = {
     columns = {},              -- colonnes affichées par tableau (0.16)
     display = { coinIcons = true, mainScale = 1 },
     debug = false,
+    language = "auto",         -- "auto" | "fr" | "en" (0.17)
 }
 
 -- Fusion récursive des valeurs par défaut sans écraser l'existant.
@@ -135,6 +136,8 @@ ns.OnInit(function()
     DB.G, DB.C = G, C
     DB.settings = G.settings
     ns.settings = G.settings
+    if G.settings.language ~= "fr" and G.settings.language ~= "en" then G.settings.language = "auto" end
+    ns.ApplyLanguage()          -- clés ns.L en anglais si besoin (Locale/enUS.lua)
 end)
 
 function DB.ResetSettings()
