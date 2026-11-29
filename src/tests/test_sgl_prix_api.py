@@ -14,6 +14,8 @@
  EN : Offline tests of the API tool against a local fake server.
 ===============================================================================
 """
+import os as _os
+_os.environ["SGL_LANGUE_SYSTEME"] = "fr"   # messages du moteur en français (détection de la langue)
 import base64
 import gzip
 import json

@@ -19,6 +19,13 @@
 - Restent dans la langue du client : noms d'objets, de zones, de catégories et de qualités fournis par le jeu ; noms des PNJ (français ou anglais selon le client).
 - Contrôles : `src/tests/check_traductions.py` échoue si un texte affiché n'a pas d'anglais (ou n'a pas les mêmes paramètres %s / %d) ; un test parcourt toute l'interface en anglais et échoue s'il reste un texte français visible.
 
+### Étape 3 — application entièrement traduite (28 novembre 2026)
+- Fenêtre principale (état, cartes, informations, bandeau, versions), assistant en 4 étapes, guide pas à pas de la clé Blizzard (y compris la phrase « Intended Use » à copier), messages, menu de l'icône, notifications.
+- **Journal des mises à jour** dans la langue choisie : « RESULT: OK » / « RÉSULTAT : OK » ; les deux formes sont reconnues (journal mêlant les deux langues après un changement).
+- Formats anglais : milliers « 196,937 », dates « 26 Nov 18:22 », types de serveur « RP », « RP-PvP », régions « Americas », « Korea »…
+- Le fichier de prix pour le jeu (`Prix.lua`) ne change pas selon la langue (données techniques).
+- Contrôles : `src/tests/check_traductions_app.py` (chaque texte affiché a son anglais et passe par la traduction) ; tests de l'assistant, du guide, de la fenêtre principale et du journal en anglais.
+
 ## Application 1.7.1 — 26 novembre 2026
 
 Add-on inchangé (0.16.1).

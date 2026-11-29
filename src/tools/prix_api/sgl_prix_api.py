@@ -56,6 +56,8 @@ import time
 import threading
 import traceback
 
+from sgl_i18n import t as _t   # langue des messages (journal) / message language
+
 
 # Python d'Anaconda lancé sans « conda activate » (tâche planifiée) : les DLL
 # de chiffrement (Library\bin) doivent être trouvables avant d'importer
@@ -142,10 +144,11 @@ def ruleset_of(house_id):
     return None
 
 
-def ruleset_label(key):
+def ruleset_label(key, raw=False):
+    """Libellé du type de serveur, traduit (raw : tel quel, pour le module Prix.lua)."""
     for k, label, _ in RULESETS:
         if k == key:
-            return label
+            return label if raw else _t(label)
     return key or "?"
 
 
@@ -161,8 +164,8 @@ def suggest_ruleset(realm):
 def banner():
     line = "=" * 70
     print(line)
-    print(" Shadsun Gold Lens — prix des HDV v" + TOOL_VERSION)
-    print(" Auteur : " + AUTHOR)
+    print(_t(" Shadsun Gold Lens — prix des HDV v") + TOOL_VERSION)
+    print(_t(" Auteur : ") + AUTHOR)
     print(line)
 
 
@@ -191,8 +194,8 @@ def load_config(path):
     for sec, vals in DEFAULTS.items():
         cfg[sec] = dict(vals)
     if not os.path.exists(path):
-        raise Erreur("Fichier de configuration introuvable : %s\n"
-                     "Copiez sgl_prix_api.exemple.ini en sgl_prix_api.ini et remplissez-le (voir GUIDE-API.md)." % path)
+        raise Erreur(_t("Fichier de configuration introuvable : %s\n"
+                     "Copiez sgl_prix_api.exemple.ini en sgl_prix_api.ini et remplissez-le (voir GUIDE-API.md).") % path)
     with open(path, encoding="utf-8-sig") as f:
         cfg.read_file(f)
     return cfg
@@ -231,7 +234,7 @@ class Http:
                 break
             parts.append(chunk)
             if time.time() - start > REQ_DEADLINE:
-                raise TimeoutError("téléchargement trop lent (plus de %d s)" % REQ_DEADLINE)
+                raise TimeoutError(_t("téléchargement trop lent (plus de %d s)") % REQ_DEADLINE)
         return b"".join(parts)
 
     attempts = None   # None : ATTEMPTS (les indicateurs facultatifs n'essaient qu'une fois)
@@ -241,7 +244,7 @@ class Http:
         tries = self.attempts or ATTEMPTS
         for attempt in range(1, tries + 1):
             if attempt > 1:
-                print("  nouvelle tentative %d/%d (%s)…" % (attempt, tries, last), flush=True)
+                print(_t("  nouvelle tentative %d/%d (%s)…") % (attempt, tries, last), flush=True)
                 time.sleep(3 * attempt)
             try:
                 with urllib.request.urlopen(req, timeout=NET_TIMEOUT) as r:
@@ -251,18 +254,18 @@ class Http:
                     return data, r.headers
             except urllib.error.HTTPError as e:
                 if e.code == 401:
-                    raise Erreur("Clé refusée (401) : vérifiez client_id et client_secret.")
+                    raise Erreur(_t("Clé refusée (401) : vérifiez client_id et client_secret."))
                 if e.code == 404:
-                    raise Erreur("Introuvable (404) : %s" % what)
+                    raise Erreur(_t("Introuvable (404) : %s") % what)
                 if e.code in (429, 500, 502, 503, 504):
-                    last = "erreur HTTP %d" % e.code
+                    last = _t("erreur HTTP %d") % e.code
                     continue
-                raise Erreur("Erreur HTTP %d pour %s" % (e.code, what))
+                raise Erreur(_t("Erreur HTTP %d pour %s") % (e.code, what))
             except urllib.error.URLError as e:
-                last = "connexion impossible : %s" % e.reason
+                last = _t("connexion impossible : %s") % e.reason
             except (TimeoutError, OSError, http.client.HTTPException) as e:
-                last = "connexion interrompue : %s" % (e or type(e).__name__)
-        raise Erreur("Échec après %d %s (%s) : %s" % (tries, "tentatives" if tries > 1 else "tentative", last, what))
+                last = _t("connexion interrompue : %s") % (e or type(e).__name__)
+        raise Erreur(_t("Échec après %d %s (%s) : %s") % (tries, _t("tentatives" if tries > 1 else "tentative"), last, what))
 
 
 
@@ -273,7 +276,7 @@ class Api(Http):
         self.client_id = b.get("client_id", "").strip()
         self.client_secret = b.get("client_secret", "").strip()
         if not self.client_id or not self.client_secret:
-            raise Erreur("client_id et client_secret manquants dans sgl_prix_api.ini (voir GUIDE-API.md, étape 2).")
+            raise Erreur(_t("client_id et client_secret manquants dans sgl_prix_api.ini (voir GUIDE-API.md, étape 2)."))
         self.region = m.get("region", "eu").strip().lower()
         self.base = b.get("api_base").replace("{region}", self.region).rstrip("/")
         self.oauth = b.get("oauth_url")
@@ -290,10 +293,10 @@ class Api(Http):
         req = urllib.request.Request(self.oauth, data=b"grant_type=client_credentials", method="POST",
                                      headers={"Authorization": "Basic " + auth,
                                               "Content-Type": "application/x-www-form-urlencoded"})
-        data, _ = self._open(req, "jeton d'accès")
+        data, _ = self._open(req, _t("jeton d'accès"))
         tok = json.loads(data.decode("utf-8")).get("access_token")
         if not tok:
-            raise Erreur("Réponse inattendue du serveur d'authentification.")
+            raise Erreur(_t("Réponse inattendue du serveur d'authentification."))
         self.token = tok
         return tok
 
@@ -405,7 +408,7 @@ class ForeverAH(Http):
         try:
             return json.loads(data)
         except ValueError:
-            raise Erreur("Réponse illisible de Forever AH pour %s (site en maintenance ?)." % path)
+            raise Erreur(_t("Réponse illisible de Forever AH pour %s (site en maintenance ?).") % path)
 
     def houses(self):
         """HDV réels de la région : [{id, key, name, faction, snapshot}]."""
@@ -441,7 +444,7 @@ class ForeverAH(Http):
             if h["id"] == hid:
                 key = h["key"]
         if key is None:
-            raise Erreur("HDV %d absent de Forever AH pour la région %s." % (hid, self.region.upper()))
+            raise Erreur(_t("HDV %d absent de Forever AH pour la région %s.") % (hid, self.region.upper()))
         # La table est paginée : 50 lignes par défaut, 200 au plus (limit / offset).
         # Avant 1.7.1, seule la 1re page était lue : 50 objets par HDV.
         rows, offset, obj, announced = [], 0, None, 0
@@ -449,7 +452,7 @@ class ForeverAH(Http):
             page = self._get("/v1/houses/%s/market?limit=%d&offset=%d" % (key, FAH_PAGE, offset))
             prow = page.get("rows") if isinstance(page, dict) else None
             if not isinstance(prow, list):
-                raise Erreur("Réponse inattendue de Forever AH (pas de table « rows ») pour l'HDV %d." % hid)
+                raise Erreur(_t("Réponse inattendue de Forever AH (pas de table « rows ») pour l'HDV %d.") % hid)
             if obj is None:
                 obj = page
                 announced = page.get("total") if isinstance(page.get("total"), int) else 0
@@ -477,7 +480,7 @@ class ForeverAH(Http):
             total += int(cur.get("listings") or qty or 0)
             newest = max(newest, iso_time(cur.get("ts")))
         if announced > len(rows):
-            print("  (Forever AH : %d lignes reçues sur %d annoncées)" % (len(rows), announced))
+            print(_t("  (Forever AH : %d lignes reçues sur %d annoncées)") % (len(rows), announced))
         when = iso_time(obj.get("as_of")) or newest or int(time.time())
         out = {"time": when, "total": total, "items": items, "stats": stats}
         os.makedirs(self.cache_dir, exist_ok=True)
@@ -538,13 +541,13 @@ def fetch_stats(cfg, ids, fah=None, log=print):
         # Moyennes sur 14 jours : inutile de relire toute la table chaque heure
         fah.cache_minutes = max(fah.cache_minutes, FAH_STATS_MINUTES)
     except Exception as e:
-        log("  (indicateurs Forever AH indisponibles : %s)" % e)
+        log(_t("  (indicateurs Forever AH indisponibles : %s)") % e)
         return out
     for key, hid in ids.items():
         try:
             out[key] = fah.market(hid).get("stats") or {}
         except Exception as e:
-            log("  (indicateurs Forever AH indisponibles pour l'HDV %d : %s)" % (hid, e))
+            log(_t("  (indicateurs Forever AH indisponibles pour l'HDV %d : %s)") % (hid, e))
             if "connexion" in str(e):
                 break    # site injoignable : inutile d'essayer les autres HDV
     return out
@@ -628,7 +631,7 @@ def match_rulesets(own, fetch, factions=None, log=print):
                 commons += common
         if scores:
             score = sum(scores) / len(scores)
-            log("  %-28s : %5.1f %% de prix identiques (%d objets communs)" % (label, score * 100, commons))
+            log(_t("  %-28s : %5.1f %% de prix identiques (%d objets communs)") % (label, score * 100, commons))
             out.append((score, key, commons))
     out.sort(reverse=True)
     return out
@@ -745,7 +748,7 @@ class LuaParser:
         self.s, self.i, self.n = text, 0, len(text)
 
     def error(self, msg):
-        raise ValueError("Lua ligne %d : %s" % (self.s.count("\n", 0, self.i) + 1, msg))
+        raise ValueError(_t("Lua ligne %d : %s") % (self.s.count("\n", 0, self.i) + 1, msg))
 
     def ws(self):
         s, n = self.s, self.n
@@ -794,7 +797,7 @@ class LuaParser:
                 return "".join(out)
             out.append(c)
             self.i += 1
-        self.error("chaîne non terminée")
+        self.error(_t("chaîne non terminée"))
 
     def value(self):
         c = self.peek()
@@ -814,7 +817,7 @@ class LuaParser:
         if m:
             self.i = m.end()
             return {"true": True, "false": False, "nil": None}.get(m.group(0))
-        self.error("caractère inattendu %r" % c)
+        self.error(_t("caractère inattendu %r") % c)
 
     def table(self):
         self.i += 1
@@ -828,10 +831,10 @@ class LuaParser:
                 self.i += 1
                 k = self.value()
                 if self.peek() != "]":
-                    self.error("] attendu")
+                    self.error(_t("] attendu"))
                 self.i += 1
                 if self.peek() != "=":
-                    self.error("= attendu")
+                    self.error(_t("= attendu"))
                 self.i += 1
                 hsh[k] = self.value()
                 continue
@@ -857,12 +860,12 @@ class LuaParser:
 def read_scans(path, realm=""):
     """Scans de l'add-on : {serveur: {"A"/"H"/"N": {"time", "items": {id: (prix, qté)}}}}."""
     if not path or not os.path.exists(path):
-        raise Erreur("Fichier SavedVariables introuvable : %s\n(paramètre « savedvariables » de la section [wow])" % path)
+        raise Erreur(_t("Fichier SavedVariables introuvable : %s\n(paramètre « savedvariables » de la section [wow])") % path)
     with open(path, encoding="utf-8", errors="replace") as f:
         text = f.read()
     m = re.search(r"^ShadsunGoldLensGlobal\s*=\s*", text, re.M)
     if not m:
-        raise Erreur("ShadsunGoldLensGlobal absent de %s : connectez-vous au moins une fois avec l'add-on." % path)
+        raise Erreur(_t("ShadsunGoldLensGlobal absent de %s : connectez-vous au moins une fois avec l'add-on.") % path)
     p = LuaParser(text)
     p.i = m.end()
     g = p.value() or {}
@@ -971,29 +974,29 @@ def cmd_test(cfg, args):
         fah = ForeverAH(cfg)
         hs = fah.houses()
         if not hs:
-            raise Erreur("Forever AH ne liste aucun HDV pour la région %s." % fah.region.upper())
-        print("Forever AH joignable : %d HDV pour la région %s." % (len(hs), fah.region.upper()))
+            raise Erreur(_t("Forever AH ne liste aucun HDV pour la région %s.") % fah.region.upper())
+        print(_t("Forever AH joignable : %d HDV pour la région %s.") % (len(hs), fah.region.upper()))
         for h in hs:
             print("  %4d  %-28s  %s  (%s)" % (h["id"], h["name"], ruleset_label(ruleset_of(h["id"])), h["snapshot"] or "?"))
         return 0
     api = Api(cfg)
     api.get_token()
-    print("Clé acceptée : jeton d'accès obtenu.")
+    print(_t("Clé acceptée : jeton d'accès obtenu."))
     try:
         rs = api.rulesets()
         if rs:
-            print("Types de serveur : " + ", ".join("%s = %s" % (i, n) for i, n in rs))
+            print(_t("Types de serveur : ") + ", ".join("%s = %s" % (i, n) for i, n in rs))
     except Erreur as e:
-        print("Types de serveur indisponibles (%s)." % e)
+        print(_t("Types de serveur indisponibles (%s).") % e)
     hs = api.houses()
-    print("Hôtels des ventes (%s, %s) :" % (api.region.upper(), api.namespace))
+    print(_t("Hôtels des ventes (%s, %s) :") % (api.region.upper(), api.namespace))
     for h in hs:
         print("  %4d  %-28s  %s" % (h["id"], h["name"], LABELS.get(h["faction"], "?")))
     conf = {k: cfg["marche"].get(CFG_KEYS[k], "") for k in FACTIONS}
     if any(conf.values()):
-        print("Configurés : " + ", ".join("%s = %s" % (LABELS[k], conf[k] or "-") for k in FACTIONS))
+        print(_t("Configurés : ") + ", ".join("%s = %s" % (_t(LABELS[k]), conf[k] or "-") for k in FACTIONS))
     else:
-        print("Étape suivante : python sgl_prix_api.py identifier")
+        print(_t("Étape suivante : python sgl_prix_api.py identifier"))
     return 0
 
 
@@ -1001,50 +1004,50 @@ def cmd_identify(cfg, args, cfg_path):
     api = Api(cfg)
     scans = read_scans(cfg["wow"].get("savedvariables", "").strip(), cfg["wow"].get("serveur", "").strip())
     if not scans:
-        raise Erreur("Aucun scan dans vos SavedVariables : lisez les annonces en jeu (HDV de faction et/ou neutre), "
-                     "déconnectez-vous (sauvegarde), puis relancez.")
+        raise Erreur(_t("Aucun scan dans vos SavedVariables : lisez les annonces en jeu (HDV de faction et/ou neutre), "
+                     "déconnectez-vous (sauvegarde), puis relancez."))
     realm = max(scans, key=lambda r: sum(len(v["items"]) for v in scans[r].values()))
     own = scans[realm]
-    print("Scans utilisés : serveur « %s » — %s" % (realm, ", ".join(
-        "%s (%d objets)" % (LABELS.get(k, k), len(v["items"])) for k, v in sorted(own.items()))))
+    print(_t("Scans utilisés : serveur « %s » — %s") % (realm, ", ".join(
+        _t("%s (%d objets)") % (LABELS.get(k, k), len(v["items"])) for k, v in sorted(own.items()))))
     houses = api.houses()
     by_fac = {k: [h for h in houses if h["faction"] == k] for k in FACTIONS}
     found, modes, best_index = {}, {}, {}
     for key in ("A", "H", "N"):
         if key not in own:
             continue
-        print("\nComparaison avec votre scan %s :" % LABELS[key])
+        print(_t("\nComparaison avec votre scan %s :") % _t(LABELS[key]))
         best = None
         for idx, h in enumerate(by_fac[key]):
             data = api.house_data(h["id"])
             for mode in ("total", "unite"):
                 score, common = match_score(own[key]["items"], summarize(data, mode))
-                print("  HDV %4d  prix %-5s : %5.1f %% identiques sur %d objets communs" % (h["id"], mode, score * 100, common))
+                print(_t("  HDV %4d  prix %-5s : %5.1f %% identiques sur %d objets communs") % (h["id"], mode, score * 100, common))
                 if common >= 20 and (best is None or score > best[0]):
                     best = (score, h["id"], mode, idx, common)
         if best and best[0] >= 0.25:
             found[key], modes[key], best_index[key] = best[1], best[2], best[3]
-            print("  => %s = HDV %d (%.0f %% de prix identiques)" % (LABELS[key], best[1], best[0] * 100))
+            print(_t("  => %s = HDV %d (%.0f %% de prix identiques)") % (_t(LABELS[key]), best[1], best[0] * 100))
         else:
-            print("  => aucun HDV ne correspond nettement (scan trop ancien ou trop petit ?)")
+            print(_t("  => aucun HDV ne correspond nettement (scan trop ancien ou trop petit ?)"))
     # Les HDV des autres faction(s) : même rang que l'HDV identifié.
     ranks = set(best_index.values())
     if not found:
-        raise Erreur("Identification impossible. Utilisez « verifier <ID d'objet> » et renseignez les HDV à la main.")
+        raise Erreur(_t("Identification impossible. Utilisez « verifier <ID d'objet> » et renseignez les HDV à la main."))
     if len(ranks) > 1:
-        print("\nAttention : rangs différents selon la faction (%s). Vérifiez avec « verifier »." % best_index)
+        print(_t("\nAttention : rangs différents selon la faction (%s). Vérifiez avec « verifier ».") % best_index)
     rank = sorted(ranks)[0]
     for key in FACTIONS:
         if key not in found and rank < len(by_fac[key]):
             found[key] = by_fac[key][rank]["id"]
-            print("%s déduit par position : HDV %d (à confirmer avec « verifier »)." % (LABELS[key], found[key]))
+            print(_t("%s déduit par position : HDV %d (à confirmer avec « verifier »).") % (_t(LABELS[key]), found[key]))
     mode = None
     if modes:
         vals = list(modes.values())
         mode = max(set(vals), key=vals.count)
-        print("Prix des annonces : « %s »." % ("prix du lot entier" if mode == "total" else "prix par unité"))
+        print(_t("Prix des annonces : « %s ».") % (_t("prix du lot entier") if mode == "total" else _t("prix par unité")))
     save_hdv(cfg_path, found, mode)
-    print("\nEnregistré dans %s. Étape suivante : python sgl_prix_api.py maj" % os.path.basename(cfg_path))
+    print(_t("\nEnregistré dans %s. Étape suivante : python sgl_prix_api.py maj") % os.path.basename(cfg_path))
     return 0
 
 
@@ -1053,10 +1056,10 @@ def cmd_verify(cfg, args):
     mode = cfg["marche"].get("prix_annonce", "auto")
     mode = "total" if mode not in ("total", "unite") else mode
     iid = int(args.objet)
-    print("Objet %d — prix unitaire le plus bas et quantité dans chaque HDV :" % iid)
+    print(_t("Objet %d — prix unitaire le plus bas et quantité dans chaque HDV :") % iid)
     for h in api.houses():
         res = summarize(api.house_data(h["id"]), mode).get(iid)
-        txt = money(res[0]) + " (%d en vente)" % res[1] if res else "-"
+        txt = money(res[0]) + _t(" (%d en vente)") % res[1] if res else "-"
         print("  %4d  %-14s  %s" % (h["id"], LABELS.get(h["faction"], "?"), txt))
     return 0
 
@@ -1065,10 +1068,10 @@ def money(c):
     g, s, cu = c // 10000, (c // 100) % 100, c % 100
     parts = []
     if g:
-        parts.append("%d po" % g)
+        parts.append(_t("%d po") % g)
     if s or g:
-        parts.append("%d pa" % s)
-    parts.append("%d pc" % cu)
+        parts.append(_t("%d pa") % s)
+    parts.append(_t("%d pc") % cu)
     return " ".join(parts)
 
 
@@ -1077,27 +1080,27 @@ def cmd_update(cfg, args):
     m = cfg["marche"]
     ids = configured_houses(cfg)
     if not ids:
-        raise Erreur("Aucun HDV configuré : choisissez votre type de serveur dans l'application "
-                     "(ou lancez « python sgl_prix_api.py identifier »).")
+        raise Erreur(_t("Aucun HDV configuré : choisissez votre type de serveur dans l'application "
+                     "(ou lancez « python sgl_prix_api.py identifier »)."))
     mode = m.get("prix_annonce", "auto").strip()
     if mode not in ("total", "unite"):
         mode = "total"
     addons = args.sortie and os.path.dirname(os.path.abspath(args.sortie)) or cfg["wow"].get("addons", "").strip()
     outdir = args.sortie or os.path.join(addons, MODULE)
     if not args.sortie and (not addons or not os.path.isdir(addons)):
-        raise Erreur("Dossier AddOns introuvable : « %s » (paramètre « addons » de la section [wow])." % addons)
+        raise Erreur(_t("Dossier AddOns introuvable : « %s » (paramètre « addons » de la section [wow]).") % addons)
     api = ForeverAH(cfg) if src == "foreverah" else Api(cfg)
-    print("Source : %s" % SOURCES[src] + (" — " + FAH_CREDIT if src == "foreverah" else ""), flush=True)
+    print(_t("Source : %s") % _t(SOURCES[src]) + (" — " + _t(FAH_CREDIT) if src == "foreverah" else ""), flush=True)
     markets = {}
     for key in FACTIONS:
         if key not in ids:
             continue
         hid = ids[key]
-        print("Téléchargement %s (HDV %d)…" % (LABELS[key], hid), flush=True)
+        print(_t("Téléchargement %s (HDV %d)…") % (_t(LABELS[key]), hid), flush=True)
         t0 = time.time()
         mk = fetch_market(cfg, hid, api, mode)
         markets[key] = {"time": mk["time"], "total": mk["total"], "house": hid, "items": mk["items"], "variants": mk.get("variants") or {}}
-        print("  %d annonces, %d objets, données du %s (%d s)" % (mk["total"], len(mk["items"]),
+        print(_t("  %d annonces, %d objets, données du %s (%d s)") % (mk["total"], len(mk["items"]),
                                                                 time.strftime("%d/%m %H:%M", time.localtime(mk["time"])), time.time() - t0), flush=True)
         del mk   # libère la mémoire avant l'HDV suivant / free memory
     # Indicateurs (ventes par jour, valeur habituelle) : Forever AH, même si les prix viennent de Blizzard
@@ -1107,26 +1110,26 @@ def cmd_update(cfg, args):
             for key in markets:
                 stats[key] = api.market(markets[key]["house"]).get("stats") or {}
         else:
-            print("Indicateurs de marché (Forever AH)…", flush=True)
+            print(_t("Indicateurs de marché (Forever AH)…"), flush=True)
             stats = fetch_stats(cfg, {k: markets[k]["house"] for k in markets})
         for key, st in stats.items():
             if key in markets and st:
                 markets[key]["stats"] = st
         n = sum(len(markets[k].get("stats") or {}) for k in markets)
-        print("  %d objets avec ventes par jour et valeur habituelle" % n if n else "  aucun indicateur reçu", flush=True)
+        print(_t("  %d objets avec ventes par jour et valeur habituelle") % n if n else _t("  aucun indicateur reçu"), flush=True)
     rs = ruleset_of(next(iter(ids.values())))
     meta = {"generated": int(time.time()), "region": m.get("region", "eu").strip().lower() or "eu",
-            "ruleset": ruleset_label(rs) if rs else m.get("type_serveur", ""), "source": SOURCES[src]}
+            "ruleset": ruleset_label(rs, raw=True) if rs else m.get("type_serveur", ""), "source": SOURCES[src]}
     write_module(outdir, addon_interface(addons) if addons else "16001", meta, markets)
-    print("Module écrit : %s" % outdir)
+    print(_t("Module écrit : %s") % outdir)
     # Historique local (pour les courbes et analyses futures) : jamais bloquant.
     if cfg["outil"].get("historique", "1").strip() != "0":
         try:
             n = record_history(markets, history_path(cfg))
-            print("Historique local : %d relevés ajoutés (%s)" % (n, history_path(cfg)))
+            print(_t("Historique local : %d relevés ajoutés (%s)") % (n, history_path(cfg)))
         except Exception as e:
-            print("  (historique local non enregistré : %s)" % e)
-    print("En jeu : /reload (ou reconnectez-vous). Vérifiez le module « Shadsun Gold Lens - Prix » dans la liste des add-ons.")
+            print(_t("  (historique local non enregistré : %s)") % e)
+    print(_t("En jeu : /reload (ou reconnectez-vous). Vérifiez le module « Shadsun Gold Lens - Prix » dans la liste des add-ons."))
     return 0
 
 
@@ -1288,10 +1291,16 @@ def journal_runs(path=None):
         if cur is None:
             continue
         cur["lines"].append(ln)
-        if ln.startswith("RÉSULTAT : "):
-            cur["result"] = ln[len("RÉSULTAT : "):]
-            cur["ok"] = cur["result"].startswith("OK")
+        for pre in RESULT_PREFIXES:
+            if ln.startswith(pre):
+                cur["result"] = ln[len(pre):]
+                cur["ok"] = cur["result"].startswith("OK")
     return runs
+
+
+# Marqueurs de fin d'exécution du journal, en français ou en anglais selon la
+# langue au moment de la mise à jour / end-of-run markers, French or English
+RESULT_PREFIXES = ("RÉSULTAT : ", "RESULT: ")
 
 
 def run_logged(fn, origin):
@@ -1304,12 +1313,12 @@ def run_logged(fn, origin):
     out, err = sys.stdout, sys.stderr
     tee = Tee(out, log)
     sys.stdout = sys.stderr = tee
-    print("===== %s · %s =====" % (time.strftime("%Y-%m-%d %H:%M:%S"), origin))
-    print("Python : %s" % sys.executable)
+    print("===== %s · %s =====" % (time.strftime("%Y-%m-%d %H:%M:%S"), _t(origin)))
+    print(_t("Python : %s") % sys.executable)
 
     def watchdog():
         # Jamais de tâche bloquée « en cours » : l'heure suivante doit pouvoir partir.
-        print("\nRÉSULTAT : ERREUR — délai global dépassé (%d min), mise à jour abandonnée" % (WATCHDOG // 60))
+        print(_t("\nRÉSULTAT : ERREUR — délai global dépassé (%d min), mise à jour abandonnée") % (WATCHDOG // 60))
         tee.flush()
         os._exit(2)
     timer = threading.Timer(WATCHDOG, watchdog)
@@ -1318,13 +1327,13 @@ def run_logged(fn, origin):
     code = 1
     try:
         code = fn()
-        print("RÉSULTAT : OK" if code == 0 else "RÉSULTAT : ERREUR (code %s)" % code)
+        print(_t("RÉSULTAT : OK") if code == 0 else _t("RÉSULTAT : ERREUR (code %s)") % code)
     except Erreur as e:
-        print("\nERREUR : %s" % e)
-        print("RÉSULTAT : ERREUR — %s" % str(e).splitlines()[0])
+        print(_t("\nERREUR : %s") % e)
+        print(_t("RÉSULTAT : ERREUR — %s") % str(e).splitlines()[0])
     except Exception as e:   # tâche sans fenêtre : tout doit finir dans le journal
         traceback.print_exc(file=tee)
-        print("RÉSULTAT : ERREUR — %s: %s" % (type(e).__name__, e))
+        print(_t("RÉSULTAT : ERREUR — %s: %s") % (type(e).__name__, e))
     finally:
         timer.cancel()
         tee.flush()
@@ -1481,7 +1490,7 @@ def task_result_text(code):
         code = int(code) & 0xFFFFFFFF
     except (TypeError, ValueError):
         return "inconnu"
-    return "%s (code 0x%X)" % (TASK_RESULTS.get(code, "code non répertorié"), code)
+    return _t("%s (code 0x%X)") % (TASK_RESULTS.get(code, "code non répertorié"), code)
 
 
 def task_info():
@@ -1498,7 +1507,7 @@ def task_info():
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
                            capture_output=True, text=True, errors="replace", timeout=40)
     except (OSError, subprocess.TimeoutExpired):
-        return {"error": "PowerShell indisponible"}
+        return {"error": _t("PowerShell indisponible")}
     if r.returncode != 0:
         return None
     try:
@@ -1512,18 +1521,18 @@ STATES = {"Ready": "prête", "Running": "en cours (normal : la mise à jour hora
 
 def print_task_info(info):
     if info is None:
-        print("Tâche « %s » : absente (mise à jour horaire désactivée)." % TASK_NAME)
+        print(_t("Tâche « %s » : absente (mise à jour horaire désactivée).") % TASK_NAME)
         return
     if "error" in info:
-        print("Tâche : état illisible (%s)." % info["error"])
+        print(_t("Tâche : état illisible (%s).") % info["error"])
         return
-    print("Tâche « %s » : %s" % (TASK_NAME, STATES.get(info.get("State"), info.get("State"))))
-    print("  Dernière exécution : %s" % ((info.get("Last") or "jamais").replace("T", " ")))
-    print("  Dernier résultat   : %s" % task_result_text(info.get("Result")))
-    print("  Prochaine          : %s" % ((info.get("Next") or "aucune").replace("T", " ")))
+    print(_t("Tâche « %s » : %s") % (TASK_NAME, STATES.get(info.get("State"), info.get("State"))))
+    print(_t("  Dernière exécution : %s") % ((info.get("Last") or "jamais").replace("T", " ")))
+    print(_t("  Dernier résultat   : %s") % task_result_text(info.get("Result")))
+    print(_t("  Prochaine          : %s") % ((info.get("Next") or "aucune").replace("T", " ")))
     if info.get("Missed"):
-        print("  Exécutions manquées (PC éteint ou en veille) : %s" % info["Missed"])
-    print("  Programme lancé    : %s %s" % (info.get("Exec", ""), info.get("Args", "")))
+        print(_t("  Exécutions manquées (PC éteint ou en veille) : %s") % info["Missed"])
+    print(_t("  Programme lancé    : %s %s") % (info.get("Exec", ""), info.get("Args", "")))
 
 
 def module_age(cfg):
@@ -1536,13 +1545,13 @@ def module_age(cfg):
 
 def cmd_schedule(cfg, args):
     if os.name != "nt":
-        raise Erreur("La mise à jour horaire utilise le Planificateur de tâches de Windows.")
+        raise Erreur(_t("La mise à jour horaire utilise le Planificateur de tâches de Windows."))
     Api(cfg)   # vérifie que la clé est renseignée / key present
     if not any(cfg["marche"].get(CFG_KEYS[k], "").strip() for k in FACTIONS):
-        raise Erreur("Aucun HDV configuré : lancez d'abord 2_Identifier_mes_HDV.")
+        raise Erreur(_t("Aucun HDV configuré : lancez d'abord 2_Identifier_mes_HDV."))
     command, arguments = task_command(HERE)
     if command.lower() == "wscript.exe" and not os.path.exists(os.path.join(HERE, "maj_cachee.vbs")):
-        raise Erreur("pythonw.exe introuvable à côté de %s et maj_cachee.vbs absent : réinstallez l'outil." % sys.executable)
+        raise Erreur(_t("pythonw.exe introuvable à côté de %s et maj_cachee.vbs absent : réinstallez l'outil.") % sys.executable)
     fd, path = tempfile.mkstemp(suffix=".xml")
     os.close(fd)
     try:
@@ -1552,9 +1561,9 @@ def cmd_schedule(cfg, args):
     finally:
         os.remove(path)
     if code != 0:
-        raise Erreur("Le Planificateur de tâches a refusé la tâche :\n" + out.strip())
-    print("Tâche « %s » créée : mise à jour horaire lancée 1 minute après l'ouverture de session." % TASK_NAME)
-    print("Programme : %s %s" % (command, arguments))
+        raise Erreur(_t("Le Planificateur de tâches a refusé la tâche :\n") + out.strip())
+    print(_t("Tâche « %s » créée : mise à jour horaire lancée 1 minute après l'ouverture de session.") % TASK_NAME)
+    print(_t("Programme : %s %s") % (command, arguments))
     # Vérification immédiate : on (re)lance la tâche et on attend une mise à jour.
     run_schtasks(["/End", "/TN", TASK_NAME])   # arrête l'ancienne boucle ou une exécution bloquée
     time.sleep(2)
@@ -1564,7 +1573,7 @@ def cmd_schedule(cfg, args):
     except OSError:
         pass
     run_schtasks(["/Run", "/TN", TASK_NAME])
-    print("\nPremière mise à jour lancée par le Planificateur, vérification (3 minutes au plus) ", end="", flush=True)
+    print(_t("\nPremière mise à jour lancée par le Planificateur, vérification (3 minutes au plus) "), end="", flush=True)
     run = None
     for _ in range(90):
         time.sleep(2)
@@ -1575,69 +1584,69 @@ def cmd_schedule(cfg, args):
             break
     print()
     if run and run["ok"]:
-        print("\nOK : la mise à jour horaire fonctionne (mise à jour du %s)." % run["start"])
-        print("Elle tourne en arrière-plan, sans fenêtre : une mise à jour par heure tant que votre session est ouverte,")
-        print("pendant que vous jouez ou non. Elle redémarre seule à chaque ouverture de session.")
-        print("En jeu : /reload (ou le bouton Recharger de l'onglet Marchés) pour charger les nouveaux prix.")
+        print(_t("\nOK : la mise à jour horaire fonctionne (mise à jour du %s).") % run["start"])
+        print(_t("Elle tourne en arrière-plan, sans fenêtre : une mise à jour par heure tant que votre session est ouverte,"))
+        print(_t("pendant que vous jouez ou non. Elle redémarre seule à chaque ouverture de session."))
+        print(_t("En jeu : /reload (ou le bouton Recharger de l'onglet Marchés) pour charger les nouveaux prix."))
         return 0
     if run:
-        print("\nLa tâche s'est lancée mais la mise à jour a échoué (elle sera retentée dans une heure) :")
+        print(_t("\nLa tâche s'est lancée mais la mise à jour a échoué (elle sera retentée dans une heure) :"))
         for ln in run["lines"][-12:]:
             print("  " + ln)
-        print("\nCorrigez l'erreur ci-dessus (souvent : clé, connexion), puis relancez ce fichier.")
+        print(_t("\nCorrigez l'erreur ci-dessus (souvent : clé, connexion), puis relancez ce fichier."))
         return 1
-    print("\nAucun résultat de la tâche après 3 minutes. État vu par Windows :")
+    print(_t("\nAucun résultat de la tâche après 3 minutes. État vu par Windows :"))
     print_task_info(task_info())
-    print("\nEnvoyez cet écran : il indique pourquoi Windows n'a pas lancé la mise à jour.")
+    print(_t("\nEnvoyez cet écran : il indique pourquoi Windows n'a pas lancé la mise à jour."))
     return 1
 
 
 def cmd_status(cfg, args):
     if os.name != "nt":
-        raise Erreur("La mise à jour horaire utilise le Planificateur de tâches de Windows.")
+        raise Erreur(_t("La mise à jour horaire utilise le Planificateur de tâches de Windows."))
     info = task_info()
     print_task_info(info)
     st = loop_state()
     print()
     if st and time.time() - st.get("check", 0) < 3 * TICK + 30:
         fmt = lambda t: time.strftime("%d/%m %H:%M", time.localtime(t)) if t else "jamais"
-        print("Mise à jour horaire : ACTIVE (en arrière-plan depuis le %s)" % fmt(st.get("started")))
-        print("  Dernière réussie : %s · prochaine vers %s · toutes les %s min"
+        print(_t("Mise à jour horaire : ACTIVE (en arrière-plan depuis le %s)") % fmt(st.get("started")))
+        print(_t("  Dernière réussie : %s · prochaine vers %s · toutes les %s min")
               % (fmt(st.get("last_ok")), time.strftime("%H:%M", time.localtime(st.get("next", 0))), st.get("interval", 60)))
     elif info and "error" not in info:
-        print("Mise à jour horaire : ARRÊTÉE (dernier signe de vie : %s)."
+        print(_t("Mise à jour horaire : ARRÊTÉE (dernier signe de vie : %s).")
               % (time.strftime("%d/%m %H:%M", time.localtime(st["check"])) if st else "jamais"))
-        print("  Elle redémarre à la prochaine ouverture de session ou dans l'heure ; sinon relancez 5_Activer…")
+        print(_t("  Elle redémarre à la prochaine ouverture de session ou dans l'heure ; sinon relancez 5_Activer…"))
     print()
     mt, path = module_age(cfg)
     if mt:
-        print("Fichier des prix : %s" % path)
-        print("  modifié le %s (il y a %d min)" % (time.strftime("%d/%m %H:%M", time.localtime(mt)), (time.time() - mt) // 60))
+        print(_t("Fichier des prix : %s") % path)
+        print(_t("  modifié le %s (il y a %d min)") % (time.strftime("%d/%m %H:%M", time.localtime(mt)), (time.time() - mt) // 60))
     else:
-        print("Fichier des prix introuvable : %s" % (path or "dossier AddOns non configuré"))
+        print(_t("Fichier des prix introuvable : %s") % (path or _t("dossier AddOns non configuré")))
     runs = journal_runs()
     print()
     if not runs:
-        print("Journal : aucune mise à jour notée (%s)." % JOURNAL)
+        print(_t("Journal : aucune mise à jour notée (%s).") % JOURNAL)
     else:
-        print("Journal (%s) — dernières mises à jour :" % os.path.basename(JOURNAL))
+        print(_t("Journal (%s) — dernières mises à jour :") % os.path.basename(JOURNAL))
         for r in runs[-8:]:
-            print("  %s · %-26s · %s" % (r["start"], r["origin"], r["result"] or "interrompue (pas de résultat)"))
+            print("  %s · %-26s · %s" % (r["start"], r["origin"], r["result"] or _t("interrompue (pas de résultat)")))
         last = runs[-1]
         if not last["ok"]:
-            print("\nDétail de la dernière :")
+            print(_t("\nDétail de la dernière :"))
             for ln in last["lines"][-15:]:
                 print("  " + ln)
     old = os.path.join(HERE, "derniere_maj.log")
     if os.path.exists(old):
-        print("\n(Ancien journal de la v0.10 : derniere_maj.log, modifié le %s.)"
+        print(_t("\n(Ancien journal de la v0.10 : derniere_maj.log, modifié le %s.)")
               % time.strftime("%d/%m %H:%M", time.localtime(os.path.getmtime(old))))
     return 0
 
 
 def cmd_unschedule(cfg, args):
     if os.name != "nt":
-        raise Erreur("La mise à jour horaire utilise le Planificateur de tâches de Windows.")
+        raise Erreur(_t("La mise à jour horaire utilise le Planificateur de tâches de Windows."))
     run_schtasks(["/End", "/TN", TASK_NAME])   # arrête la boucle en cours
     code, out = run_schtasks(["/Delete", "/F", "/TN", TASK_NAME])
     for f in (ETAT_BOUCLE, DEMANDE_MAJ):
@@ -1646,9 +1655,9 @@ def cmd_unschedule(cfg, args):
         except OSError:
             pass
     if code != 0:
-        print("Aucune tâche « %s » à supprimer (déjà désactivée)." % TASK_NAME)
+        print(_t("Aucune tâche « %s » à supprimer (déjà désactivée).") % TASK_NAME)
         return 0
-    print("Mise à jour horaire désactivée. Les prix déjà importés restent dans l'add-on.")
+    print(_t("Mise à jour horaire désactivée. Les prix déjà importés restent dans l'add-on."))
     return 0
 
 
@@ -1659,13 +1668,13 @@ def main(argv=None):
             stream.reconfigure(errors="replace")
         except (AttributeError, ValueError):
             pass
-    ap = argparse.ArgumentParser(description="Prix des HDV de WoW Forever via l'API Blizzard, pour Shadsun Gold Lens.")
+    ap = argparse.ArgumentParser(description=_t("Prix des HDV de WoW Forever via l'API Blizzard, pour Shadsun Gold Lens."))
     ap.add_argument("commande", nargs="?", default="maj", choices=["maj", "test", "identifier", "verifier", "planifier", "deplanifier", "etat", "boucle"])
-    ap.add_argument("objet", nargs="?", help="ID d'objet (commande verifier)")
+    ap.add_argument("objet", nargs="?", help=_t("ID d'objet (commande verifier)"))
     ap.add_argument("--config", default=os.path.join(HERE, "sgl_prix_api.ini"))
-    ap.add_argument("--sortie", help="dossier du module à écrire (par défaut : <addons>/ShadsunGoldLens_Prix)")
-    ap.add_argument("--journal", action="store_true", help="mise à jour lancée par la tâche planifiée (sans console)")
-    ap.add_argument("--origine", help="libellé de l'exécution dans le journal")
+    ap.add_argument("--sortie", help=_t("dossier du module à écrire (par défaut : <addons>/ShadsunGoldLens_Prix)"))
+    ap.add_argument("--journal", action="store_true", help=_t("mise à jour lancée par la tâche planifiée (sans console)"))
+    ap.add_argument("--origine", help=_t("libellé de l'exécution dans le journal"))
     args = ap.parse_args(argv)
     # pythonw.exe (tâche sans fenêtre) : pas de console du tout.
     if sys.stdout is None or sys.stderr is None:
@@ -1695,7 +1704,7 @@ def main(argv=None):
             return cmd_identify(cfg, args, args.config)
         if args.commande == "verifier":
             if not args.objet or not args.objet.isdigit():
-                raise Erreur("Indiquez l'ID de l'objet : python sgl_prix_api.py verifier 2589")
+                raise Erreur(_t("Indiquez l'ID de l'objet : python sgl_prix_api.py verifier 2589"))
             return cmd_verify(cfg, args)
         if args.commande == "planifier":
             return cmd_schedule(cfg, args)
@@ -1705,7 +1714,7 @@ def main(argv=None):
             return cmd_status(cfg, args)
         return cmd_update(cfg, args)
     except Erreur as e:
-        print("\nERREUR : %s" % e)
+        print(_t("\nERREUR : %s") % e)
         return 1
 
 

@@ -36,6 +36,8 @@ import urllib.request
 import zipfile
 
 import sgl_prix_api as E
+import sgl_i18n as I18N
+from sgl_i18n import t as _t
 
 APP_NAME = "Shadsun Gold Lens"
 APP_VERSION = "1.7.1"
@@ -132,6 +134,8 @@ def load():
     if os.path.exists(p):
         with open(p, encoding="utf-8-sig") as f:
             cfg.read_file(f)
+    # Langue des textes (application, journal des mises à jour) / text language
+    I18N.set_preference(cfg["app"].get("langue", "auto"))
     return cfg
 
 
@@ -368,7 +372,7 @@ def install_addon(addons, src=None):
     Retourne la version installée. / Installs the add-on, returns its version."""
     src = src or bundled_addon_dir()
     if not src:
-        raise E.Erreur("Add-on introuvable dans l'application (dossier « addon » manquant).")
+        raise E.Erreur(_t("Add-on introuvable dans l'application (dossier « addon » manquant)."))
     os.makedirs(addons, exist_ok=True)
     dst = os.path.join(addons, "ShadsunGoldLens")
     tmp = dst + ".nouveau"
@@ -410,7 +414,7 @@ def is_newer(a, b):
 
 def _http_get(url, timeout=15, accept=None, limit=ONLINE_MAX_BYTES):
     if not url.startswith("https://") and not url.startswith("http://127.0.0.1"):
-        raise E.Erreur("Adresse refusée (HTTPS obligatoire) : %s" % url)
+        raise E.Erreur(_t("Adresse refusée (HTTPS obligatoire) : %s") % url)
     headers = {"User-Agent": "ShadsunGoldLens/%s" % APP_VERSION}
     if accept:
         headers["Accept"] = accept
@@ -418,7 +422,7 @@ def _http_get(url, timeout=15, accept=None, limit=ONLINE_MAX_BYTES):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         data = r.read(limit + 1)
     if len(data) > limit:
-        raise E.Erreur("Fichier trop gros : %s" % url)
+        raise E.Erreur(_t("Fichier trop gros : %s") % url)
     return data
 
 
@@ -448,7 +452,7 @@ def fetch_online(api_url=None, timeout=15):
     rel = json.loads(_http_get(api_url or RELEASE_API, timeout, "application/vnd.github+json").decode("utf-8"))
     assets = {a.get("name"): a.get("browser_download_url") for a in rel.get("assets") or []}
     if MANIFEST_NAME not in assets:
-        raise E.Erreur("Version publiée sans fiche %s." % MANIFEST_NAME)
+        raise E.Erreur(_t("Version publiée sans fiche %s.") % MANIFEST_NAME)
     man = json.loads(_http_get(assets[MANIFEST_NAME], timeout).decode("utf-8"))
     out = {"page": rel.get("html_url") or RELEASE_PAGE, "tag": rel.get("tag_name", "")}
     for key in ("addon", "app"):
@@ -459,7 +463,7 @@ def fetch_online(api_url=None, timeout=15):
         else:
             out[key] = None
     if not out["addon"]:
-        raise E.Erreur("Fiche de version invalide (add-on).")
+        raise E.Erreur(_t("Fiche de version invalide (add-on)."))
     return out
 
 
@@ -491,10 +495,10 @@ def _safe_extract_addon(blob, dest):
             name = info.filename.replace("\\", "/")
             parts = [p for p in name.split("/") if p]
             if not parts or parts[0] != "ShadsunGoldLens" or ".." in parts or name.startswith("/") or ":" in name:
-                raise E.Erreur("Archive refusée : chemin inattendu « %s »." % info.filename)
+                raise E.Erreur(_t("Archive refusée : chemin inattendu « %s ».") % info.filename)
             total += info.file_size
             if total > ONLINE_MAX_BYTES:
-                raise E.Erreur("Archive refusée : contenu trop gros.")
+                raise E.Erreur(_t("Archive refusée : contenu trop gros."))
         z.extractall(dest)
     return os.path.join(dest, "ShadsunGoldLens")
 
@@ -504,10 +508,10 @@ def install_addon_online(addons, info, timeout=60):
     En cas de problème, l'add-on déjà installé n'est pas touché."""
     a = (info or {}).get("addon")
     if not a:
-        raise E.Erreur("Aucune version en ligne connue.")
+        raise E.Erreur(_t("Aucune version en ligne connue."))
     blob = _http_get(a["url"], timeout)
     if hashlib.sha256(blob).hexdigest() != a["sha256"]:
-        raise E.Erreur("Fichier téléchargé altéré (empreinte différente) : installation annulée.")
+        raise E.Erreur(_t("Fichier téléchargé altéré (empreinte différente) : installation annulée."))
     tmp = os.path.join(data_dir(), "telechargement")
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp, exist_ok=True)
@@ -515,7 +519,7 @@ def install_addon_online(addons, info, timeout=60):
         src = _safe_extract_addon(blob, tmp)
         v = toc_version(src)
         if v != a["version"]:
-            raise E.Erreur("Version de l'archive (%s) différente de celle annoncée (%s)." % (v, a["version"]))
+            raise E.Erreur(_t("Version de l'archive (%s) différente de celle annoncée (%s).") % (v, a["version"]))
         return install_addon(addons, src)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -611,7 +615,7 @@ def _shortcut_script(target):
         "foreach($f in @($d,$p)){if($f){$s=$sh.CreateShortcut((Join-Path $f '%s'));$s.TargetPath=$t;"
         "$s.WorkingDirectory=$w;$s.IconLocation=$t+',0';$s.Description='%s';$s.Save();Write-Output (Join-Path $f '%s')}};"
         "$old=Join-Path $env:USERPROFILE 'Desktop\\%s';if(($old -ne (Join-Path $d '%s')) -and (Test-Path $old)){Remove-Item $old}"
-        % (q(target), q(ntpath.dirname(target)), name, q(APP_NAME + " : prix des HDV de WoW Forever"), name, name, name))
+        % (q(target), q(ntpath.dirname(target)), name, q(APP_NAME + _t(" : prix des HDV de WoW Forever")), name, name, name))
 
 
 def create_shortcuts(target=None):
@@ -692,10 +696,10 @@ def download_app(info, timeout=180):
     empreinte. Retourne son chemin. / Downloads and verifies the new exe."""
     a = (info or {}).get("app")
     if not a:
-        raise E.Erreur("Aucune version de l'application en ligne connue.")
+        raise E.Erreur(_t("Aucune version de l'application en ligne connue."))
     blob = _http_get(a["url"], timeout, limit=200 * 1024 * 1024)
     if hashlib.sha256(blob).hexdigest() != a["sha256"]:
-        raise E.Erreur("Fichier téléchargé altéré (empreinte différente) : mise à jour annulée.")
+        raise E.Erreur(_t("Fichier téléchargé altéré (empreinte différente) : mise à jour annulée."))
     os.makedirs(install_dir(), exist_ok=True)
     new = os.path.join(install_dir(), "ShadsunGoldLens.nouveau.exe")
     with open(new, "wb") as f:
@@ -765,22 +769,22 @@ def version_status(addons, info):
     online = info or {}
     app = online.get("app") or {}
     if app.get("version") and is_newer(app["version"], APP_VERSION):
-        a = ("Application %s · %s disponible" % (APP_VERSION, app["version"]), "maj")
+        a = (_t("Application %s · %s disponible") % (APP_VERSION, app["version"]), "maj")
     elif online:
-        a = ("Application %s · à jour" % APP_VERSION, "ok")
+        a = (_t("Application %s · à jour") % APP_VERSION, "ok")
     else:
-        a = ("Application %s" % APP_VERSION, "dim")
+        a = (_t("Application %s") % APP_VERSION, "dim")
     inst, bundled = addon_status(addons)
     ov = (online.get("addon") or {}).get("version")
     best = ov if (ov and not is_newer(bundled, ov)) else bundled
     if not inst:
-        b = ("Add-on non installé", "bad")
+        b = (_t("Add-on non installé"), "bad")
     elif best and is_newer(best, inst):
-        b = ("Add-on %s · %s disponible" % (inst, best), "maj")
+        b = (_t("Add-on %s · %s disponible") % (inst, best), "maj")
     elif online or bundled:
-        b = ("Add-on %s · à jour" % inst, "ok")
+        b = (_t("Add-on %s · à jour") % inst, "ok")
     else:
-        b = ("Add-on %s" % inst, "dim")
+        b = (_t("Add-on %s") % inst, "dim")
     return [a, b]
 
 
@@ -791,14 +795,14 @@ def addon_offer(addons, info):
     online = (info or {}).get("addon") or {}
     ov = online.get("version")
     if ov and is_newer(ov, inst) and not is_newer(bundled, ov):
-        return ("Add-on : version %s disponible en ligne (installée : %s)." % (ov, inst or "aucune"), "online")
+        return (_t("Add-on : version %s disponible en ligne (installée : %s).") % (ov, inst or _t("aucune")), "online")
     if bundled and inst != bundled and is_newer(bundled, inst):
-        return ("Add-on : version %s disponible (installée : %s)." % (bundled, inst or "aucune"), "bundle")
+        return (_t("Add-on : version %s disponible (installée : %s).") % (bundled, inst or _t("aucune")), "bundle")
     if bundled and not inst:
-        return ("Add-on : version %s disponible (installée : aucune)." % bundled, "bundle")
+        return (_t("Add-on : version %s disponible (installée : aucune).") % bundled, "bundle")
     app = (info or {}).get("app") or {}
     if app.get("version") and is_newer(app["version"], APP_VERSION):
-        return ("Nouvelle version de l'application : %s (vous avez %s)." % (app["version"], APP_VERSION), "app")
+        return (_t("Nouvelle version de l'application : %s (vous avez %s).") % (app["version"], APP_VERSION), "app")
     return ("", None)
 
 
@@ -901,7 +905,7 @@ def prices_status(addons):
         return None
     gen = re.search(r"generated = (\d+), source = \"([^\"]*)\"", head) or re.search(r"generated = (\d+)", head)
     out = {"generated": int(gen.group(1)) if gen else int(os.path.getmtime(p)),
-           "source": gen.group(2) if gen and gen.lastindex and gen.lastindex >= 2 else "API Blizzard",
+           "source": gen.group(2) if gen and gen.lastindex and gen.lastindex >= 2 else _t("API Blizzard"),
            "markets": {}}
     try:
         with open(p, encoding="utf-8") as f:
@@ -916,15 +920,15 @@ def prices_status(addons):
 
 def ago(ts, now=None):
     if not ts:
-        return "jamais"
+        return _t("jamais")
     s = max(0, int((now or time.time()) - ts))
     if s < 90:
-        return "à l'instant"
+        return _t("à l'instant")
     if s < 3600:
-        return "il y a %d min" % (s // 60)
+        return _t("il y a %d min") % (s // 60)
     if s < 86400 * 2:
-        return "il y a %d h %02d" % (s // 3600, (s % 3600) // 60)
-    return "il y a %d jours" % (s // 86400)
+        return _t("il y a %d h %02d") % (s // 3600, (s % 3600) // 60)
+    return _t("il y a %d jours") % (s // 86400)
 
 
 # -----------------------------------------------------------------------------
@@ -1089,12 +1093,12 @@ def test_source(cfg_values, log=print):
         if e["source"]["type"] == "foreverah":
             hs = E.ForeverAH(e).houses()
             if not hs:
-                return False, "Forever AH ne liste aucun HDV pour cette région."
-            return True, "Forever AH répond : %d HDV pour la région %s." % (len(hs), e["marche"]["region"].upper())
+                return False, _t("Forever AH ne liste aucun HDV pour cette région.")
+            return True, _t("Forever AH répond : %d HDV pour la région %s.") % (len(hs), e["marche"]["region"].upper())
         api = E.Api(e)
         api.get_token()
         n = len(api.houses())
-        return True, "Clé acceptée : %d HDV visibles." % n
+        return True, _t("Clé acceptée : %d HDV visibles.") % n
     except E.Erreur as ex:
         return False, str(ex)
     except Exception as ex:   # réseau, etc.
@@ -1106,8 +1110,8 @@ def verify_market_with_scans(forever, cfg_values, log=print):
     Retourne (meilleure clé ou None, message)."""
     scans = game_scans(forever)
     if not scans:
-        return None, ("Aucun relevé de l'HDV trouvé. En jeu : ouvrez l'HDV, « Lire les annonces », "
-                      "puis /reload (ou déconnectez-vous) et recommencez.")
+        return None, (_t("Aucun relevé de l'HDV trouvé. En jeu : ouvrez l'HDV, « Lire les annonces », "
+                      "puis /reload (ou déconnectez-vous) et recommencez."))
     realm = max(scans, key=lambda r: sum(len(v.get("items", {})) for v in scans[r].values()))
     own = scans[realm]
     e = configparser.ConfigParser(interpolation=None)
@@ -1130,9 +1134,9 @@ def verify_market_with_scans(forever, cfg_values, log=print):
         return cache[hid]
     # Une faction suffit (la plus fournie) : 5 téléchargements au lieu de 15.
     fac = max(own, key=lambda k: len(own[k].get("items", {})))
-    log("Relevé utilisé : royaume « %s », %s (%d objets)" % (realm, E.LABELS.get(fac, fac), len(own[fac].get("items", {}))))
+    log(_t("Relevé utilisé : royaume « %s », %s (%d objets)") % (realm, E.LABELS.get(fac, fac), len(own[fac].get("items", {}))))
     res = E.match_rulesets(own, fetch, factions=[fac], log=log)
     if not res or res[0][0] < 0.25:
-        return None, "Aucun type de serveur ne correspond nettement (relevé trop ancien ou trop petit ?)."
+        return None, _t("Aucun type de serveur ne correspond nettement (relevé trop ancien ou trop petit ?).")
     best = res[0]
-    return best[1], "%s : %.0f %% de prix identiques sur %d objets." % (E.ruleset_label(best[1]), best[0] * 100, best[2])
+    return best[1], _t("%s : %.0f %% de prix identiques sur %d objets.") % (E.ruleset_label(best[1]), best[0] * 100, best[2])

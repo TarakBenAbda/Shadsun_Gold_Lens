@@ -263,6 +263,7 @@ class ImgButton(tk.Button):
 
 
 def button(master, text, cmd, primary=False, **kw):
+    text = t(text)          # libellé traduit / translated label
     return ImgButton(master, text, cmd, primary, **kw)
 
 # -----------------------------------------------------------------------------
@@ -354,11 +355,11 @@ class App:
             self.root.after(5000, self._check_online)
         if installed_from:
             self.root.after(900, lambda: messagebox.showinfo(core.APP_NAME,
-                "Shadsun Gold Lens est installé dans :\n%s\n\nUtilisez le raccourci « %s » du Bureau ou du menu Démarrer. "
-                "Les prochaines mises à jour se feront depuis l'application.\n\nLe fichier téléchargé peut être supprimé :\n%s"
+                t("Shadsun Gold Lens est installé dans :\n%s\n\nUtilisez le raccourci « %s » du Bureau ou du menu Démarrer. "
+                "Les prochaines mises à jour se feront depuis l'application.\n\nLe fichier téléchargé peut être supprimé :\n%s")
                 % (core.install_dir(), core.APP_NAME, installed_from)))
         elif updated:
-            self.root.after(900, lambda: messagebox.showinfo(core.APP_NAME, "Application mise à jour : version %s." % core.APP_VERSION))
+            self.root.after(900, lambda: messagebox.showinfo(core.APP_NAME, t("Application mise à jour : version %s.") % core.APP_VERSION))
 
     # ------------------------------------------------------------------ mises à jour en ligne
     def _check_online(self, force=False):
@@ -530,7 +531,7 @@ class App:
         TH.frame(bg, k)
         self.canvas.create_image(0, 0, image=self._photo(bg), anchor="nw")
         self._caption_text(k, X, Y, CAPTION_WIZ)
-        self._header_texts(k, X, Y, "Configuration", "v" + core.APP_VERSION + " · assistant en 4 étapes")
+        self._header_texts(k, X, Y, "Configuration", "v" + core.APP_VERSION + t(" · assistant en 4 étapes"))
         if self.host is None or not self.host.winfo_exists():
             return
         self.host_win = self.canvas.create_window(int(px) + ins_x, int(py) + ins_top, anchor="nw", window=self.host,
@@ -633,7 +634,7 @@ class App:
         c.create_image(X(470), Y(712), image=self._info_icon, anchor="w")
         c.create_text(X(494), Y(712), text=foot, anchor="w", fill=DIM, font=(SANS, -int(14 * k)))
         if self.cfg["source"].get("type") == "foreverah":
-            c.create_text(X(494), Y(733), text=E.FAH_CREDIT + ".", anchor="w", fill=DIM, font=(SANS, -int(12 * k)))
+            c.create_text(X(494), Y(733), text=t(E.FAH_CREDIT) + ".", anchor="w", fill=DIM, font=(SANS, -int(12 * k)))
         self._k = k
         self.refresh_main()
 
@@ -684,9 +685,9 @@ class App:
         dots.pack(side="left")
         for i, name in enumerate(self.STEPS):
             col = GOLD if i == self.step else (GREEN if i < self.step else "#5d6f96")
-            tk.Label(dots, text="%d  %s" % (i + 1, name), bg=PANEL, fg=col,
+            tk.Label(dots, text="%d  %s" % (i + 1, t(name)), bg=PANEL, fg=col,
                      font=FONT_B if i == self.step else FONT_S).pack(side="left", padx=(0, 16))
-        self.head_right = tk.Label(head, text="Étape %d sur 4 — %s" % (self.step + 1, self.STEPS[self.step]),
+        self.head_right = tk.Label(head, text=t("Étape %d sur 4 — %s") % (self.step + 1, t(self.STEPS[self.step])),
                                    bg=PANEL, fg=DIM, font=FONT_S)
         self.head_right.pack(side="right")
         tk.Frame(self.host, bg=TH_GOLD_LINE, height=1).pack(fill="x", padx=10, pady=(6, 0))
@@ -698,7 +699,7 @@ class App:
         [self._page_install, self._page_source, self._page_market, self._page_auto][self.step](inner)
         nav = self.foot
         if self.step > 0:
-            button(nav, "Précédent", self._prev).pack(side="left")
+            button(nav, t("Précédent"), self._prev).pack(side="left")
         if core.is_ready(self.cfg):
             button(nav, "Annuler", self.show_main).pack(side="left", padx=8)
         if self.step < 3:
@@ -721,10 +722,10 @@ class App:
     # --- étape 1 : installation ------------------------------------------------
     def _page_install(self, p):
         w = self.w
-        tk.Label(p, text="Installation", bg=PANEL, fg=GOLD, font=FONT_H).pack(anchor="w")
-        Wrap(p, text="L'application trouve WoW Forever et installe ou met à jour l'add-on Shadsun Gold Lens.",
+        tk.Label(p, text=t("Installation"), bg=PANEL, fg=GOLD, font=FONT_H).pack(anchor="w")
+        Wrap(p, text=t("L'application trouve WoW Forever et installe ou met à jour l'add-on Shadsun Gold Lens."),
              bg=PANEL, fg=DIM).pack(fill="x", pady=(2, 12))
-        tk.Label(p, text="Dossier de WoW Forever", bg=PANEL, fg=TEXT, font=FONT_B).pack(anchor="w")
+        tk.Label(p, text=t("Dossier de WoW Forever"), bg=PANEL, fg=TEXT, font=FONT_B).pack(anchor="w")
         row = tk.Frame(p, bg=PANEL)
         row.pack(fill="x", pady=(4, 2))
         self.cb_forever = ttk.Combobox(row, values=w["forevers"], font=FONT)
@@ -735,9 +736,9 @@ class App:
         button(row, "Parcourir…", self._browse).pack(side="left", padx=(8, 0))
         self.lbl_forever = Wrap(p, text="", bg=PANEL, font=FONT_S)
         self.lbl_forever.pack(fill="x", pady=(2, 12))
-        tk.Label(p, text="Région", bg=PANEL, fg=TEXT, font=FONT_B).pack(anchor="w")
+        tk.Label(p, text=t("Région"), bg=PANEL, fg=TEXT, font=FONT_B).pack(anchor="w")
         self.cb_region = ttk.Combobox(p, state="readonly", width=28, font=FONT,
-                                      values=["%s (%s)" % (lab, k.upper()) for k, lab in E.REGIONS])
+                                      values=["%s (%s)" % (t(lab), k.upper()) for k, lab in E.REGIONS])
         self.cb_region.pack(anchor="w", pady=(4, 2))
         self.cb_region.bind("<<ComboboxSelected>>", lambda e: w["region"].set(E.REGIONS[self.cb_region.current()][0]))
         self.lbl_region = tk.Label(p, text="", bg=PANEL, fg=DIM, font=FONT_S)
@@ -745,20 +746,20 @@ class App:
         tk.Label(p, text="Add-on", bg=PANEL, fg=TEXT, font=FONT_B).pack(anchor="w")
         self.lbl_addon = Wrap(p, text="", bg=PANEL, font=FONT_S)
         self.lbl_addon.pack(fill="x", pady=(2, 2))
-        tk.Checkbutton(p, text="Installer ou mettre à jour l'add-on en passant à l'étape suivante", variable=w["install"],
+        tk.Checkbutton(p, text=t("Installer ou mettre à jour l'add-on en passant à l'étape suivante"), variable=w["install"],
                        bg=PANEL, fg=TEXT, selectcolor=PANEL2, activebackground=PANEL, activeforeground=TEXT,
                        font=FONT).pack(anchor="w")
         if w["old"]:
             box = tk.Frame(p, bg=PANEL2)
             box.pack(fill="x", pady=(14, 0))
-            tk.Checkbutton(box, text="Reprendre les réglages de l'ancien outil (%s) : clé Blizzard, type de serveur"
+            tk.Checkbutton(box, text=t("Reprendre les réglages de l'ancien outil (%s) : clé Blizzard, type de serveur")
                            % os.path.dirname(w["old"]["path"]), variable=w["import_old"], bg=PANEL2, fg=TEXT,
                            selectcolor=PANEL, activebackground=PANEL2, activeforeground=TEXT, font=FONT_S,
                            wraplength=640, justify="left").pack(anchor="w", padx=8, pady=6)
         self._forever_changed(w["forever"])
 
     def _browse(self):
-        d = filedialog.askdirectory(title="Dossier de World of Warcraft (ou _forever_)")
+        d = filedialog.askdirectory(title=t("Dossier de World of Warcraft (ou _forever_)"))
         if d:
             f = core.forever_from_any(d) or d
             self.cb_forever.set(f)
@@ -769,26 +770,26 @@ class App:
         f = core.forever_from_any(path) if path else None
         w["forever"] = f or path
         if f:
-            self.lbl_forever.configure(text="Trouvé : %s" % f, fg=GREEN)
+            self.lbl_forever.configure(text=t("Trouvé : %s") % f, fg=GREEN)
             reg = core.detect_region(f)
             if reg:
                 w["region"].set(reg)
-            self.lbl_region.configure(text="Détectée dans la configuration du jeu." if reg else
-                                      "Non détectée : choisissez votre région.")
+            self.lbl_region.configure(text=t("Détectée dans la configuration du jeu.") if reg else
+                                      t("Non détectée : choisissez votre région."))
             inst, src = core.addon_status(core.addons_dir(f))
             if inst and src and inst == src:
-                txt, col = "Installé, version %s (à jour)." % inst, GREEN
+                txt, col = t("Installé, version %s (à jour).") % inst, GREEN
                 w["install"].set(False)
             elif inst:
-                txt, col = "Installé, version %s — version livrée avec l'application : %s." % (inst, src or "?"), GOLD
+                txt, col = t("Installé, version %s — version livrée avec l'application : %s.") % (inst, src or "?"), GOLD
                 w["install"].set(bool(src))
             else:
-                txt, col = "Pas encore installé (version livrée : %s)." % (src or "introuvable"), GOLD
+                txt, col = t("Pas encore installé (version livrée : %s).") % (src or "introuvable"), GOLD
                 w["install"].set(bool(src))
             self.lbl_addon.configure(text=txt, fg=col)
         else:
-            self.lbl_forever.configure(text="Dossier « _forever_ » introuvable ici. Indiquez le dossier "
-                                       "« World of Warcraft » (celui qui contient « _forever_ »).", fg=RED)
+            self.lbl_forever.configure(text=t("Dossier « _forever_ » introuvable ici. Indiquez le dossier "
+                                       "« World of Warcraft » (celui qui contient « _forever_ »)."), fg=RED)
             self.lbl_addon.configure(text="-", fg=DIM)
         keys = [k for k, _ in E.REGIONS]
         self.cb_region.current(keys.index(w["region"].get()) if w["region"].get() in keys else 0)
@@ -798,16 +799,16 @@ class App:
         self._forever_changed(self.cb_forever.get())
         f = core.forever_from_any(w["forever"])
         if not f:
-            messagebox.showerror(core.APP_NAME, "Indiquez le dossier de WoW Forever (celui qui contient « _forever_ »).")
+            messagebox.showerror(core.APP_NAME, t("Indiquez le dossier de WoW Forever (celui qui contient « _forever_ »)."))
             return False
         w["forever"] = f
         if w["install"].get():
             try:
                 v = core.install_addon(core.addons_dir(f))
-                messagebox.showinfo(core.APP_NAME, "Add-on installé (version %s).\nS'il était ouvert, relancez le jeu "
-                                    "ou tapez /reload." % v)
+                messagebox.showinfo(core.APP_NAME, t("Add-on installé (version %s).\nS'il était ouvert, relancez le jeu "
+                                    "ou tapez /reload.") % v)
             except Exception as ex:
-                messagebox.showerror(core.APP_NAME, "Installation impossible :\n%s\n\nFermez le jeu et réessayez." % ex)
+                messagebox.showerror(core.APP_NAME, t("Installation impossible :\n%s\n\nFermez le jeu et réessayez.") % ex)
                 return False
         if w["old"] and w["import_old"].get():
             o = w["old"]
@@ -821,16 +822,16 @@ class App:
     # --- étape 2 : source --------------------------------------------------------
     def _page_source(self, p):
         w = self.w
-        tk.Label(p, text="Source des prix", bg=PANEL, fg=GOLD, font=FONT_H).pack(anchor="w")
-        Wrap(p, text="D'où viennent les prix des trois HDV (Alliance, Horde, neutre), mis à jour toutes les heures.",
+        tk.Label(p, text=t("Source des prix"), bg=PANEL, fg=GOLD, font=FONT_H).pack(anchor="w")
+        Wrap(p, text=t("D'où viennent les prix des trois HDV (Alliance, Horde, neutre), mis à jour toutes les heures."),
              bg=PANEL, fg=DIM).pack(fill="x", pady=(2, 10))
         for val, title, desc in (
-                ("foreverah", "Simple, sans compte (recommandé)",
-                 "Prix de Forever AH (forever-ah.com), un site gratuit qui lit l'API officielle de Blizzard. "
-                 "Rien à créer. Les prix sont crédités « Forever AH » dans l'add-on."),
-                ("blizzard", "Avancé : ma clé Blizzard",
-                 "Directement depuis l'API Blizzard, avec votre propre compte développeur (gratuit, 5 minutes). "
-                 "Ne dépend d'aucun site tiers.")):
+                ("foreverah", t("Simple, sans compte (recommandé)"),
+                 t("Prix de Forever AH (forever-ah.com), un site gratuit qui lit l'API officielle de Blizzard. "
+                 "Rien à créer. Les prix sont crédités « Forever AH » dans l'add-on.")),
+                ("blizzard", t("Avancé : ma clé Blizzard"),
+                 t("Directement depuis l'API Blizzard, avec votre propre compte développeur (gratuit, 5 minutes). "
+                 "Ne dépend d'aucun site tiers."))):
             f = tk.Frame(p, bg=PANEL)
             f.pack(fill="x", pady=3)
             tk.Radiobutton(f, text=title, value=val, variable=w["source"], command=self._source_changed, bg=PANEL,
@@ -839,18 +840,18 @@ class App:
             Wrap(f, text=desc, bg=PANEL, fg=DIM, font=FONT_S).pack(fill="x", padx=(24, 0))
         self.adv = tk.Frame(p, bg=PANEL2)
         a = self.adv
-        Wrap(a, text="Pas encore de clé ? Le guide vous accompagne écran par écran (environ 5 minutes, gratuit).",
+        Wrap(a, text=t("Pas encore de clé ? Le guide vous accompagne écran par écran (environ 5 minutes, gratuit)."),
              bg=PANEL2, font=FONT_S).pack(fill="x", padx=10, pady=(8, 4))
         gb = tk.Frame(a, bg=PANEL2)
         gb.pack(anchor="w", padx=10)
-        button(gb, "Comment obtenir ma clé ? (pas à pas)", self.show_key_guide, primary=True).pack(side="left")
-        button(gb, "Ouvrir le portail développeur", lambda: webbrowser.open(core.PORTAL_URL)).pack(side="left", padx=8)
+        button(gb, t("Comment obtenir ma clé ? (pas à pas)"), self.show_key_guide, primary=True).pack(side="left")
+        button(gb, t("Ouvrir le portail développeur"), lambda: webbrowser.open(core.PORTAL_URL)).pack(side="left", padx=8)
         g = tk.Frame(a, bg=PANEL2)
         g.pack(fill="x", padx=10, pady=8)
-        tk.Label(g, text="Client ID", bg=PANEL2, fg=TEXT, font=FONT).grid(row=0, column=0, sticky="w", pady=2)
+        tk.Label(g, text=t("Client ID"), bg=PANEL2, fg=TEXT, font=FONT).grid(row=0, column=0, sticky="w", pady=2)
         tk.Entry(g, textvariable=w["client_id"], bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="flat",
                  font=FONT, width=48).grid(row=0, column=1, sticky="we", padx=8)
-        tk.Label(g, text="Client Secret", bg=PANEL2, fg=TEXT, font=FONT).grid(row=1, column=0, sticky="w", pady=2)
+        tk.Label(g, text=t("Client Secret"), bg=PANEL2, fg=TEXT, font=FONT).grid(row=1, column=0, sticky="w", pady=2)
         self.ent_secret = tk.Entry(g, textvariable=w["client_secret"], show="•", bg=PANEL, fg=TEXT,
                                    insertbackground=TEXT, relief="flat", font=FONT, width=48)
         self.ent_secret.grid(row=1, column=1, sticky="we", padx=8)
@@ -859,11 +860,11 @@ class App:
                        activebackground=PANEL2, font=FONT_S,
                        command=lambda: self.ent_secret.configure(show="" if self.show_sec.get() else "•")
                        ).grid(row=1, column=2)
-        Wrap(a, text="La clé secrète est rangée dans le Gestionnaire d'identification de Windows, jamais dans un "
-                     "fichier. Ne la donnez à personne.", bg=PANEL2, fg=DIM, font=FONT_S).pack(fill="x", padx=10, pady=(0, 8))
+        Wrap(a, text=t("La clé secrète est rangée dans le Gestionnaire d'identification de Windows, jamais dans un "
+                     "fichier. Ne la donnez à personne."), bg=PANEL2, fg=DIM, font=FONT_S).pack(fill="x", padx=10, pady=(0, 8))
         bar = tk.Frame(p, bg=PANEL)
         bar.pack(side="bottom", fill="x", pady=(10, 0))
-        button(bar, "Tester la source", self._test_source).pack(side="left")
+        button(bar, t("Tester la source"), self._test_source).pack(side="left")
         self.lbl_test = Wrap(bar, text="", bg=PANEL, font=FONT_S)
         self.lbl_test.pack(side="left", fill="x", expand=True, padx=10)
         self._source_changed()
@@ -882,46 +883,46 @@ class App:
                 "client_id": w["client_id"].get().strip(), "client_secret": w["client_secret"].get().strip()}
 
     def _test_source(self):
-        self.lbl_test.configure(text="Test en cours…", fg=DIM)
+        self.lbl_test.configure(text=t("Test en cours…"), fg=DIM)
         vals = self._source_values()
         threading.Thread(target=lambda: self.q.put(("test", core.test_source(vals))), daemon=True).start()
 
     def _check_source(self):
         v = self._source_values()
         if v["source"] == "blizzard" and (not v["client_id"] or not v["client_secret"]):
-            messagebox.showerror(core.APP_NAME, "Renseignez le Client ID et le Client Secret, ou choisissez le mode simple.")
+            messagebox.showerror(core.APP_NAME, t("Renseignez le Client ID et le Client Secret, ou choisissez le mode simple."))
             return False
         return True
 
     # --- étape 3 : marché ---------------------------------------------------------
     def _page_market(self, p):
         w = self.w
-        tk.Label(p, text="Mon marché", bg=PANEL, fg=GOLD, font=FONT_H).pack(anchor="w")
-        Wrap(p, text="Choisissez le type de serveur de votre personnage (affiché à l'écran de choix du royaume). "
-                     "Les trois HDV de ce type (Alliance, Horde, neutre) seront suivis, quelle que soit votre faction.",
+        tk.Label(p, text=t("Mon marché"), bg=PANEL, fg=GOLD, font=FONT_H).pack(anchor="w")
+        Wrap(p, text=t("Choisissez le type de serveur de votre personnage (affiché à l'écran de choix du royaume). "
+                     "Les trois HDV de ce type (Alliance, Horde, neutre) seront suivis, quelle que soit votre faction."),
              bg=PANEL, fg=DIM).pack(fill="x", pady=(2, 12))
-        tk.Label(p, text="Type de serveur", bg=PANEL, fg=TEXT, font=FONT_B).pack(anchor="w")
-        self.cb_rs = ttk.Combobox(p, state="readonly", width=36, font=FONT, values=[lab for _, lab, _ in E.RULESETS])
+        tk.Label(p, text=t("Type de serveur"), bg=PANEL, fg=TEXT, font=FONT_B).pack(anchor="w")
+        self.cb_rs = ttk.Combobox(p, state="readonly", width=36, font=FONT, values=[t(lab) for _, lab, _ in E.RULESETS])
         self.cb_rs.pack(anchor="w", pady=(4, 2))
         self.cb_rs.bind("<<ComboboxSelected>>", lambda e: self._rs_changed(E.RULESETS[self.cb_rs.current()][0]))
         self.lbl_houses = tk.Label(p, text="", bg=PANEL, fg=DIM, font=FONT_S)
         self.lbl_houses.pack(anchor="w", pady=(0, 10))
         sug, realm = core.suggest_from_game(w["forever"]) if w["forever"] else (None, None)
         if sug:
-            txt, col = "Suggestion d'après votre personnage (royaume « %s ») : %s." % (realm, E.ruleset_label(sug)), GREEN
+            txt, col = t("Suggestion d'après votre personnage (royaume « %s ») : %s.") % (realm, E.ruleset_label(sug)), GREEN
             if not w["type_marche"].get():
                 w["type_marche"].set(sug)
         elif realm:
-            txt, col = "Relevé du jeu trouvé (royaume « %s »), type non déductible du nom : vérifiez ci-dessous." % realm, GOLD
+            txt, col = t("Relevé du jeu trouvé (royaume « %s »), type non déductible du nom : vérifiez ci-dessous.") % realm, GOLD
         else:
-            txt, col = ("Aucun relevé de l'HDV trouvé dans le jeu : choisissez votre type de serveur "
-                        "(vous pourrez vérifier plus tard)."), DIM
+            txt, col = (t("Aucun relevé de l'HDV trouvé dans le jeu : choisissez votre type de serveur "
+                        "(vous pourrez vérifier plus tard).")), DIM
         Wrap(p, text=txt, bg=PANEL, fg=col, font=FONT_S).pack(fill="x")
         bar = tk.Frame(p, bg=PANEL)
         bar.pack(fill="x", pady=(14, 4))
-        button(bar, "Vérifier avec mon relevé de l'HDV", self._verify_market).pack(side="left")
-        Wrap(p, text="Compare votre dernier relevé fait en jeu (bouton « Lire les annonces » à l'HDV, puis /reload) "
-                     "aux HDV de chaque type de serveur. Environ 10 secondes.", bg=PANEL, fg=DIM,
+        button(bar, t("Vérifier avec mon relevé de l'HDV"), self._verify_market).pack(side="left")
+        Wrap(p, text=t("Compare votre dernier relevé fait en jeu (bouton « Lire les annonces » à l'HDV, puis /reload) "
+                     "aux HDV de chaque type de serveur. Environ 10 secondes."), bg=PANEL, fg=DIM,
              font=FONT_S).pack(fill="x")
         self.txt_verify = tk.Text(p, height=7, bg=PANEL2, fg=TEXT, relief="flat", font=("Consolas", 9),
                                   state="disabled", wrap="word")
@@ -934,7 +935,7 @@ class App:
     def _rs_changed(self, key):
         self.w["type_marche"].set(key)
         h = E.houses_for(key)
-        self.lbl_houses.configure(text="HDV suivis : Alliance %d · Horde %d · neutre %d" % (h["A"], h["H"], h["N"]))
+        self.lbl_houses.configure(text=t("HDV suivis : Alliance %d · Horde %d · neutre %d") % (h["A"], h["H"], h["N"]))
 
     def _verify_log(self, text):
         self.txt_verify.configure(state="normal")
@@ -946,7 +947,7 @@ class App:
         self.txt_verify.configure(state="normal")
         self.txt_verify.delete("1.0", "end")
         self.txt_verify.configure(state="disabled")
-        self._verify_log("Vérification en cours…")
+        self._verify_log(t("Vérification en cours…"))
         vals = self._source_values()
         forever = self.w["forever"]
 
@@ -960,47 +961,47 @@ class App:
 
     def _check_market(self):
         if not E.houses_for(self.w["type_marche"].get()):
-            messagebox.showerror(core.APP_NAME, "Choisissez votre type de serveur.")
+            messagebox.showerror(core.APP_NAME, t("Choisissez votre type de serveur."))
             return False
         return True
 
     # --- étape 4 : mise à jour automatique -----------------------------------------
     def _page_auto(self, p):
         w = self.w
-        tk.Label(p, text="Mise à jour automatique", bg=PANEL, fg=GOLD, font=FONT_H).pack(anchor="w")
-        Wrap(p, text="L'application met les prix à jour en arrière-plan, sans fenêtre, pendant que vous jouez ou non. "
-                     "En jeu, /reload charge les nouveaux prix.", bg=PANEL, fg=DIM).pack(fill="x", pady=(2, 12))
+        tk.Label(p, text=t("Mise à jour automatique"), bg=PANEL, fg=GOLD, font=FONT_H).pack(anchor="w")
+        Wrap(p, text=t("L'application met les prix à jour en arrière-plan, sans fenêtre, pendant que vous jouez ou non. "
+                     "En jeu, /reload charge les nouveaux prix."), bg=PANEL, fg=DIM).pack(fill="x", pady=(2, 12))
 
         def chk(text, var, state="normal"):
             tk.Checkbutton(p, text=text, variable=var, bg=PANEL, fg=TEXT, selectcolor=PANEL2, activebackground=PANEL,
                            activeforeground=TEXT, font=FONT, state=state, disabledforeground=DIM).pack(anchor="w", pady=2)
         row = tk.Frame(p, bg=PANEL)
         row.pack(anchor="w", pady=2)
-        tk.Checkbutton(row, text="Mettre à jour les prix toutes les", variable=w["auto"], bg=PANEL, fg=TEXT,
+        tk.Checkbutton(row, text=t("Mettre à jour les prix toutes les"), variable=w["auto"], bg=PANEL, fg=TEXT,
                        selectcolor=PANEL2, activebackground=PANEL, activeforeground=TEXT, font=FONT).pack(side="left")
         ttk.Spinbox(row, from_=30, to=240, increment=15, width=5, textvariable=w["interval"],
                     font=FONT).pack(side="left", padx=6)
         tk.Label(row, text="minutes", bg=PANEL, fg=TEXT, font=FONT).pack(side="left")
-        chk("Démarrer avec Windows (en arrière-plan)", w["startup"], "normal" if core.IS_WIN else "disabled")
-        chk("Icône près de l'horloge : fermer la fenêtre ne quitte pas l'application", w["tray"],
+        chk(t("Démarrer avec Windows (en arrière-plan)"), w["startup"], "normal" if core.IS_WIN else "disabled")
+        chk(t("Icône près de l'horloge : fermer la fenêtre ne quitte pas l'application"), w["tray"],
             "normal" if HAS_TRAY else "disabled")
         if not HAS_TRAY:
-            Wrap(p, text="(Icône indisponible : module pystray absent. Fermer la fenêtre la réduit dans la barre des tâches.)",
+            Wrap(p, text=t("(Icône indisponible : module pystray absent. Fermer la fenêtre la réduit dans la barre des tâches.)"),
                  bg=PANEL, fg=DIM, font=FONT_S).pack(fill="x", padx=(24, 0))
         if core.old_task_exists():
             box = tk.Frame(p, bg=PANEL2)
             box.pack(fill="x", pady=(14, 0))
-            Wrap(box, text="L'ancienne mise à jour horaire (tâche planifiée « %s ») sera arrêtée et supprimée : "
-                           "l'application la remplace." % E.TASK_NAME, bg=PANEL2, fg=GOLD,
+            Wrap(box, text=t("L'ancienne mise à jour horaire (tâche planifiée « %s ») sera arrêtée et supprimée : "
+                           "l'application la remplace.") % E.TASK_NAME, bg=PANEL2, fg=GOLD,
                  font=FONT_S).pack(fill="x", padx=10, pady=8)
         sm = tk.Frame(p, bg=PANEL)
         sm.pack(fill="x", pady=(16, 0))
-        tk.Label(sm, text="Récapitulatif", bg=PANEL, fg=TEXT, font=FONT_B).pack(anchor="w")
-        src = "Forever AH (sans compte)" if w["source"].get() == "foreverah" else "API Blizzard (votre clé)"
+        tk.Label(sm, text=t("Récapitulatif"), bg=PANEL, fg=TEXT, font=FONT_B).pack(anchor="w")
+        src = t("Forever AH (sans compte)") if w["source"].get() == "foreverah" else t("API Blizzard (votre clé)")
         h = E.houses_for(w["type_marche"].get()) or {}
-        lines = ["WoW Forever : %s" % w["forever"],
-                 "Source : %s · région %s" % (src, w["region"].get().upper()),
-                 "Type de serveur : %s (HDV %s / %s / %s)" % (E.ruleset_label(w["type_marche"].get()),
+        lines = [t("WoW Forever : %s") % w["forever"],
+                 t("Source : %s · région %s") % (src, w["region"].get().upper()),
+                 t("Type de serveur : %s (HDV %s / %s / %s)") % (E.ruleset_label(w["type_marche"].get()),
                                                              h.get("A", "?"), h.get("H", "?"), h.get("N", "?"))]
         Wrap(sm, text="\n".join(lines), bg=PANEL, fg=DIM, font=FONT_S).pack(fill="x")
 
@@ -1027,7 +1028,7 @@ class App:
             cid = w["client_id"].get().strip()
             c["battlenet"]["client_id"] = cid
             if not core.set_secret(cid, w["client_secret"].get().strip()):
-                messagebox.showerror(core.APP_NAME, "Impossible d'enregistrer la clé dans le Gestionnaire d'identification.")
+                messagebox.showerror(core.APP_NAME, t("Impossible d'enregistrer la clé dans le Gestionnaire d'identification."))
                 return
         c["app"]["assistant_fait"] = "1"
         c["app"]["version"] = core.APP_VERSION
@@ -1037,10 +1038,10 @@ class App:
             if core.IS_WIN:
                 core.set_startup(w["startup"].get())
         except OSError as ex:
-            notes.append("Démarrage avec Windows non réglé : %s" % ex)
+            notes.append(t("Démarrage avec Windows non réglé : %s") % ex)
         try:
             if core.remove_old_task():
-                notes.append("Ancienne tâche planifiée supprimée.")
+                notes.append(t("Ancienne tâche planifiée supprimée."))
         except OSError:
             pass
         if w["tray"].get() and HAS_TRAY and not self.tray:
@@ -1072,40 +1073,40 @@ class App:
         houses = E.houses_for(c["marche"].get("type_marche", "")) or {}
         for fac, (l1, l2, l3) in self.cards.items():
             m = (st or {}).get("markets", {}).get(fac)
-            l1.configure(text="HDV n° %s" % houses.get(fac, "?"))
+            l1.configure(text=t("HDV n° %s") % houses.get(fac, "?"))
             if m:
                 fresh = now - m["time"] < 3 * 3600
-                l2.configure(text="Données de %s" % time.strftime("%H:%M", time.localtime(m["time"])),
+                l2.configure(text=t("Données de %s") % time.strftime("%H:%M", time.localtime(m["time"])),
                              fg=TEXT if fresh else GOLD)
-                l3.configure(text="%s · %s annonces" % (core.ago(m["time"], now), "{:,}".format(m["total"]).replace(",", " ")))
+                l3.configure(text=t("%s · %s annonces") % (core.ago(m["time"], now), I18N.group(m["total"])))
             else:
-                l2.configure(text="Pas encore de prix", fg=DIM)
+                l2.configure(text=t("Pas encore de prix"), fg=DIM)
                 l3.configure(text="")
         sch = self.scheduler
         if self.busy_update or sch.running:
-            state, col, ic = "Mise à jour en cours…", GOLD, "warn"
+            state, col, ic = t("Mise à jour en cours…"), GOLD, "warn"
         elif self.last_code not in (None, 0):
-            state, col, ic = "Dernière mise à jour en échec : voir le journal.", RED, "error"
+            state, col, ic = t("Dernière mise à jour en échec : voir le journal."), RED, "error"
         elif st:
-            state, col, ic = "Prix à jour (%s)." % core.ago(st["generated"], now), GREEN, "check"
+            state, col, ic = t("Prix à jour (%s).") % core.ago(st["generated"], now), GREEN, "check"
         else:
-            state, col, ic = "Aucun prix : « Mettre à jour maintenant ».", GOLD, "warn"
+            state, col, ic = t("Aucun prix : « Mettre à jour maintenant »."), GOLD, "warn"
         self.lbl_state.configure(text=state, fg=col)
         self.canvas.itemconfigure(self.state_icon, image=self._state_imgs[ic])
-        src = "Forever AH" if c["source"].get("type") == "foreverah" else "API Blizzard"
-        lines = ["Source : %s  ·  Type de serveur : %s (%s)" % (src, E.ruleset_label(c["marche"].get("type_marche", "")),
+        src = t("Forever AH") if c["source"].get("type") == "foreverah" else t("API Blizzard")
+        lines = [t("Source : %s  ·  Type de serveur : %s (%s)") % (src, E.ruleset_label(c["marche"].get("type_marche", "")),
                                                               c["marche"].get("region", "eu").upper()),
-                 "Dernière mise à jour réussie : %s" % (time.strftime("%d/%m %H:%M", time.localtime(sch.last_ok))
-                                                        if sch.last_ok else "aucune")]
+                 t("Dernière mise à jour réussie : %s") % (I18N.date(sch.last_ok)
+                                                        if sch.last_ok else t("aucune"))]
         if sch.enabled and sch.next_due:
-            lines.append("Prochaine mise à jour : vers %s (toutes les %d min)" % (
+            lines.append(t("Prochaine mise à jour : vers %s (toutes les %d min)") % (
                 time.strftime("%H:%M", time.localtime(max(sch.next_due, now))), sch.interval // 60))
         elif not sch.enabled:
-            lines.append("Mise à jour automatique désactivée (Paramètres, étape 4).")
+            lines.append(t("Mise à jour automatique désactivée (Paramètres, étape 4)."))
         self.lbl_info.configure(text="\n".join(lines))
         text, action = core.addon_offer(addons, self._online)
         if self.busy_online:
-            text, action = "Téléchargement en cours…", None
+            text, action = t("Téléchargement en cours…"), None
         self._banner_action = action
         self.banner_txt.configure(text=text)
         self.banner_btn.configure(text=t("Mettre à jour" if core.can_self_update() else "Télécharger")
@@ -1202,9 +1203,9 @@ class App:
             return
         try:
             v = core.install_addon(self.cfg["wow"]["addons"])
-            messagebox.showinfo(core.APP_NAME, "Add-on %s installé. En jeu : /reload." % v)
+            messagebox.showinfo(core.APP_NAME, t("Add-on %s installé. En jeu : /reload.") % v)
         except Exception as ex:
-            messagebox.showerror(core.APP_NAME, "Installation impossible : %s\nFermez le jeu et réessayez." % ex)
+            messagebox.showerror(core.APP_NAME, t("Installation impossible : %s\nFermez le jeu et réessayez.") % ex)
         self.refresh_main()
 
     def update_now(self):
@@ -1232,7 +1233,7 @@ class App:
             return old
         win = tk.Toplevel(self.root, bg=PANEL)
         self.guide_win = win
-        win.title("Obtenir ma clé Blizzard — pas à pas")
+        win.title(t("Obtenir ma clé Blizzard — pas à pas"))
         win.geometry("620x470")
         win.minsize(520, 420)
         try:
@@ -1264,32 +1265,32 @@ class App:
         def copy(txt):
             win.clipboard_clear()
             win.clipboard_append(txt)
-            lbl_copy.configure(text="Copié : « %s » — collez-le (Ctrl+V) dans le formulaire." % txt)
+            lbl_copy.configure(text=t("Copié : « %s » — collez-le (Ctrl+V) dans le formulaire.") % txt)
 
         def show(i):
             st["i"] = i = max(0, min(len(KEY_GUIDE) - 1, i))
             title, text, url, copies = KEY_GUIDE[i]
-            lbl_t.configure(text=title)
-            lbl_n.configure(text="Étape %d sur %d" % (i + 1, len(KEY_GUIDE)))
+            lbl_t.configure(text=t(title))
+            lbl_n.configure(text=t("Étape %d sur %d") % (i + 1, len(KEY_GUIDE)))
             for j, d in enumerate(dot_lbls):
                 d.configure(fg=GOLD if j == i else (GREEN if j < i else LINE))
-            body.configure(text=text)
+            body.configure(text=t(text))
             lbl_copy.configure(text="")
             for c in acts.winfo_children():
                 c.destroy()
             if url:
-                button(acts, "Ouvrir la page", lambda u=url: webbrowser.open(u), primary=True).pack(anchor="w", pady=2)
+                button(acts, t("Ouvrir la page"), lambda u=url: webbrowser.open(u), primary=True).pack(anchor="w", pady=2)
             for lab, val in copies:
-                button(acts, lab, lambda v=val: copy(v)).pack(anchor="w", pady=2)
+                button(acts, t(lab), lambda v=t(val): copy(v)).pack(anchor="w", pady=2)
             b_prev.configure(state="normal" if i > 0 else "disabled")
-            b_next.configure(text="Terminer" if i == len(KEY_GUIDE) - 1 else "Suivant")
+            b_next.configure(text=t("Terminer" if i == len(KEY_GUIDE) - 1 else "Suivant"))
 
         def nxt():
             if st["i"] >= len(KEY_GUIDE) - 1:
                 win.destroy()
             else:
                 show(st["i"] + 1)
-        b_prev = button(nav, "Précédent", lambda: show(st["i"] - 1))
+        b_prev = button(nav, t("Précédent"), lambda: show(st["i"] - 1))
         b_prev.pack(side="left")
         b_next = button(nav, "Suivant", nxt, primary=True)
         b_next.pack(side="right")
@@ -1300,7 +1301,7 @@ class App:
     # ------------------------------------------------------------------ journal
     def show_journal(self):
         win = tk.Toplevel(self.root, bg=BG)
-        win.title("Journal des mises à jour")
+        win.title(t("Journal des mises à jour"))
         win.geometry("760x480")
         txt = tk.Text(win, bg=PANEL, fg=TEXT, relief="flat", font=("Consolas", 9), wrap="none")
         txt.pack(fill="both", expand=True, padx=10, pady=(10, 6))
@@ -1314,7 +1315,7 @@ class App:
             txt.configure(state="normal")
             txt.delete("1.0", "end")
             for ln in lines:
-                tag = "ok" if ln.startswith("RÉSULTAT : OK") else ("err" if ln.startswith("RÉSULTAT : ERREUR") else
+                tag = "ok" if ln.startswith(("RÉSULTAT : OK", "RESULT: OK")) else ("err" if ln.startswith(("RÉSULTAT : ERREUR", "RESULT: ERROR")) else
                                                                   ("head" if ln.startswith("=====") else None))
                 txt.insert("end", ln, tag)
             txt.tag_configure("ok", foreground=GREEN)
@@ -1340,7 +1341,7 @@ class App:
                 pystray.MenuItem(t("Ouvrir"), lambda: self.q.put(("show",)), default=True),
                 pystray.MenuItem(t("Mettre à jour maintenant"), lambda: self.q.put(("update",))),
                 pystray.MenuItem(t("Vérifier les nouvelles versions"), lambda: self.q.put(("check_versions",))),
-                pystray.MenuItem(t("Langue") + " / Language", pystray.Menu(*[lang_item(p) for p in I18N.PREFS])),
+                pystray.MenuItem(t("Langue") + t(" / Language"), pystray.Menu(*[lang_item(p) for p in I18N.PREFS])),
                 pystray.MenuItem(t("Quitter"), lambda: self.q.put(("quit",))))
             self.tray = pystray.Icon(core.APP_ID, coin_image(64), core.APP_NAME, menu)
             self.tray.run_detached()
@@ -1371,11 +1372,11 @@ class App:
         first = self.cfg["app"].get("avis_zone_vu", "0") != "1"
         if self.tray:
             self.root.withdraw()
-            msg = ("Shadsun Gold Lens continue en arrière-plan : icône de pièce d'or près de l'horloge "
-                   "(clic droit pour ouvrir ou quitter).")
+            msg = (t("Shadsun Gold Lens continue en arrière-plan : icône de pièce d'or près de l'horloge "
+                   "(clic droit pour ouvrir ou quitter)."))
         elif self.scheduler.enabled:
             self.root.iconify()
-            msg = "Shadsun Gold Lens reste ouverte dans la barre des tâches pour mettre les prix à jour."
+            msg = t("Shadsun Gold Lens reste ouverte dans la barre des tâches pour mettre les prix à jour.")
         else:
             self.quit()
             return
@@ -1434,7 +1435,7 @@ class App:
                 self.last_code = d.get("code")
                 if self.tray and self.last_code not in (0, None):
                     try:
-                        self.tray.notify("Mise à jour des prix en échec : voir le journal.", core.APP_NAME)
+                        self.tray.notify(t("Mise à jour des prix en échec : voir le journal."), core.APP_NAME)
                     except Exception:
                         pass
             self.refresh_main()
@@ -1457,11 +1458,11 @@ class App:
             self.refresh_main()
             text, action = core.addon_offer(self.cfg["wow"].get("addons", ""), self._online)
             if err:
-                messagebox.showwarning(core.APP_NAME, "Vérification impossible : %s\nRéessayez plus tard." % err)
+                messagebox.showwarning(core.APP_NAME, t("Vérification impossible : %s\nRéessayez plus tard.") % err)
             elif action:
-                messagebox.showinfo(core.APP_NAME, text + "\n\nUtilisez le bouton du bandeau, sous les informations.")
+                messagebox.showinfo(core.APP_NAME, text + t("\n\nUtilisez le bouton du bandeau, sous les informations."))
             else:
-                messagebox.showinfo(core.APP_NAME, "Tout est à jour.\n" + "\n".join(t for t, _ in core.version_status(
+                messagebox.showinfo(core.APP_NAME, t("Tout est à jour.\n") + "\n".join(t for t, _ in core.version_status(
                     self.cfg["wow"].get("addons", ""), self._online)))
         elif kind == "app_ready":
             ok, msg = ev[1]
@@ -1470,15 +1471,15 @@ class App:
                 self.quit()
                 return
             self.busy_online = False
-            messagebox.showerror(core.APP_NAME, "Mise à jour impossible : %s" % msg)
+            messagebox.showerror(core.APP_NAME, t("Mise à jour impossible : %s") % msg)
             self.refresh_main()
         elif kind == "online_done":
             self.busy_online = False
             ok, msg = ev[1]
             if ok:
-                messagebox.showinfo(core.APP_NAME, "Add-on %s installé depuis GitHub. En jeu : /reload." % msg)
+                messagebox.showinfo(core.APP_NAME, t("Add-on %s installé depuis GitHub. En jeu : /reload.") % msg)
             else:
-                messagebox.showerror(core.APP_NAME, "Installation impossible : %s\nFermez le jeu et réessayez." % msg)
+                messagebox.showerror(core.APP_NAME, t("Installation impossible : %s\nFermez le jeu et réessayez.") % msg)
             self.refresh_main()
         elif kind == "update":
             self.update_now()

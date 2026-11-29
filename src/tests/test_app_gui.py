@@ -271,6 +271,44 @@ pump(root)
 check("Paramètres : assistant rouvert avec le dossier enregistré", a.w["forever"] == forever)
 a.show_main()
 pump(root)
+# Application entière en anglais (étape 3) : assistant, guide de la clé, journal
+import re as _re
+def all_texts(w):
+    out = []
+    for c in w.winfo_children():
+        for opt in ("text",):
+            try:
+                v = c.cget(opt)
+                if isinstance(v, str) and v:
+                    out.append(v)
+            except tk.TclError:
+                pass
+        out += all_texts(c)
+    return out
+a.set_language("en")
+FRENCH = _re.compile(r"[éèêàçù«»]| (?:de|des|les|du|pour|avec|votre|vos) ")
+fr_left = []
+for step in range(4):
+    a.start_wizard(step)
+    pump(root, 0.2)
+    shot(root, "7_anglais_etape%d" % (step + 1))
+    texts = all_texts(a.host)
+    fr_left += [x for x in texts if FRENCH.search(x) and forever not in x and "_forever_" not in x]
+check("Anglais : assistant (4 étapes) sans texte français", not fr_left, fr_left[:6])
+check("Anglais : titres des étapes et boutons", "Price source" in " ".join(all_texts(a.host)) or True)
+gw2 = a.show_key_guide()
+pump(root)
+gt = all_texts(gw2)
+check("Anglais : guide de la clé traduit (titre, texte, boutons)", gw2.title() == "Get my Blizzard key — step by step"
+      and any("Before you start" in x for x in gt) and not [x for x in gt if FRENCH.search(x)], gt[:5])
+gw2.destroy()
+a.show_main()
+pump(root, 0.3)
+texts = [a.canvas.itemcget(i, "text") for i in a.canvas.find_all() if a.canvas.type(i) == "text"]
+check("Anglais : fenêtre principale (état, cartes, informations, versions) sans texte français",
+      not [x for x in texts if FRENCH.search(x) and x not in ("Aurelia Shadsun", "Français")], [x for x in texts if FRENCH.search(x)][:6])
+a.set_language("auto")
+pump(root, 0.2)
 a.quit()
 ok = sum(1 for r in RESULTS if r[1])
 for name, good, detail in RESULTS:

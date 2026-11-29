@@ -172,6 +172,15 @@ code = core.run_update_inline("test")
 prix = os.path.join(addons, E.MODULE, "Prix.lua")
 check("Mise à jour (source Forever AH) : module écrit, journal « OK »", code == 0 and os.path.isfile(prix)
       and E.journal_runs()[-1]["ok"], E.journal_runs()[-1]["lines"][-5:] if E.journal_runs() else None)
+# Journal en anglais (application réglée sur English) : marqueurs reconnus
+_c = core.load(); _c["app"]["langue"] = "en"; core.save(_c)
+code_en = core.run_update_inline("test")
+_last = E.journal_runs()[-1]
+check("Journal en anglais : « RESULT: OK » reconnu, messages traduits, libellé conservé",
+      code_en == 0 and _last["ok"] and "RESULT: OK" in _last["lines"] and any(l.startswith("Module written") for l in _last["lines"])
+      and _last["origin"] == "test", (_last["origin"], _last["lines"][-4:]))
+_c = core.load(); _c["app"]["langue"] = "auto"; core.save(_c)
+core.load()
 txt = open(prix, encoding="utf-8").read()
 check("Module : source « Forever AH » et attribution", 'source = "Forever AH"' in txt and "forever-ah.com" in txt
       and 'rulesetName = "PvP"' in txt)

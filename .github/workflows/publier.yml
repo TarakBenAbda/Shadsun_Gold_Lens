@@ -44,7 +44,9 @@ jobs:
           fi
       - name: Moteur de prix
         working-directory: src/tests
-        run: python3 test_sgl_prix_api.py
+        run: |
+          python3 test_sgl_prix_api.py
+          python3 check_traductions_app.py
       - name: Add-on (client simulé) et globales
         working-directory: src/tests
         run: |
