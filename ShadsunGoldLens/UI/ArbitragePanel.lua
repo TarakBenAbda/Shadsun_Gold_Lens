@@ -12,6 +12,7 @@
 -- EN : Reusable AH » vendor list: sources, filters, freeze, search icon.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, W = ns.U, ns.W
 local AUI = {}
 ns.ArbUI = AUI
@@ -52,25 +53,25 @@ function AUI.Build(parent, rowsCount, opts)
     local list, header
 
     -- --- Ligne 1 : actions / actions -------------------------------------------
-    local histBtn = W.Button(panel, "Analyser l'historique Auctionator", 220, 22, function()
-        if ns.Prices.State() ~= "OK" then U.Print("Auctionator indisponible."); return end
+    local histBtn = W.Button(panel, TR("Analyser l'historique Auctionator"), 220, 22, function()
+        if ns.Prices.State() ~= "OK" then U.Print(TR("Auctionator indisponible.")); return end
         A.ComputeHistoric()
         panel.UpdateStatus()
     end)
     histBtn:SetPoint("TOPLEFT", 0, 0)
     histBtn:SetScript("OnEnter", function(self)
-        W.ShowTip(self, "Analyser l'historique Auctionator", "Compare le dernier prix connu par Auctionator au prix de rachat des marchands, pour tous les objets connus. Quantité et disponibilité inconnues : vérifiez dans l'HDV.")
+        W.ShowTip(self, TR("Analyser l'historique Auctionator"), TR("Compare le dernier prix connu par Auctionator au prix de rachat des marchands, pour tous les objets connus. Quantité et disponibilité inconnues : vérifiez dans l'HDV."))
     end)
     histBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local stopBtn = W.Button(panel, "Tout arrêter", 110, 22, function()
+    local stopBtn = W.Button(panel, TR("Tout arrêter"), 110, 22, function()
         local stopped = A.StopAll()
-        U.Print(#stopped > 0 and ("arrêté : " .. table.concat(stopped, ", ") .. ". Résultats déjà obtenus conservés.")
-            or "aucune activité en cours.")
+        U.Print(#stopped > 0 and (TR("arrêté : ") .. table.concat(stopped, ", ") .. TR(". Résultats déjà obtenus conservés."))
+            or TR("aucune activité en cours."))
         panel.UpdateStatus()
     end)
     stopBtn:SetPoint("LEFT", histBtn, "RIGHT", 6, 0)
     stopBtn:SetScript("OnEnter", function(self)
-        W.ShowTip(self, "Tout arrêter", "Arrête immédiatement la lecture des annonces, l'analyse de l'historique et les demandes d'informations au serveur. Les résultats déjà obtenus restent affichés. Équivalent : /sgl stop.")
+        W.ShowTip(self, TR("Tout arrêter"), TR("Arrête immédiatement la lecture des annonces, l'analyse de l'historique et les demandes d'informations au serveur. Les résultats déjà obtenus restent affichés. Équivalent : /sgl stop."))
     end)
     stopBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     stopBtn:SetShown(not opts.embedded)
@@ -78,21 +79,21 @@ function AUI.Build(parent, rowsCount, opts)
 
     local refreshBtn = W.Button(panel, "Actualiser", 96, 22, function() panel.Refresh(true) end)
     refreshBtn:SetPoint("TOPRIGHT", -14, 0)
-    local freeze = W.Check(panel, "Figer la liste", function() return state.frozen end, function(v)
+    local freeze = W.Check(panel, TR("Figer la liste"), function() return state.frozen end, function(v)
         state.frozen = v
         if not v then panel.Refresh(true) end
-    end, "Arrête les mises à jour automatiques de la liste (les lignes ne bougent plus). Décochez ou cliquez sur « Actualiser » pour appliquer les nouvelles données.")
+    end, TR("Arrête les mises à jour automatiques de la liste (les lignes ne bougent plus). Décochez ou cliquez sur « Actualiser » pour appliquer les nouvelles données."))
     freeze:SetPoint("RIGHT", refreshBtn, "LEFT", -96, 0)
 
     -- --- Ligne 2 : source, gain minimal / source, minimum gain -----------------
     local src = W.Segmented(panel, {
-        { "all", "Toutes", "Annonces du dernier scan et historique Auctionator." },
-        { "live", "Direct (annonces)", "Annonces présentes au dernier scan complet : prix et quantité réels au moment du scan." },
-        { "hist", "Historique", "Dernier prix connu par Auctionator : quantité et disponibilité inconnues." },
+        { "all", "Toutes", TR("Annonces du dernier scan et historique Auctionator.") },
+        { "live", TR("Direct (annonces)"), TR("Annonces présentes au dernier scan complet : prix et quantité réels au moment du scan.") },
+        { "hist", "Historique", TR("Dernier prix connu par Auctionator : quantité et disponibilité inconnues.") },
     }, function() return state.mode end, function(v) state.mode = v; panel.Refresh(false) end, { 76, 132, 96 })
     src:SetPoint("TOPLEFT", 0, -28)
     panel.sourceButtons = src
-    local minLbl = W.Text(panel, "GameFontNormalSmall", "Gain min. / u. (pc) :")
+    local minLbl = W.Text(panel, "GameFontNormalSmall", TR("Gain min. / u. (pc) :"))
     minLbl:SetPoint("LEFT", src, "RIGHT", 18, 0)
     local minEdit = W.Edit(panel, 50, function(self)
         state.minGain = math.max(0, math.floor(U.ParseNumber(self:GetText()) or 1))
@@ -152,8 +153,8 @@ function AUI.Build(parent, rowsCount, opts)
                 fs:SetWordWrap(false)
                 row.cells[i] = fs
             end
-            row.search = W.IconButton(row, W.ICON_SEARCH, "Rechercher dans l'HDV",
-                "Lance la recherche de l'objet dans l'hôtel des ventes (Auctionator si présent). L'achat reste manuel.", function(self)
+            row.search = W.IconButton(row, W.ICON_SEARCH, TR("Rechercher dans l'HDV"),
+                TR("Lance la recherche de l'objet dans l'hôtel des ventes (Auctionator si présent). L'achat reste manuel."), function(self)
                     local _, msg = A.Search(self:GetParent().data.id)
                     U.Print(msg)
                 end, 18, false)
@@ -166,13 +167,13 @@ function AUI.Build(parent, rowsCount, opts)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetItemByID(d.id)
                 if d.source == "LIVE" then
-                    GameTooltip:AddLine(string.format("Annonces rentables : %d · coût %s · gain total %s",
+                    GameTooltip:AddLine(string.format(TR("Annonces rentables : %d · coût %s · gain total %s"),
                         d.deals or 0, U.Money(d.spend or 0, true), U.Money(d.gain or 0, true)), 0.5, 0.9, 0.6, true)
                 else
-                    GameTooltip:AddLine("Prix issu de l'historique Auctionator" .. (d.age and (" (il y a " .. d.age .. " j)") or "")
-                        .. " : quantité et disponibilité inconnues.", 1, 0.8, 0.4, true)
+                    GameTooltip:AddLine(TR("Prix issu de l'historique Auctionator") .. (d.age and (TR(" (il y a ") .. d.age .. TR(" j)")) or "")
+                        .. TR(" : quantité et disponibilité inconnues."), 1, 0.8, 0.4, true)
                 end
-                GameTooltip:AddLine("Clic : fiche de l'objet.", 0.63, 0.66, 0.71)
+                GameTooltip:AddLine(TR("Clic : fiche de l'objet."), 0.63, 0.66, 0.71)
                 GameTooltip:Show()
             end)
             row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -183,7 +184,7 @@ function AUI.Build(parent, rowsCount, opts)
             local inst = U.ItemInstant(d.id)
             row.icon:SetTexture((info and info.icon) or (inst and inst.icon) or "Interface\\Icons\\INV_Misc_QuestionMark")
             local cells = row.cells
-            cells[1]:SetText(U.QualityName(d.id, d.name or ns.Data.names[d.id]) or ("Objet n° " .. d.id))
+            cells[1]:SetText(U.QualityName(d.id, d.name or ns.Data.names[d.id]) or (TR("Objet n° ") .. d.id))
             cells[2]:SetText(U.MoneyShort(d.minUnit))
             cells[3]:SetText(U.MoneyShort(d.sell))
             cells[4]:SetText(U.Color(U.colors.good, U.MoneyShort(d.gainUnit, true, true)))
@@ -208,35 +209,35 @@ function AUI.Build(parent, rowsCount, opts)
     function panel.UpdateStatus()
         local liveTxt
         if A.processing and A.progress then
-            liveTxt = string.format("lecture en cours : %s / %s annonces", U.Group(A.progress.done), U.Group(A.progress.total))
+            liveTxt = string.format(TR("lecture en cours : %s / %s annonces"), U.Group(A.progress.done), U.Group(A.progress.total))
         elseif A.liveTime then
             A.Results("live")
-            liveTxt = string.format("%s annonces lues à %s%s, %d opportunités%s", U.Group(A.liveTotal or 0), date("%H:%M", A.liveTime),
+            liveTxt = string.format(TR("%s annonces lues à %s%s, %d opportunités%s"), U.Group(A.liveTotal or 0), date("%H:%M", A.liveTime),
                 A.liveKey and (" (" .. ns.Market.ColorLabel(A.liveKey) .. ")") or "", #A.liveResults,
-                A.live and "" or U.Color(U.colors.dim, " · HDV fermé : résultats conservés"))
+                A.live and "" or U.Color(U.colors.dim, TR(" · HDV fermé : résultats conservés")))
         elseif not A.CanReplicate() then
-            liveTxt = "API de scan complet absente"
+            liveTxt = TR("API de scan complet absente")
         else
-            liveTxt = U.Color(U.colors.dim, "aucune lecture dans cette session — lisez les annonces à l'HDV")
+            liveTxt = U.Color(U.colors.dim, TR("aucune lecture dans cette session — lisez les annonces à l'HDV"))
         end
         local pend = A.PendingPrices()
-        if pend > 0 and not A.processing then liveTxt = liveTxt .. string.format(" · %d prix de rachat en chargement", pend) end
+        if pend > 0 and not A.processing then liveTxt = liveTxt .. string.format(TR(" · %d prix de rachat en chargement"), pend) end
         local histTxt
-        if A.histRunning then histTxt = "analyse en cours…"
-        elseif A.histTime then histTxt = string.format("%d opportunités (calculé à %s)", #A.histResults, date("%H:%M", A.histTime))
-        else histTxt = U.Color(U.colors.dim, "non calculé") end
-        status:SetText("Annonces : " .. liveTxt .. "\nHistorique Auctionator : " .. histTxt
-            .. " · " .. U.Color(U.colors.title, #rows .. " ligne(s)") .. (state.frozen and U.Color(U.colors.warn, " · liste figée") or ""))
+        if A.histRunning then histTxt = TR("analyse en cours…")
+        elseif A.histTime then histTxt = string.format(TR("%d opportunités (calculé à %s)"), #A.histResults, date("%H:%M", A.histTime))
+        else histTxt = U.Color(U.colors.dim, TR("non calculé")) end
+        status:SetText(TR("Annonces : ") .. liveTxt .. TR("\nHistorique Auctionator : ") .. histTxt
+            .. " · " .. U.Color(U.colors.title, #rows .. TR(" ligne(s)")) .. (state.frozen and U.Color(U.colors.warn, TR(" · liste figée")) or ""))
         stopBtn:SetEnabled(A.IsBusy() and true or false)
         src:Refresh()
     end
 
     local function emptyText()
-        if ns.Filters.Active(filt) or state.minGain > 1 then return "Aucune ligne avec ces filtres." end
+        if ns.Filters.Active(filt) or state.minGain > 1 then return TR("Aucune ligne avec ces filtres.") end
         if not A.liveTime and not A.histTime then
-            return "Lisez les annonces à l'hôtel des ventes ou analysez l'historique Auctionator\npour trouver des objets vendus moins cher que leur prix de rachat."
+            return TR("Lisez les annonces à l'hôtel des ventes ou analysez l'historique Auctionator\npour trouver des objets vendus moins cher que leur prix de rachat.")
         end
-        return "Aucun objet de l'HDV n'est actuellement moins cher que son prix de rachat."
+        return TR("Aucun objet de l'HDV n'est actuellement moins cher que son prix de rachat.")
     end
 
     -- keep = true : mise à jour en place (position de défilement conservée)

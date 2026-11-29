@@ -7,6 +7,7 @@
 -- EN : Database status computed from loaded tables, sources, diagnostics.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, W = ns.U, ns.W
 
 -- Statistiques recalculées en jeu / live statistics
@@ -51,21 +52,21 @@ ns.UI.RegisterTab("db", "Base & diagnostic", function(page)
 
     local box = W.CopyBox(page, 812, 200)
     box:SetPoint("BOTTOMLEFT", 0, 30)
-    local diagBtn = W.Button(page, "Actualiser le diagnostic", 190, 22, function() box:SetText(ns.Diag.Report()) end)
+    local diagBtn = W.Button(page, TR("Actualiser le diagnostic"), 190, 22, function() box:SetText(ns.Diag.Report()) end)
     diagBtn:SetPoint("BOTTOMLEFT", 0, 2)
-    local copyBtn = W.Button(page, "Ouvrir pour copier", 160, 22, function() ns.UI.ShowCopy("Diagnostic — Shadsun Gold Lens", ns.Diag.Report()) end)
+    local copyBtn = W.Button(page, TR("Ouvrir pour copier"), 160, 22, function() ns.UI.ShowCopy(TR("Diagnostic — Shadsun Gold Lens"), ns.Diag.Report()) end)
     copyBtn:SetPoint("LEFT", diagBtn, "RIGHT", 6, 0)
     local armed = false
     local purge
-    purge = W.Button(page, "Effacer mes observations", 190, 22, function()
+    purge = W.Button(page, TR("Effacer mes observations"), 190, 22, function()
         if not armed then
             armed = true
-            purge:SetText("Confirmer l'effacement ?")
-            C_Timer.After(3, function() armed = false; purge:SetText("Effacer mes observations") end)
+            purge:SetText(TR("Confirmer l'effacement ?"))
+            C_Timer.After(3, function() armed = false; purge:SetText(TR("Effacer mes observations")) end)
             return
         end
         armed = false
-        purge:SetText("Effacer mes observations")
+        purge:SetText(TR("Effacer mes observations"))
         ns.DB.PurgeObservations()
         page.OnActivate()
     end)
@@ -75,41 +76,41 @@ ns.UI.RegisterTab("db", "Base & diagnostic", function(page)
         local m, live = ns.Data.meta, ns.LiveStats()
         local oi, orows, onpc = ns.DB.CountObservations()
         local lines = {
-            U.Color(U.colors.title, "Base intégrée (calculée sur les fichiers chargés)"),
-            "Objets vendus par au moins un PNJ : " .. live.itemsWithNpc .. " / " .. live.items,
-            "PNJ marchands distincts : " .. live.npcs,
-            "Associations objet-vendeur : " .. live.pairs,
-            "PNJ avec coordonnées : " .. live.npcsWithCoords,
-            "Enregistrements incomplets : " .. live.incomplete,
-            "Objets connus (avec ou sans vendeur) : " .. live.known,
-            "Date de construction : " .. tostring(m.version),
+            U.Color(U.colors.title, TR("Base intégrée (calculée sur les fichiers chargés)")),
+            TR("Objets vendus par au moins un PNJ : ") .. live.itemsWithNpc .. " / " .. live.items,
+            TR("PNJ marchands distincts : ") .. live.npcs,
+            TR("Associations objet-vendeur : ") .. live.pairs,
+            TR("PNJ avec coordonnées : ") .. live.npcsWithCoords,
+            TR("Enregistrements incomplets : ") .. live.incomplete,
+            TR("Objets connus (avec ou sans vendeur) : ") .. live.known,
+            TR("Date de construction : ") .. tostring(m.version),
             "",
-            U.Color(U.colors.title, "Qualité (rapport de construction)"),
-            "Confirmés sur Forever : " .. (m.items_confirmed_forever or 0) .. " · référence Classic seule : " .. (m.items_reference_only or 0),
-            "Alliance seule : " .. (m.items_alliance_only or 0) .. " · Horde seule : " .. (m.items_horde_only or 0)
-                .. " · deux factions : " .. (m.items_both_factions or 0) .. " · incertaine : " .. (m.items_faction_uncertain or 0),
-            "Coordonnées observées sur Forever : " .. (m.items_with_reliable_coords or 0) .. " objets",
-            "Prix Forever différent de Classic : " .. (m.items_price_forever_changed or 0) .. " objets",
+            U.Color(U.colors.title, TR("Qualité (rapport de construction)")),
+            TR("Confirmés sur Forever : ") .. (m.items_confirmed_forever or 0) .. TR(" · référence Classic seule : ") .. (m.items_reference_only or 0),
+            TR("Alliance seule : ") .. (m.items_alliance_only or 0) .. TR(" · Horde seule : ") .. (m.items_horde_only or 0)
+                .. TR(" · deux factions : ") .. (m.items_both_factions or 0) .. TR(" · incertaine : ") .. (m.items_faction_uncertain or 0),
+            TR("Coordonnées observées sur Forever : ") .. (m.items_with_reliable_coords or 0) .. TR(" objets"),
+            TR("Prix Forever différent de Classic : ") .. (m.items_price_forever_changed or 0) .. TR(" objets"),
             "",
-            U.Color(U.colors.title, "Vos observations en jeu"),
-            oi .. " objets · " .. orows .. " relevés · " .. onpc .. " PNJ · migrés depuis v0.3.0 : " .. (ns.DB.migratedRows or 0),
+            U.Color(U.colors.title, TR("Vos observations en jeu")),
+            oi .. TR(" objets · ") .. orows .. TR(" relevés · ") .. onpc .. TR(" PNJ · migrés depuis v0.3.0 : ") .. (ns.DB.migratedRows or 0),
         }
         text:SetText(table.concat(lines, "\n"))
         src:SetText(table.concat({
-            U.Color(U.colors.title, "Sources et licences"),
-            "QuestieDB Forever — vendeurs, positions (GPLv3)",
-            "CMaNGOS Classic DB — tarifs de référence (GPLv3)",
-            "Efficient Games / EG Link — observations Forever " .. tostring(m.observedBuilds) .. " (CC BY 4.0)",
-            "pfQuest — noms français des PNJ (MIT)",
-            "Vos relevés marchands — prioritaires sur tout le reste",
+            U.Color(U.colors.title, TR("Sources et licences")),
+            TR("QuestieDB Forever — vendeurs, positions (GPLv3)"),
+            TR("CMaNGOS Classic DB — tarifs de référence (GPLv3)"),
+            TR("Efficient Games / EG Link — observations Forever ") .. (tostring(m.observedBuilds):gsub(" à ", TR(" à "))) .. TR(" (CC BY 4.0)"),
+            TR("pfQuest — noms français des PNJ (MIT)"),
+            TR("Vos relevés marchands — prioritaires sur tout le reste"),
             "",
             U.Color(U.colors.title, "Statuts"),
-            U.Color(U.colors.good, "Confirmé") .. " : vu sur Forever (EG Link ou vous)",
-            U.Color(U.colors.warn, "À vérifier") .. " : référence Classic non confirmée",
-            "Aucun vendeur confirmé : connu des bases, aucun vendeur listé",
-            "Information non disponible : objet absent des bases",
+            U.Color(U.colors.good, TR("Confirmé")) .. TR(" : vu sur Forever (EG Link ou vous)"),
+            U.Color(U.colors.warn, TR("À vérifier")) .. TR(" : référence Classic non confirmée"),
+            TR("Aucun vendeur confirmé : connu des bases, aucun vendeur listé"),
+            TR("Information non disponible : objet absent des bases"),
             "",
-            "Mise à jour : voir LISEZ-MOI.md (outil tools/sgl_build_db.py).",
+            TR("Mise à jour : voir LISEZ-MOI.md (outil tools/sgl_build_db.py)."),
         }, "\n"))
         box:SetText(ns.Diag.Report())
     end

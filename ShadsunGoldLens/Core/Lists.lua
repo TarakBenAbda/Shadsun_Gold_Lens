@@ -12,6 +12,7 @@
 -- EN : Account-wide shopping lists (multiple lists, one active list).
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U = ns.U
 local LS = {}
 ns.Lists = LS
@@ -45,7 +46,7 @@ local function normalize()
     s.order = order
     for _, lid in ipairs(order) do
         local l = s.byId[lid]
-        l.name = (type(l.name) == "string" and l.name ~= "") and l.name or LS.DEFAULT_NAME
+        l.name = (type(l.name) == "string" and l.name ~= "") and l.name or TR(LS.DEFAULT_NAME)
         local items = {}
         for _, e in ipairs(type(l.items) == "table" and l.items or {}) do
             if type(e) == "table" and type(e.id) == "number" then
@@ -59,7 +60,7 @@ local function normalize()
     if #order == 0 then
         local lid = tostring(s.nextId)
         s.nextId = s.nextId + 1
-        s.byId[lid] = { name = LS.DEFAULT_NAME, items = {} }
+        s.byId[lid] = { name = TR(LS.DEFAULT_NAME), items = {} }   -- « My list » en anglais
         s.order = { lid }
     end
     if not s.byId[s.active or ""] then s.active = s.order[1] end
@@ -102,7 +103,7 @@ function LS.Create(name)
     if not s then return nil end
     local lid = tostring(s.nextId)
     s.nextId = s.nextId + 1
-    s.byId[lid] = { name = cleanName(name) or ("Liste " .. lid), items = {} }
+    s.byId[lid] = { name = cleanName(name) or (TR("Liste ") .. lid), items = {} }
     s.order[#s.order + 1] = lid
     s.active = lid
     changed()
@@ -119,7 +120,7 @@ end
 function LS.Duplicate(lid)
     local l = LS.Get(lid)
     if not l then return nil end
-    local new = LS.Create(l.name .. " (copie)")
+    local new = LS.Create(l.name .. TR(" (copie)"))
     local d = LS.Get(new)
     for _, e in ipairs(l.items) do d.items[#d.items + 1] = { id = e.id, qty = e.qty, max = e.max } end
     changed()
@@ -147,7 +148,7 @@ end
 local function itemName(itemID)
     local info = U.ItemInfo(itemID)
     if not info then U.RequestItem(itemID) end
-    return (info and info.name) or (ns.Data.names and ns.Data.names[itemID]) or ("objet n° " .. itemID)
+    return (info and info.name) or (ns.Data.names and ns.Data.names[itemID]) or (TR("objet n° ") .. itemID)
 end
 
 -- Ce que vous avez déjà : « sacs 2 · banque 5 · autres persos 3 · en vente 6 »
@@ -157,12 +158,12 @@ function LS.HaveText(itemID)
     local INV = ns.Inventory
     if INV and INV.Breakdown then
         local bags, bank, others = INV.Breakdown(itemID)
-        parts[#parts + 1] = "sacs " .. bags
-        if bank > 0 then parts[#parts + 1] = "banque " .. bank end
-        if others > 0 then parts[#parts + 1] = "autres persos " .. others end
+        parts[#parts + 1] = TR("sacs ") .. bags
+        if bank > 0 then parts[#parts + 1] = TR("banque ") .. bank end
+        if others > 0 then parts[#parts + 1] = TR("autres persos ") .. others end
     end
     local sale = ns.Auctions and ns.Auctions.Short(itemID)
-    if sale then parts[#parts + 1] = "en vente " .. sale end
+    if sale then parts[#parts + 1] = TR("en vente ") .. sale end
     return table.concat(parts, " · ")
 end
 
@@ -171,7 +172,7 @@ function LS.Message(itemID, lid)
     lid = lid or LS.ActiveId()
     local l = LS.Get(lid)
     local e = LS.Entry(lid, itemID)
-    local head = itemName(itemID) .. " : " .. (e and (e.qty .. " dans « " .. l.name .. " »") or ("retiré de « " .. (l and l.name or "?") .. " »"))
+    local head = itemName(itemID) .. TR(" : ") .. (e and (e.qty .. TR(" dans « ") .. l.name .. TR(" »")) or (TR("retiré de « ") .. (l and l.name or "?") .. TR(" »")))
     local have = LS.HaveText(itemID)
     return have ~= "" and (head .. " — " .. have) or head
 end
@@ -183,7 +184,7 @@ function LS.Add(itemID, qty, lid)
     itemID = tonumber(itemID)
     lid = lid or LS.ActiveId()
     local l = LS.Get(lid)
-    if not itemID or not l then return false, "liste introuvable." end
+    if not itemID or not l then return false, TR("liste introuvable.") end
     qty = math.max(1, math.floor(tonumber(qty) or 1))
     local e = LS.Entry(lid, itemID)
     if e then
@@ -203,10 +204,10 @@ function LS.Step(itemID, delta, lid)
     delta = math.floor(tonumber(delta) or 0)
     lid = lid or LS.ActiveId()
     local l = LS.Get(lid)
-    if not itemID or not l or delta == 0 then return false, "liste introuvable." end
+    if not itemID or not l or delta == 0 then return false, TR("liste introuvable.") end
     if delta > 0 then return LS.Add(itemID, delta, lid) end
     local e, i = LS.Entry(lid, itemID)
-    if not e then return false, itemName(itemID) .. " n'est pas dans « " .. l.name .. " »." end
+    if not e then return false, itemName(itemID) .. TR(" n'est pas dans « ") .. l.name .. " »." end
     if e.qty + delta < 1 then
         table.remove(l.items, i)
     else

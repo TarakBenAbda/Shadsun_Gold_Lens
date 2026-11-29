@@ -6,6 +6,7 @@
 -- EN : Tabbed main window, lazily created on first open.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, W = ns.U, ns.W
 local UI = { tabs = {}, pages = {}, order = {} }
 ns.UI = UI
@@ -90,13 +91,13 @@ end
 function UI.UpdateStatus()
     if not UI.statusText then return end
     local state = ns.Prices.State()
-    local ah = (state == "OK") and "Auctionator détecté" or "Auctionator indisponible — prix HDV désactivés"
-    local tt = ns.Navigation.HasTomTom() and "TomTom détecté" or "TomTom absent (repère natif)"
+    local ah = (state == "OK") and TR("Auctionator détecté") or TR("Auctionator indisponible — prix HDV désactivés")
+    local tt = ns.Navigation.HasTomTom() and TR("TomTom détecté") or TR("TomTom absent (repère natif)")
     local MK = ns.Market
     local key = MK.SellKey()
     local snap = MK.Snap(key)
-    local mk = "revente : " .. MK.ColorLabel(key) .. (snap and (" (" .. MK.SourceText(snap) .. ")") or " (aucun prix)")
-    UI.statusText:SetText(ah .. " · " .. tt .. " · " .. mk .. " · base " .. tostring(ns.Data.meta.version))
+    local mk = TR("revente : ") .. MK.ColorLabel(key) .. (snap and (" (" .. MK.SourceText(snap) .. ")") or TR(" (aucun prix)"))
+    UI.statusText:SetText(ah .. " · " .. tt .. " · " .. mk .. TR(" · base ") .. tostring(ns.Data.meta.version))
 end
 
 function UI.Show(key, arg)
@@ -130,7 +131,7 @@ end
 -- dans le presse-papiers). Single-line copy popup.
 function UI.ShowCopyLine(text)
     if not UI.copyLine then
-        local f = W.Window("ShadsunGoldLensCopyLine", 460, 92, "Copier — Ctrl+C, puis coller dans le chat", "copyline")
+        local f = W.Window("ShadsunGoldLensCopyLine", 460, 92, TR("Copier — Ctrl+C, puis coller dans le chat"), "copyline")
         f:SetFrameStrata("DIALOG")
         local e = W.CopyLine(f, 420)
         e:SetPoint("TOPLEFT", 20, -46)
@@ -153,9 +154,9 @@ function UI.ShowCopy(titleText, text)
         f:SetFrameStrata("DIALOG")
         local box = W.CopyBox(f, 610, 330)
         box:SetPoint("TOPLEFT", 15, -42)
-        local hint = W.Text(f, "GameFontDisableSmall", "Ctrl+A puis Ctrl+C pour copier le texte.")
+        local hint = W.Text(f, "GameFontDisableSmall", TR("Ctrl+A puis Ctrl+C pour copier le texte."))
         hint:SetPoint("BOTTOMLEFT", 16, 14)
-        local sel = W.Button(f, "Tout sélectionner", 140, 22, function() box:SelectAll() end)
+        local sel = W.Button(f, TR("Tout sélectionner"), 140, 22, function() box:SelectAll() end)
         sel:SetPoint("BOTTOMRIGHT", -14, 10)
         f.box = box
         UI.copyFrame = f

@@ -17,6 +17,7 @@
 -- EN : Reverse arbitrage AH → vendor from replicate listings or Auctionator.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U = ns.U
 local A = {}
 ns.Arbitrage = A
@@ -141,14 +142,14 @@ end
 
 -- Demande un scan complet (même requête que le scan complet d'Auctionator).
 function A.RequestFullScan()
-    if not A.ahOpen then return false, "Ouvrez l'hôtel des ventes." end
-    if not A.CanReplicate() then return false, "API de scan complet indisponible sur ce client." end
+    if not A.ahOpen then return false, TR("Ouvrez l'hôtel des ventes.") end
+    if not A.CanReplicate() then return false, TR("API de scan complet indisponible sur ce client.") end
     local left = A.CooldownLeft()
-    if left > 0 then return false, string.format("Scan complet possible dans %d min.", math.ceil(left / 60)) end
+    if left > 0 then return false, string.format(TR("Scan complet possible dans %d min."), math.ceil(left / 60)) end
     local ok, err = pcall(C_AuctionHouse.ReplicateItems)
     if not ok then return false, tostring(err) end
     A.lastScanRequest = GetTime()
-    return true, "Scan complet demandé : lecture des annonces dès réception."
+    return true, TR("Scan complet demandé : lecture des annonces dès réception.")
 end
 
 A.liveMap = {}          -- résultats compacts par objet (conservés après fermeture de l'HDV)
@@ -282,11 +283,11 @@ end
 -- conservés. Stops every background activity; results are kept.
 function A.StopAll()
     local stopped = {}
-    if A.processing then A.cancelRequested = true; stopped[#stopped + 1] = "lecture des annonces" end
-    if A.histRunning then A.histCancel = true; stopped[#stopped + 1] = "analyse de l'historique" end
+    if A.processing then A.cancelRequested = true; stopped[#stopped + 1] = TR("lecture des annonces") end
+    if A.histRunning then A.histCancel = true; stopped[#stopped + 1] = TR("analyse de l'historique") end
     local n = #queue
     for _ in pairs(pendingInfo) do n = math.max(n, 1) end
-    if n > 0 then stopped[#stopped + 1] = "demandes d'informations au serveur" end
+    if n > 0 then stopped[#stopped + 1] = TR("demandes d'informations au serveur") end
     wipe(queue); wipe(queued); wipe(pendingInfo)
     A.histPending = {}
     ns.Fire("ARBITRAGE_PROGRESS")
@@ -448,14 +449,14 @@ end
 function A.Search(itemID)
     local info = U.ItemInfo(itemID)
     local name = info and info.name or ns.Data.names[itemID]
-    if not name then U.RequestItem(itemID); return false, "Nom de l'objet en cours de chargement, réessayez." end
-    if not A.ahOpen then return false, "Ouvrez l'hôtel des ventes." end
+    if not name then U.RequestItem(itemID); return false, TR("Nom de l'objet en cours de chargement, réessayez.") end
+    if not A.ahOpen then return false, TR("Ouvrez l'hôtel des ventes.") end
     -- Recherche NON exacte : affiche aussi les variantes à suffixe
     -- (« Bâtarde aiguisée de l'aigle »…), comme une recherche manuelle.
     local a = Auctionator and Auctionator.API and Auctionator.API.v1
     if a and type(a.MultiSearch) == "function" then
         local ok = pcall(a.MultiSearch, ns.callerID, { name })
-        if ok then return true, "Recherche Auctionator : " .. name end
+        if ok then return true, TR("Recherche Auctionator : ") .. name end
     end
     local bar = AuctionHouseFrame and AuctionHouseFrame.SearchBar
     if bar and bar.SearchBox and bar.StartSearch then
@@ -463,9 +464,9 @@ function A.Search(itemID)
             bar.SearchBox:SetText(name)
             bar:StartSearch()
         end)
-        if ok then return true, "Recherche HDV : " .. name end
+        if ok then return true, TR("Recherche HDV : ") .. name end
     end
-    return false, "Recherche automatique indisponible : cherchez « " .. name .. " »."
+    return false, TR("Recherche automatique indisponible : cherchez « ") .. name .. " »."
 end
 
 -- Recherche de plusieurs objets d'un coup (liste d'achats). Auctionator :
@@ -473,26 +474,26 @@ end
 -- chercher qu'un nom à la fois (premier objet). Achat toujours manuel.
 -- Multi-item search (shopping list).
 function A.SearchMany(ids)
-    if not A.ahOpen then return false, "Ouvrez l'hôtel des ventes." end
+    if not A.ahOpen then return false, TR("Ouvrez l'hôtel des ventes.") end
     local names, missing = {}, 0
     for _, id in ipairs(ids) do
         local info = U.ItemInfo(id)
         local name = info and info.name or ns.Data.names[id]
         if name then names[#names + 1] = name else missing = missing + 1; U.RequestItem(id) end
     end
-    if #names == 0 then return false, "Noms des objets en cours de chargement, réessayez." end
-    local extra = missing > 0 and string.format(" (%d nom(s) en chargement, relancez dans un instant)", missing) or ""
+    if #names == 0 then return false, TR("Noms des objets en cours de chargement, réessayez.") end
+    local extra = missing > 0 and string.format(TR(" (%d nom(s) en chargement, relancez dans un instant)"), missing) or ""
     local a = Auctionator and Auctionator.API and Auctionator.API.v1
     if a and type(a.MultiSearch) == "function" then
         local ok = pcall(a.MultiSearch, ns.callerID, names)
-        if ok then return true, string.format("Recherche Auctionator : %d objet(s)%s.", #names, extra) end
+        if ok then return true, string.format(TR("Recherche Auctionator : %d objet(s)%s."), #names, extra) end
     end
     local bar = AuctionHouseFrame and AuctionHouseFrame.SearchBar
     if bar and bar.SearchBox and bar.StartSearch then
         local ok = pcall(function() bar.SearchBox:SetText(names[1]); bar:StartSearch() end)
-        if ok then return true, "Sans Auctionator, l'HDV cherche un objet à la fois : " .. names[1] .. ". Utilisez les loupes pour les autres." end
+        if ok then return true, TR("Sans Auctionator, l'HDV cherche un objet à la fois : ") .. names[1] .. TR(". Utilisez les loupes pour les autres.") end
     end
-    return false, "Recherche automatique indisponible."
+    return false, TR("Recherche automatique indisponible.")
 end
 
 -- Diagnostic de l'API d'HDV (/sgl hdv) / AH API diagnostic

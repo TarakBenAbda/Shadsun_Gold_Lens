@@ -50,6 +50,7 @@ jobs:
         run: |
           lua5.1 run_tests.lua
           sh check_globals.sh
+          python3 check_traductions.py
       - name: Cœur de l'application
         working-directory: src/tests
         run: python3 test_app_core.py

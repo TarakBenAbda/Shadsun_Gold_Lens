@@ -12,6 +12,13 @@
   - Traduits à cette étape : titre, cartes des HDV, boutons, bandeau, pied de page, menu de l'icône.
 - Lexique français-anglais : `src/docs/LEXIQUE-FR-EN.md`.
 
+### Étape 2 — add-on entièrement traduit (28 novembre 2026)
+- Tous les onglets, sous-onglets, filtres, tableaux, infobulles de lignes, panneau de l'HDV, barre de scan, listes d'achats, paramètres, messages du chat et aide `/sgl` (environ 650 textes, `Locale/enUS_ui.lua`).
+- Formats anglais : milliers « 1,234 », décimales et pourcentages « 4.5% », ancienneté « 3 d ago », dates « 26 Nov 18:22 », unités « g / s / c » en mode texte, « Alliance AH » (ordre des mots), deux-points et guillemets à l'anglaise.
+- Restent en français par choix : les rapports de diagnostic (`/sgl diag`, `/sgl hdv`), destinés au support.
+- Restent dans la langue du client : noms d'objets, de zones, de catégories et de qualités fournis par le jeu ; noms des PNJ (français ou anglais selon le client).
+- Contrôles : `src/tests/check_traductions.py` échoue si un texte affiché n'a pas d'anglais (ou n'a pas les mêmes paramètres %s / %d) ; un test parcourt toute l'interface en anglais et échoue s'il reste un texte français visible.
+
 ## Application 1.7.1 — 26 novembre 2026
 
 Add-on inchangé (0.16.1).

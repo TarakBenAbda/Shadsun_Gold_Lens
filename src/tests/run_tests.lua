@@ -2252,6 +2252,111 @@ do
     M.locale = "frFR"
 end
 
+-- =============================================================================
+-- 15. v0.17.0 (étape 2) : interface entière en anglais — aucun texte français
+-- =============================================================================
+do
+    M.locale = "enUS"
+    M.allFrames = {}
+    M.printed = {}
+    local G = {}
+    local ns = boot({}, G, {})
+    local MK = ns.Market
+    local now = time()
+    local function ext(d, st) return { time = now, total = 3, char = "Forever AH", source = "api", d = d, s = st } end
+    MK.ext = {
+        A = ext({ [159] = MK.Pack(20, 30), [2589] = MK.Pack(10, 40), [7005] = MK.Pack(50, 5) },
+            { [159] = MK.Pack(25, 20), [2589] = MK.Pack(20, 50), [7005] = MK.Pack(60, 30) }),
+        N = ext({ [159] = MK.Pack(30, 12), [2589] = MK.Pack(40, 9), [7005] = MK.Pack(200, 5) },
+            { [159] = MK.Pack(30, 100), [2589] = MK.Pack(40, 2), [7005] = MK.Pack(150, 40) }),
+        H = ext({ [159] = MK.Pack(400, 3), [2589] = MK.Pack(60, 3), [7005] = MK.Pack(75, 1) }, nil),
+    }
+    MK.extStatus = "ok"
+    MK.InvalidateSnap()
+    ns.Lists.Add(2589, 3)
+    local seen = {}
+    local function harvest()
+        for _, w in ipairs(M.allFrames) do
+            local t = w.__text
+            if type(t) == "string" and t ~= "" then seen[t] = true end
+        end
+        for _, l in ipairs(GameTooltip.lines or {}) do
+            seen[l.left] = true
+            if l.right then seen[l.right] = true end
+        end
+    end
+    local function hoverRows(list)
+        if not list or not list.rows then return end
+        for i = 1, math.min(3, #list.rows) do
+            local r = list.rows[i]
+            if r:IsShown() and r.__scripts and r.__scripts.OnEnter then
+                GameTooltip:ClearLines(); r.__scripts.OnEnter(r); harvest()
+            end
+        end
+    end
+    for _, key in ipairs({ "detail", "lists", "opp", "markets", "options", "db" }) do
+        ns.UI.Show(key)
+        harvest()
+    end
+    ns.UI.ShowItem(2589); harvest()
+    local opp = ns.UI.pages.opp
+    for _, dir in ipairs({ "forward", "reverse", "cross" }) do
+        opp.SetDirection(dir)
+        local pg = opp[dir]
+        if pg.Compute then pg.Compute() end
+        if pg.Refresh then pg.Refresh(true) end
+        harvest()
+        hoverRows(pg.list)
+    end
+    ns.UI.Show("lists"); harvest()
+    hoverRows(ns.UI.pages.lists.shopView and ns.UI.pages.lists.shopView.itemsList)
+    M.ProcessItem(GameTooltip, 159); harvest()
+    M.ProcessItem(GameTooltip, 2589); harvest()
+    -- Panneau de l'hôtel des ventes : chaque mode, barre de scan, lecture des annonces
+    M.listings = { { id = 7005, count = 3, buyout = 15 }, { id = 159, count = 5, buyout = 150 } }
+    M.FireEvent("AUCTION_HOUSE_SHOW")
+    M.RunTimers()
+    ns.Arbitrage.ReadReplicate(true)
+    M.RunTimers()
+    local ahp = _G.ShadsunGoldLensAuctionPanel
+    check("Anglais : panneau de l'HDV ouvert pour le balayage", ahp and ahp.tabs ~= nil)
+    if ahp and ahp.tabs then
+        for _, b in ipairs(ahp.tabs.buttons) do b.__scripts.OnClick(b); M.RunTimers(); harvest() end
+    end
+    harvest()
+    M.FireEvent("AUCTION_HOUSE_CLOSED")
+    M.FireEvent("MERCHANT_SHOW"); M.RunTimers(); harvest()
+    SlashCmdList.SHADSUNGOLDLENS("aide")
+    SlashCmdList.SHADSUNGOLDLENS("stats")
+    SlashCmdList.SHADSUNGOLDLENS("info 159")
+    for _, l in ipairs(M.printed) do seen[l] = true end
+    -- Textes suspects : accents français ou mots français courants
+    local FR = { "HDV", "PNJ", " de ", " des ", " les ", " pour ", " avec ", " du ", " à ", " ou ", "é", "è", "ê", "à", "ç", "«" }
+    local NAMES = { "Eau de source rafraîchissante", " de lin", " à dépecer" }   -- noms d'objets du jeu fictif (fournis par le jeu)
+    local bad = {}
+    for t in pairs(seen) do
+        local plain = strip(t)
+        -- Rapports de diagnostic : en français par choix (destinés au support)
+        if plain:find("rapport de diagnostic", 1, true) or plain:find("diagnostic de l'hôtel", 1, true)
+            or plain:find("GetItemInfo :", 1, true) then plain = "" end
+        plain = plain:gsub("|Hitem.-|h", "")
+        for _, n in ipairs(NAMES) do plain = plain:gsub(n, "") end
+        for _, w in ipairs(FR) do
+            if plain:find(w, 1, true) then
+                local i = plain:find(w, 1, true)
+                bad[#bad + 1] = plain:sub(math.max(1, i - 60), i + 60); break
+            end
+        end
+    end
+    table.sort(bad)
+    if os.getenv("SGL_SWEEP_ALL") then for t in pairs(seen) do io.stderr:write("EN> " .. strip(t):gsub("\n", " / "):sub(1, 160) .. "\n") end end
+    if os.getenv("SGL_SWEEP") then for _, b in ipairs(bad) do io.stderr:write("FR> " .. b .. "\n") end end
+    check("Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (" .. #bad .. " restant(s))",
+        #bad == 0, table.concat(bad, " | "):sub(1, 400))
+    check("Aucune erreur interne (bloc anglais)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
+    M.locale = "frFR"
+end
+
 rprint("")
 for _, l in ipairs(results) do rprint(l) end
 rprint("")

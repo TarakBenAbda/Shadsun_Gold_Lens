@@ -18,6 +18,7 @@
 -- EN : Reusable shopping-list items view (window and AH modes).
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, W = ns.U, ns.W
 local SUI = {}
 ns.ShopUI = SUI
@@ -58,7 +59,7 @@ function SUI.Build(parent, mode)
     -- --- En-tête : titre ou sélecteur de liste / header ---------------------------
     local title, selector
     if mode == "ah" then
-        selector = W.Dropdown(view, 300, "Liste : ", function() local l = LS.Active(); return l and l.name or "?" end, function()
+        selector = W.Dropdown(view, 300, TR("Liste : "), function() local l = LS.Active(); return l and l.name or "?" end, function()
             local items, cur = {}, LS.ActiveId()
             for _, l in ipairs(LS.All()) do
                 local done = 0
@@ -66,7 +67,7 @@ function SUI.Build(parent, mode)
                 items[#items + 1] = { text = l.name .. "  (" .. done .. "/" .. #l.items .. ")", value = l.id, checked = l.id == cur }
             end
             return items
-        end, function(v) LS.SetActive(v) end, "Choisissez la liste à afficher. Création et gestion des listes : onglet Listes de la fenêtre principale (/sgl listes).")
+        end, function(v) LS.SetActive(v) end, TR("Choisissez la liste à afficher. Création et gestion des listes : onglet Listes de la fenêtre principale (/sgl listes)."))
         selector:SetPoint("TOPLEFT", 0, 0)
         view.selector = selector
     else
@@ -74,26 +75,26 @@ function SUI.Build(parent, mode)
         title:SetPoint("TOPLEFT", 0, -2)
         title:SetWordWrap(false)
     end
-    local searchAll = W.Button(view, "Rechercher toute la liste", 200, 22, function()
+    local searchAll = W.Button(view, TR("Rechercher toute la liste"), 200, 22, function()
         local l = LS.Active()
-        if not l or #l.items == 0 then U.Print("la liste est vide.") return end
+        if not l or #l.items == 0 then U.Print(TR("la liste est vide.")) return end
         local ids = {}
         for _, e in ipairs(l.items) do
             if not select(3, LS.Progress(e)) then ids[#ids + 1] = e.id end
         end
-        if #ids == 0 then U.Print("tous les articles sont déjà obtenus.") return end
+        if #ids == 0 then U.Print(TR("tous les articles sont déjà obtenus.")) return end
         local _, msg = A.SearchMany(ids)
         U.Print(msg)
     end)
     searchAll:SetPoint("TOPRIGHT", -14, 0)
     searchAll:SetScript("OnEnter", function(self)
-        W.ShowTip(self, "Rechercher toute la liste", "Lance la recherche de tous les articles non encore obtenus (Auctionator : une seule recherche groupée). HDV ouvert uniquement. Achat manuel.")
+        W.ShowTip(self, TR("Rechercher toute la liste"), TR("Lance la recherche de tous les articles non encore obtenus (Auctionator : une seule recherche groupée). HDV ouvert uniquement. Achat manuel."))
     end)
     searchAll:SetScript("OnLeave", function() GameTooltip:Hide() end)
     view.searchAllButton = searchAll
 
     -- --- Ajout par ID, lien ou nom / add by ID, link or name -----------------------
-    local addLbl = W.Text(view, "GameFontNormalSmall", "Ajouter :")
+    local addLbl = W.Text(view, "GameFontNormalSmall", TR("Ajouter :"))
     addLbl:SetPoint("TOPLEFT", 0, -34)
     local addEdit = CreateFrame("EditBox", nil, view, "InputBoxTemplate")
     addEdit:SetSize(mode == "ah" and 300 or 260, 20)
@@ -108,7 +109,7 @@ function SUI.Build(parent, mode)
             local found = ns.Catalog.SearchByName(txt, 1)
             id = found and found[1] and found[1].id
         end
-        if not id then U.Print("objet introuvable : tapez son ID, Maj+clic sur l'objet, ou un nom connu.") return end
+        if not id then U.Print(TR("objet introuvable : tapez son ID, Maj+clic sur l'objet, ou un nom connu.")) return end
         local _, msg = LS.Add(id, 1)
         U.Print(msg)
         addEdit:SetText("")
@@ -118,7 +119,7 @@ function SUI.Build(parent, mode)
     addEdit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     local addBtn = W.Button(view, "Ajouter", 80, 22, doAdd)
     addBtn:SetPoint("LEFT", addEdit, "RIGHT", 8, 0)
-    local addHint = W.Text(view, "GameFontDisableSmall", "ID, nom, ou Maj+clic sur un objet", "LEFT", 220)
+    local addHint = W.Text(view, "GameFontDisableSmall", TR("ID, nom, ou Maj+clic sur un objet"), "LEFT", 220)
     addHint:SetPoint("LEFT", addBtn, "RIGHT", 10, 0)
     -- Maj+clic sur un objet pendant que le champ a le focus : ajout direct.
     W.AcceptLinks(addEdit, function(box, link)
@@ -127,18 +128,18 @@ function SUI.Build(parent, mode)
     end)
 
     -- --- Filtre « Meilleur achat » / best-buy filter -------------------------------------
-    local FILTERS = { { "all", "Tous" }, { "pnj", "PNJ" }, { "A", "HDV Alliance" }, { "H", "HDV Horde" },
-        { "N", "HDV neutre" }, { "none", "Aucune offre sous le prix max" } }
-    local filterBox = W.Cycle(view, mode == "ah" and 300 or 250, "Meilleur achat : ", FILTERS,
+    local FILTERS = { { "all", "Tous" }, { "pnj", "PNJ" }, { "A", TR("HDV Alliance") }, { "H", TR("HDV Horde") },
+        { "N", TR("HDV neutre") }, { "none", TR("Aucune offre sous le prix max") } }
+    local filterBox = W.Cycle(view, mode == "ah" and 300 or 250, TR("Meilleur achat : "), FILTERS,
         function() return ns.settings.lists.bestFilter or "all" end,
         function(v) ns.settings.lists.bestFilter = v; ns.Fire("LISTS_CHANGED") end,
-        "N'affiche que les articles dont l'offre la moins chère (sous votre prix maximum) se trouve à cet endroit : la case verte du tableau. Clic droit ou molette : valeur suivante.")
+        TR("N'affiche que les articles dont l'offre la moins chère (sous votre prix maximum) se trouve à cet endroit : la case verte du tableau. Clic droit ou molette : valeur suivante."))
     filterBox:SetPoint("TOPLEFT", 0, -60)
     view.filterBox = filterBox
-    local buyable = W.Check(view, "Seulement là où ce personnage peut acheter",
+    local buyable = W.Check(view, TR("Seulement là où ce personnage peut acheter"),
         function() return ns.settings.lists.buyableOnly end,
         function(v) ns.settings.lists.buyableOnly = v; ns.Fire("LISTS_CHANGED") end,
-        "Ignore l'HDV de l'autre faction (et les marchands qui ne vous vendent pas) pour la case verte et le filtre. Décochée : les quatre prix sont comparés, utile avec un personnage dans chaque faction.")
+        TR("Ignore l'HDV de l'autre faction (et les marchands qui ne vous vendent pas) pour la case verte et le filtre. Décochée : les quatre prix sont comparés, utile avec un personnage dans chaque faction."))
     buyable:SetPoint("LEFT", filterBox, "RIGHT", 12, 0)
     buyable:SetChecked(ns.settings.lists.buyableOnly and true or false)
     view.buyableCheck = buyable
@@ -148,10 +149,10 @@ function SUI.Build(parent, mode)
     local COLS = {
         { key = "name", label = "Objet", x = C.name[1], w = C.name[2] },
         { key = "qty", label = "Voulu", x = C.qty[1], w = C.qty[2], right = true },
-        { key = "prog", label = "Possédé", x = C.prog[1], w = C.prog[2], right = true, tip = "Possédé par vos personnages du serveur (sacs et banque) / quantité voulue. Les objets mis en vente ne comptent pas." },
-        { key = "sale", label = "Vente", x = C.sale[1], w = C.sale[2], right = true, tip = "Exemplaires mis en vente à l'HDV, pas encore vendus (tous vos personnages du serveur). Relevé exact à chaque visite de l'HDV, corrigé ensuite par les messages de vente et d'expiration ; « ~ » = au plus." },
-        { key = "max", label = "Prix max", x = C.max[1], w = C.max[2], right = true, tip = "Prix unitaire maximum que vous acceptez (facultatif)." },
-        { key = "pnj", label = "PNJ", x = C.pnj[1], w = C.pnj[2], right = true, tip = "Prix d'achat unitaire chez le meilleur marchand connu (base des marchands)." },
+        { key = "prog", label = TR("Possédé"), x = C.prog[1], w = C.prog[2], right = true, tip = TR("Possédé par vos personnages du serveur (sacs et banque) / quantité voulue. Les objets mis en vente ne comptent pas.") },
+        { key = "sale", label = "Vente", x = C.sale[1], w = C.sale[2], right = true, tip = TR("Exemplaires mis en vente à l'HDV, pas encore vendus (tous vos personnages du serveur). Relevé exact à chaque visite de l'HDV, corrigé ensuite par les messages de vente et d'expiration ; « ~ » = au plus.") },
+        { key = "max", label = TR("Prix max"), x = C.max[1], w = C.max[2], right = true, tip = TR("Prix unitaire maximum que vous acceptez (facultatif).") },
+        { key = "pnj", label = "PNJ", x = C.pnj[1], w = C.pnj[2], right = true, tip = TR("Prix d'achat unitaire chez le meilleur marchand connu (base des marchands).") },
         { key = "m1", label = "Faction", x = C.m1[1], w = C.m1[2], right = true },
         { key = "m2", label = "Autre", x = C.m2[1], w = C.m2[2], right = true },
         { key = "m3", label = "Neutre", x = C.m3[1], w = C.m3[2], right = true },
@@ -199,7 +200,7 @@ function SUI.Build(parent, mode)
 
     -- Valeur de tri d'une ligne / sort value (nil = toujours en bas)
     local SORTERS = {
-        name = function(d) return U.Fold(d.name or ("objet n° " .. d.id)) end,
+        name = function(d) return U.Fold(d.name or (TR("objet n° ") .. d.id)) end,
         qty = function(d) return d.qty end,
         prog = function(d) return d.qty > 0 and d.owned / d.qty or 0 end,
         sale = function(d) return d.saleN end,
@@ -212,7 +213,7 @@ function SUI.Build(parent, mode)
 
     list = W.List(view, WIDTH, {
         rows = layout.rows, rowHeight = 20,
-        empty = "Liste vide.\nAjoutez des objets avec l'icône « + » des tableaux, Alt+clic sur un objet,\nou le champ « Ajouter » ci-dessus.",
+        empty = TR("Liste vide.\nAjoutez des objets avec l'icône « + » des tableaux, Alt+clic sur un objet,\nou le champ « Ajouter » ci-dessus."),
         create = function(row)
             row.icon = row:CreateTexture(nil, "ARTWORK")
             row.icon:SetSize(16, 16)
@@ -228,7 +229,7 @@ function SUI.Build(parent, mode)
             row.sel = row:CreateTexture(nil, "BACKGROUND")
             row.sel:SetAllPoints()
             row.sel:SetColorTexture(W.GOLD[1], W.GOLD[2], W.GOLD[3], 0.14)
-            row.remove = W.IconButton(row, W.ICON_REMOVE, "Retirer de la liste", "Retire cet article de la liste.", function(self)
+            row.remove = W.IconButton(row, W.ICON_REMOVE, TR("Retirer de la liste"), TR("Retire cet article de la liste."), function(self)
                 LS.Remove(LS.ActiveId(), self:GetParent().data.id)
             end, 16, false)
             row.remove:SetPoint("RIGHT", -2, 0)
@@ -237,22 +238,22 @@ function SUI.Build(parent, mode)
             row.add:SetPoint("RIGHT", mode == "ah" and -42 or -22, 0)
             if mode == "ah" then
                 -- À l'HDV : loupe / at the AH: search icon
-                row.search = W.IconButton(row, W.ICON_SEARCH, "Rechercher dans l'HDV",
-                    "Lance la recherche de cet article dans l'hôtel des ventes (Auctionator si présent). Achat manuel.", function(self)
+                row.search = W.IconButton(row, W.ICON_SEARCH, TR("Rechercher dans l'HDV"),
+                    TR("Lance la recherche de cet article dans l'hôtel des ventes (Auctionator si présent). Achat manuel."), function(self)
                         local _, msg = A.Search(self:GetParent().data.id)
                         U.Print(msg)
                     end, 18, false)
                 row.search:SetPoint("RIGHT", -22, 0)
             else
                 -- Hors HDV : aller au marchand (TomTom) ou copier la commande /tway
-                row.go = W.IconButton(row, W.ICON_MAP, "Aller au marchand", "Place un point TomTom vers le meilleur marchand connu (repère de la carte si TomTom est absent).", function(self)
+                row.go = W.IconButton(row, W.ICON_MAP, TR("Aller au marchand"), TR("Place un point TomTom vers le meilleur marchand connu (repère de la carte si TomTom est absent)."), function(self)
                     local d = self:GetParent().data
                     if not d.offer then return end
                     local _, msg = ns.Navigation.AddWaypoint(d.offer, d.name)
                     U.Print(msg)
                 end, 18)
                 row.go:SetPoint("LEFT", 0, 0)
-                row.copy = W.IconButton(row, W.ICON_COPY, "Copier la commande /tway", "Ouvre la commande déjà sélectionnée : Ctrl+C, puis collez-la dans le chat.", function(self)
+                row.copy = W.IconButton(row, W.ICON_COPY, TR("Copier la commande /tway"), TR("Ouvre la commande déjà sélectionnée : Ctrl+C, puis collez-la dans le chat."), function(self)
                     local d = self:GetParent().data
                     local cmd = d.offer and ns.Navigation.Command(d.offer)
                     if cmd then ns.UI.ShowCopyLine(cmd) else U.Print(ns.L.NAV_CMD_NONE) end
@@ -269,7 +270,7 @@ function SUI.Build(parent, mode)
                 GameTooltip:SetItemByID(d.id)
                 if d.offer then
                     GameTooltip:AddLine(" ")
-                    GameTooltip:AddDoubleLine("Marchand : " .. tostring(d.offer.name or "?"),
+                    GameTooltip:AddDoubleLine(TR("Marchand : ") .. tostring(d.offer.name or "?"),
                         (d.pnj and U.Money(d.pnj) or U.Color(U.colors.warn, "devise")), 1, 0.82, 0, 1, 1, 1)
                     GameTooltip:AddLine(ns.Catalog.LocationText(d.offer), 0.8, 0.8, 0.8, true)
                 end
@@ -286,11 +287,11 @@ function SUI.Build(parent, mode)
                     end
                 end
                 if not first then
-                    GameTooltip:AddLine("Couleur des prix : bleu = sous la valeur habituelle (bonne affaire), orange = au-dessus (prix gonflé).", 0.63, 0.66, 0.71, true)
+                    GameTooltip:AddLine(TR("Couleur des prix : bleu = sous la valeur habituelle (bonne affaire), orange = au-dessus (prix gonflé)."), 0.63, 0.66, 0.71, true)
                 end
                 local sale = ns.Auctions and ns.Auctions.Text(d.id)
-                if sale then GameTooltip:AddDoubleLine("En vente :", sale, 1, 0.82, 0, 1, 1, 1) end
-                GameTooltip:AddLine("Clic : modifier la quantité et le prix maximum.", 0.63, 0.66, 0.71)
+                if sale then GameTooltip:AddDoubleLine(TR("En vente :"), sale, 1, 0.82, 0, 1, 1, 1) end
+                GameTooltip:AddLine(TR("Clic : modifier la quantité et le prix maximum."), 0.63, 0.66, 0.71)
                 GameTooltip:Show()
             end)
             row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -301,7 +302,7 @@ function SUI.Build(parent, mode)
             local inst = U.ItemInstant(d.id)
             row.icon:SetTexture((info and info.icon) or (inst and inst.icon) or "Interface\\Icons\\INV_Misc_QuestionMark")
             local c = row.cells
-            c[1]:SetText(U.QualityName(d.id, (info and info.name) or ns.Data.names[d.id]) or ("Objet n° " .. d.id))
+            c[1]:SetText(U.QualityName(d.id, (info and info.name) or ns.Data.names[d.id]) or (TR("Objet n° ") .. d.id))
             c[2]:SetText(tostring(d.qty))
             c[3]:SetText(U.Color(d.done and U.colors.good or U.colors.title, d.owned .. " / " .. d.qty))
             c[4]:SetText(d.sale and U.Color(U.colors.title, d.sale) or U.Color(U.colors.dim, "-"))
@@ -359,13 +360,13 @@ function SUI.Build(parent, mode)
     local editLbl = W.Text(view, "GameFontNormalSmall", "", "LEFT", mode == "ah" and 300 or 200)
     editLbl:SetPoint("TOPLEFT", 0, yEdit - 4)
     editLbl:SetWordWrap(false)
-    local qtyLbl = W.Text(view, "GameFontNormalSmall", "Quantité voulue :")
+    local qtyLbl = W.Text(view, "GameFontNormalSmall", TR("Quantité voulue :"))
     qtyLbl:SetPoint("LEFT", editLbl, "RIGHT", 10, 0)
     local qtyEdit = W.Edit(view, 50, function(self)
         if selectedItem then LS.SetQty(LS.ActiveId(), selectedItem, U.ParseNumber(self:GetText())) end
     end)
     qtyEdit:SetPoint("LEFT", qtyLbl, "RIGHT", 8, 0)
-    local maxLbl = W.Text(view, "GameFontNormalSmall", "Prix max (po) :")
+    local maxLbl = W.Text(view, "GameFontNormalSmall", TR("Prix max (po) :"))
     maxLbl:SetPoint("LEFT", qtyEdit, "RIGHT", 16, 0)
     local maxEdit = W.Edit(view, 60, function(self)
         if selectedItem then
@@ -437,38 +438,38 @@ function SUI.Build(parent, mode)
         header:Update(sortKey, sortDesc)
         filterBox:Refresh()
         buyable:SetChecked(buyableOnly)
-        local shownTxt = filter == "all" and "" or U.Color(U.colors.warn, string.format(" · filtre : %d / %d affichés", #rows, total))
-        list:SetEmptyText(total == 0 and "Liste vide.\nAjoutez des objets avec l'icône « + » des tableaux, Alt+clic sur un objet,\nou le champ « Ajouter » ci-dessus."
-            or "Aucun article ne correspond au filtre « Meilleur achat ».")
+        local shownTxt = filter == "all" and "" or U.Color(U.colors.warn, string.format(TR(" · filtre : %d / %d affichés"), #rows, total))
+        list:SetEmptyText(total == 0 and TR("Liste vide.\nAjoutez des objets avec l'icône « + » des tableaux, Alt+clic sur un objet,\nou le champ « Ajouter » ci-dessus.")
+            or TR("Aucun article ne correspond au filtre « Meilleur achat »."))
         list:SetData(rows, true)
         local e = selectedItem and LS.Entry(lid, selectedItem)
         if not e then selectedItem = nil end
         for _, wdg in ipairs(editWidgets) do wdg:SetShown(e ~= nil) end
         if e then
             local info = U.ItemInfo(e.id)
-            editLbl:SetText("Article : " .. (U.QualityName(e.id, (info and info.name) or ns.Data.names[e.id]) or e.id))
+            editLbl:SetText(TR("Article : ") .. (U.QualityName(e.id, (info and info.name) or ns.Data.names[e.id]) or e.id))
             if not qtyEdit:HasFocus() then qtyEdit:SetText(tostring(e.qty)) end
             if not maxEdit:HasFocus() then
                 local txt = ""
-                if e.max then txt = (string.format("%.4f", e.max / 10000):gsub("0+$", ""):gsub("%.$", ""):gsub("%.", ",")) end
+                if e.max then txt = U.Dec((string.format("%.4f", e.max / 10000):gsub("0+$", ""):gsub("%.$", ""))) end
                 maxEdit:SetText(txt)
             end
         else
-            editLbl:SetText(U.Color(U.colors.dim, "Cliquez sur un article pour modifier sa quantité ou son prix maximum."))
+            editLbl:SetText(U.Color(U.colors.dim, TR("Cliquez sur un article pour modifier sa quantité ou son prix maximum.")))
             editLbl:SetWidth(WIDTH - 10)
         end
         if e then editLbl:SetWidth(mode == "ah" and 300 or 200) end
-        summary:SetText(string.format("%s · %d / %d article(s) obtenu(s)%s%s", U.Color(U.colors.title, l and l.name or ""), done, total,
-            shownTxt, A.ahOpen and "" or U.Color(U.colors.dim, " · ouvrez l'HDV pour rechercher")))
+        summary:SetText(string.format(TR("%s · %d / %d article(s) obtenu(s)%s%s"), U.Color(U.colors.title, l and l.name or ""), done, total,
+            shownTxt, A.ahOpen and "" or U.Color(U.colors.dim, TR(" · ouvrez l'HDV pour rechercher"))))
         searchAll:SetEnabled(A.ahOpen and total > done)
         view.totals = T
         if total == 0 then
             totalText:SetText("")
         else
-            totalText:SetText(U.Color(U.colors.title, "Coût de la liste : ") .. U.Money(T.cost)
-                .. U.Color(U.colors.title, "  ·  reste à acheter : ") .. (T.remain > 0 and U.Money(T.remain) or U.Color(U.colors.good, "rien"))
-                .. (T.remainItems > 0 and U.Color(U.colors.dim, " (" .. T.remainItems .. " article(s))") or "")
-                .. (T.missing > 0 and U.Color(U.colors.warn, "  ·  " .. T.missing .. " sans prix sous le maximum") or ""))
+            totalText:SetText(U.Color(U.colors.title, TR("Coût de la liste : ")) .. U.Money(T.cost)
+                .. U.Color(U.colors.title, TR("  ·  reste à acheter : ")) .. (T.remain > 0 and U.Money(T.remain) or U.Color(U.colors.good, "rien"))
+                .. (T.remainItems > 0 and U.Color(U.colors.dim, " (" .. T.remainItems .. TR(" article(s))")) or "")
+                .. (T.missing > 0 and U.Color(U.colors.warn, "  ·  " .. T.missing .. TR(" sans prix sous le maximum")) or ""))
         end
     end
 

@@ -7,6 +7,7 @@
 -- EN : Side panel docked to the Auction House window, with a toggle button.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, W = ns.U, ns.W
 local AP = {}
 ns.AuctionPanel = AP
@@ -70,7 +71,7 @@ AP.MODES = {
 local function create()
     if frame then return frame end
     frame = W.Window("ShadsunGoldLensAuctionPanel", ns.ArbUI.WIDTH + 28, AP.HEIGHT, ns.title, "ahpanel")
-    local sub = W.Text(frame, "GameFontDisableSmall", "Hôtel des ventes")
+    local sub = W.Text(frame, "GameFontDisableSmall", TR("Hôtel des ventes"))
     sub:SetPoint("LEFT", frame.title, "RIGHT", 8, -1)
     local credit = W.Text(frame, "GameFontDisableSmall", ns.signature)
     credit:SetPoint("BOTTOMRIGHT", -14, 10)
@@ -120,7 +121,7 @@ local function create()
 
     -- Le panneau suit l'HDV ; si vous le déplacez, il reste où vous l'avez mis.
     -- Ce bouton n'apparaît qu'après un déplacement et le remet contre l'HDV.
-    local redock = W.Button(frame, "Replacer à côté de l'HDV", 190, 20, function(self)
+    local redock = W.Button(frame, TR("Replacer à côté de l'HDV"), 190, 20, function(self)
         ns.settings.windows.ahpanel = nil
         anchor()
         self:Hide()
@@ -170,7 +171,7 @@ local function ensureToggle()
     toggle:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(ns.title)
-        GameTooltip:AddLine("Scan de l'HDV et opportunités d'arbitrage : HDV » PNJ, PNJ » HDV et HDV » HDV.", 1, 1, 1, true)
+        GameTooltip:AddLine(TR("Scan de l'HDV et opportunités d'arbitrage : HDV » PNJ, PNJ » HDV et HDV » HDV."), 1, 1, 1, true)
         GameTooltip:Show()
     end)
     toggle:SetScript("OnLeave", function() GameTooltip:Hide() end)

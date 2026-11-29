@@ -5,6 +5,7 @@
 -- EN : Slash commands and login banner.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U = ns.U
 
 local HELP = {
@@ -23,24 +24,25 @@ local HELP = {
     "/sgl info <ID> — calcul détaillé dans le chat",
     "/sgl minimap — afficher/masquer l'icône",
     "/sgl resetui — réinitialiser positions et icône",
+    "/sgl lang fr | en | auto — langue de l'interface (rechargement)",
 }
 
 local function itemInfoToChat(id)
     local v = ns.Catalog.GetView(id)
-    U.Print("objet " .. id .. " · " .. ns.Catalog.StatusText(v.status) .. " · " .. #v.offers .. " vendeur(s)")
+    U.Print(TR("objet ") .. id .. " · " .. ns.Catalog.StatusText(v.status) .. " · " .. #v.offers .. TR(" vendeur(s)"))
     local price, age, state = ns.Prices.Best(id)
-    U.Print("HDV : " .. (price and (U.Money(price) .. (age and (" · " .. age .. " j") or "")) or ("aucun prix (" .. state .. ")")))
+    U.Print(TR("HDV : ") .. (price and (U.Money(price) .. (age and (" · " .. age .. TR(" j")) or "")) or (TR("aucun prix (") .. state .. ")")))
     for i = 1, math.min(5, #v.offers) do
         local o = v.offers[i]
-        U.Print(string.format("%d. %s · %s · %s · %s · %s", i, o.name, U.SideText(o.side), ns.Catalog.LocationText(o),
+        U.Print(string.format(TR("%d. %s · %s · %s · %s · %s"), i, o.name, U.SideText(o.side), ns.Catalog.LocationText(o),
             ns.Catalog.PriceText(o), ns.Catalog.SourceText(o)))
     end
     local r, reason = ns.Economy.Evaluate(id, v.best, price, age)
     if r then
-        U.Print(string.format("Bénéfice %s · rentabilité %s · seuil %s · %s", U.Money(r.profit, false, true),
+        U.Print(string.format(TR("Bénéfice %s · rentabilité %s · seuil %s · %s"), U.Money(r.profit, false, true),
             U.Percent(r.roi, true), U.Money(r.breakEven), ns.Economy.VerdictText(r)))
     else
-        U.Print(ns.L.CALC_IMPOSSIBLE .. " : " .. tostring(reason))
+        U.Print(ns.L.CALC_IMPOSSIBLE .. TR(" : ") .. tostring(reason))
     end
 end
 
@@ -58,7 +60,7 @@ SlashCmdList.SHADSUNGOLDLENS = function(msg)
             if id then ns.UI.ShowItem(id)
             else
                 local found = ns.Catalog.SearchByName(rest, 1)
-                if found[1] then ns.UI.ShowItem(found[1].id) else U.Print("objet introuvable : " .. rest) end
+                if found[1] then ns.UI.ShowItem(found[1].id) else U.Print(TR("objet introuvable : ") .. rest) end
             end
         elseif cmd == "opp" or cmd == "opportunites" or cmd == "opportunités" then
             ns.UI.Show("opp")
@@ -72,27 +74,27 @@ SlashCmdList.SHADSUNGOLDLENS = function(msg)
             ns.AuctionPanel.Show()
         elseif cmd == "stop" then
             local stopped = ns.Arbitrage.StopAll()
-            U.Print(#stopped > 0 and ("arrêté : " .. table.concat(stopped, ", ") .. ".") or "aucune activité en cours.")
+            U.Print(#stopped > 0 and (TR("arrêté : ") .. table.concat(stopped, ", ") .. ".") or TR("aucune activité en cours."))
         elseif cmd == "hdv" or cmd == "ah" then
             local report = ns.Arbitrage.Report()
             for line in report:gmatch("[^\n]+") do print(line) end
-            ns.UI.ShowCopy("Diagnostic HDV — Shadsun Gold Lens", report)
+            ns.UI.ShowCopy(TR("Diagnostic HDV — Shadsun Gold Lens"), report)
         elseif cmd == "debug" then
             local v = rest:lower()
             if v == "on" then ns.settings.debug = true elseif v == "off" then ns.settings.debug = false
             else ns.settings.debug = not ns.settings.debug end
-            U.Print("diagnostic dans le chat : " .. (ns.settings.debug and "activé" or "désactivé"))
+            U.Print(TR("diagnostic dans le chat : ") .. (ns.settings.debug and TR("activé") or TR("désactivé")))
         elseif cmd == "diag" or cmd == "diagnostic" then
             local report = ns.Diag.Report()
             for line in report:gmatch("[^\n]+") do print(line) end
-            ns.UI.ShowCopy("Diagnostic — Shadsun Gold Lens", report)
+            ns.UI.ShowCopy(TR("Diagnostic — Shadsun Gold Lens"), report)
         elseif cmd == "stats" then
             local s = ns.LiveStats()
-            U.Print(string.format("%d objets vendus · %d PNJ · %d associations · %d PNJ localisés · %d incomplets · base %s",
+            U.Print(string.format(TR("%d objets vendus · %d PNJ · %d associations · %d PNJ localisés · %d incomplets · base %s"),
                 s.itemsWithNpc, s.npcs, s.pairs, s.npcsWithCoords, s.incomplete, tostring(ns.Data.meta.version)))
         elseif cmd == "info" then
             local id = U.ItemID(rest) or ns.lastItem
-            if id then itemInfoToChat(id) else U.Print("usage : /sgl info <ID>") end
+            if id then itemInfoToChat(id) else U.Print(TR("usage : /sgl info <ID>")) end
         elseif cmd == "lang" or cmd == "langue" or cmd == "language" then
             local v = rest:lower()
             if v == "fr" or v == "en" or v == "auto" then
@@ -108,9 +110,9 @@ SlashCmdList.SHADSUNGOLDLENS = function(msg)
         elseif cmd == "resetui" then
             ns.DB.ResetUI()
             ns.Minimap.Apply()
-            U.Print("positions réinitialisées.")
+            U.Print(TR("positions réinitialisées."))
         else
-            for _, l in ipairs(HELP) do print(l) end
+            for _, l in ipairs(HELP) do print(TR(l)) end
         end
     end)
     if not ok then ns.Diag.Error("slash", err) end
@@ -118,9 +120,9 @@ end
 
 ns.OnLogin(function()
     local state = ns.Prices.State()
-    local extra = (state == "OK") and "" or " · Auctionator absent : prix HDV indisponibles"
-    print("|c" .. U.colors.title .. ns.title .. " v" .. ns.version .. "|r · " .. ns.signature .. " · /sgl" .. extra)
+    local extra = (state == "OK") and "" or TR(" · Auctionator absent : prix HDV indisponibles")
+    print("|c" .. U.colors.title .. ns.title .. " v" .. ns.version .. "|r · " .. TR(ns.signature) .. " · /sgl" .. extra)
     if (ns.DB.migratedRows or 0) > 0 then
-        U.Print(ns.DB.migratedRows .. " relevés marchands de la v0.3.0 ont été migrés.")
+        U.Print(ns.DB.migratedRows .. TR(" relevés marchands de la v0.3.0 ont été migrés."))
     end
 end)

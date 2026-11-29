@@ -22,15 +22,37 @@ function U.Color(hex, text)
     return "|c" .. hex .. tostring(text) .. "|r"
 end
 
--- Séparateur de milliers français / French thousands separator
+-- Langue anglaise ? (formats de nombres) / English? (number formats)
+local function isEN() return ns.Lang and ns.Lang() == "en" end
+U.IsEN = isEN
+
+-- Séparateur de milliers : espace insécable (français), virgule (anglais)
+-- Thousands separator: non-breaking space (French), comma (English)
 local function group(n)
     local out, k = tostring(n), 1
+    local sep = isEN() and "," or NBSP
     while k > 0 do
-        out, k = out:gsub("^(%d+)(%d%d%d)", "%1" .. NBSP .. "%2")
+        out, k = out:gsub("^(%d+)(%d%d%d)", "%1" .. sep .. "%2")
     end
     return out
 end
 U.Group = group
+
+-- Décimale : virgule (français), point (anglais). Prend un nombre ou un texte « 2.5 ».
+-- Decimal mark: comma (French), dot (English). Takes a number or a "2.5" string.
+function U.Dec(v)
+    local s = tostring(v)
+    if isEN() then return s end
+    return (s:gsub("%.", ","))
+end
+
+-- Date courte : « 26/11 18:22 » (français), « 26 Nov 18:22 » (anglais).
+-- withAt : « 26/11 à 18:22 » / "26 Nov at 18:22".
+function U.Date(ts, withAt)
+    if not ts then return "?" end
+    if isEN() then return date(withAt and "%d %b at %H:%M" or "%d %b %H:%M", ts) end
+    return date(withAt and "%d/%m à %H:%M" or "%d/%m %H:%M", ts)
+end
 
 -- Monnaie : entier en cuivre. Par défaut avec les icônes de pièces du jeu
 -- (« 38 [argent] 77 [cuivre] », comme l'infobulle Blizzard) ; en texte
@@ -63,9 +85,19 @@ function U.Money(copper, plain, signed, textOnly)
         end
         parts[#parts + 1] = txt
     end
-    if g > 0 then add(g, "po", U.colors.gold) end
-    if s > 0 then add(s, "pa", U.colors.silver) end
-    if cp > 0 or (g == 0 and s == 0) then add(cp, "pc", U.colors.copper) end
+    -- Unités : po / pa / pc (français), g / s / c (anglais) ; icônes identiques
+    local en = isEN()
+    local function unit(fr, e) return icons and fr or (en and e or fr) end
+    local function addU(value, fr, e, color)
+        if icons then add(value, fr, color) else
+            local txt = group(value) .. NBSP .. unit(fr, e)
+            if not plain then txt = U.Color(color, txt) end
+            parts[#parts + 1] = txt
+        end
+    end
+    if g > 0 then addU(g, "po", "g", U.colors.gold) end
+    if s > 0 then addU(s, "pa", "s", U.colors.silver) end
+    if cp > 0 or (g == 0 and s == 0) then addU(cp, "pc", "c", U.colors.copper) end
     local sign = ""
     if neg then sign = "-" elseif signed and copper > 0 then sign = "+" end
     return sign .. table.concat(parts, " ")
@@ -89,8 +121,9 @@ function U.PercentShort(value, signed)
     local a = abs(value)
     local sign = ""
     if value < 0 then sign = "-" elseif signed and value > 0 then sign = "+" end
-    if a >= 1000 then return sign .. ">999" .. NBSP .. "%" end
-    if a >= 100 then return sign .. string.format("%d", floor(a + 0.5)) .. NBSP .. "%" end
+    local pc = isEN() and "%" or (NBSP .. "%")
+    if a >= 1000 then return sign .. ">999" .. pc end
+    if a >= 100 then return sign .. string.format("%d", floor(a + 0.5)) .. pc end
     return U.Percent(value, signed)
 end
 
@@ -98,10 +131,11 @@ end
 function U.Percent(value, signed)
     if value == nil or value ~= value then return "—" end
     local int, dec = string.format("%.1f", abs(value)):match("^(%d+)%.(%d)$")
-    local txt = (int and (group(tonumber(int)) .. "," .. dec)) or string.format("%.1f", abs(value))
+    local en = isEN()
+    local txt = (int and (group(tonumber(int)) .. (en and "." or ",") .. dec)) or string.format("%.1f", abs(value))
     local sign = ""
     if value < 0 then sign = "-" elseif signed and value > 0 then sign = "+" end
-    return sign .. txt .. NBSP .. "%"
+    return sign .. txt .. (en and "%" or (NBSP .. "%"))
 end
 
 function U.Coord(v)
@@ -171,8 +205,8 @@ function U.OwnedText(id)
     local bags, bank = U.Owned(id)
     if bags + bank == 0 then return nil end
     local parts = {}
-    if bags > 0 then parts[#parts + 1] = bags .. " (sacs)" end
-    if bank > 0 then parts[#parts + 1] = bank .. " (banque)" end
+    if bags > 0 then parts[#parts + 1] = ns.T("%d (sacs)", bags) end
+    if bank > 0 then parts[#parts + 1] = ns.T("%d (banque)", bank) end
     return table.concat(parts, " · ")
 end
 
@@ -197,7 +231,7 @@ function U.SubClassName(classID, subClassID)
         local ok, name = pcall(fn, classID, subClassID)
         if ok and name and name ~= "" then return name end
     end
-    if classID == RECIPE_CLASS then return fallbackProfessions[subClassID] end
+    if classID == RECIPE_CLASS then return fallbackProfessions[subClassID] and ns.T(fallbackProfessions[subClassID]) end
     return nil
 end
 
@@ -223,7 +257,7 @@ local TRADEGOODS_PROFESSIONS = {
 }
 function U.TradeProfessions(classID, subClassID)
     if classID ~= TRADEGOODS_CLASS then return nil end
-    return TRADEGOODS_PROFESSIONS[subClassID]
+    return TRADEGOODS_PROFESSIONS[subClassID] and ns.T(TRADEGOODS_PROFESSIONS[subClassID])
 end
 
 -- Nom d'objet coloré selon sa qualité (gris, blanc, vert, bleu, violet…).
@@ -316,10 +350,10 @@ end
 function U.Ago(ts)
     if not ts then return "?" end
     local d = math.max(0, time() - ts)
-    if d < 60 then return "à l'instant" end
-    if d < 3600 then return string.format("il y a %d min", floor(d / 60)) end
-    if d < 86400 then return string.format("il y a %d h", floor(d / 3600)) end
-    return string.format("il y a %d j", floor(d / 86400))
+    if d < 60 then return ns.T("à l'instant") end
+    if d < 3600 then return ns.T("il y a %d min", floor(d / 60)) end
+    if d < 86400 then return ns.T("il y a %d h", floor(d / 3600)) end
+    return ns.T("il y a %d j", floor(d / 86400))
 end
 
 -- Texte replié pour la recherche : minuscules et sans accents (« Épée » → « epee »).

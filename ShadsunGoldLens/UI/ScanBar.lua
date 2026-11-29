@@ -11,6 +11,7 @@
 -- EN : Scan bar: target market selector, full scan, stop, progress.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, W = ns.U, ns.W
 local SB = {}
 ns.ScanBar = SB
@@ -29,43 +30,43 @@ function SB.Build(parent, width)
         local mine = MK.PlayerKey()
         return { { "faction", MK.Label(mine), U.colors[mine == "A" and "alliance" or "horde"] }, { "neutral", MK.Label("N"), U.colors.neutral } }
     end
-    local market = W.Cycle(bar, 210, "Scan pour : ", options(), choiceValue, function(v) MK.SetChoice(v) end,
-        "HDV auquel le prochain scan sera attribué. Prérempli d'après la zone ; votre choix est mémorisé pour ce personnage. Les scans sont partagés par tous vos personnages du serveur.\n\nChanger ce choix juste après un scan, HDV encore ouvert, réattribue ce scan au bon HDV.")
+    local market = W.Cycle(bar, 210, TR("Scan pour : "), options(), choiceValue, function(v) MK.SetChoice(v) end,
+        TR("HDV auquel le prochain scan sera attribué. Prérempli d'après la zone ; votre choix est mémorisé pour ce personnage. Les scans sont partagés par tous vos personnages du serveur.\n\nChanger ce choix juste après un scan, HDV encore ouvert, réattribue ce scan au bon HDV."))
     market:SetPoint("TOPLEFT", 0, 0)
     bar.market = market
 
-    local scanBtn = W.Button(bar, "Lire les annonces", 150, 22, function()
+    local scanBtn = W.Button(bar, TR("Lire les annonces"), 150, 22, function()
         local ok, msg = A.RequestFullScan()
         if not ok and A.CanReplicate() and A.ahOpen and A.ReadReplicate(true) then
-            msg = "Scan complet indisponible pour l'instant : relecture des annonces déjà chargées."
+            msg = TR("Scan complet indisponible pour l'instant : relecture des annonces déjà chargées.")
         end
         U.Print(msg)
         bar.Update()
     end)
     scanBtn:SetPoint("LEFT", market, "RIGHT", 8, 0)
     scanBtn:SetScript("OnEnter", function(self)
-        W.ShowTip(self, "Lire les annonces", "Scan complet de l'hôtel des ventes (une fois toutes les 15 minutes, limite du jeu). "
-            .. "Le résultat est enregistré pour l'HDV choisi à gauche, avec l'heure du scan.")
+        W.ShowTip(self, TR("Lire les annonces"), TR("Scan complet de l'hôtel des ventes (une fois toutes les 15 minutes, limite du jeu). ")
+            .. TR("Le résultat est enregistré pour l'HDV choisi à gauche, avec l'heure du scan."))
     end)
     scanBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     bar.scanButton = scanBtn
 
-    local stopBtn = W.Button(bar, "Tout arrêter", 110, 22, function()
+    local stopBtn = W.Button(bar, TR("Tout arrêter"), 110, 22, function()
         local stopped = A.StopAll()
-        U.Print(#stopped > 0 and ("arrêté : " .. table.concat(stopped, ", ") .. ". Résultats déjà obtenus conservés.")
-            or "aucune activité en cours.")
+        U.Print(#stopped > 0 and (TR("arrêté : ") .. table.concat(stopped, ", ") .. TR(". Résultats déjà obtenus conservés."))
+            or TR("aucune activité en cours."))
         bar.Update()
     end)
     stopBtn:SetPoint("LEFT", scanBtn, "RIGHT", 6, 0)
     stopBtn:SetScript("OnEnter", function(self)
-        W.ShowTip(self, "Tout arrêter", "Arrête immédiatement la lecture des annonces, l'analyse de l'historique et les demandes d'informations au serveur. Les résultats déjà obtenus restent affichés. Équivalent : /sgl stop.")
+        W.ShowTip(self, TR("Tout arrêter"), TR("Arrête immédiatement la lecture des annonces, l'analyse de l'historique et les demandes d'informations au serveur. Les résultats déjà obtenus restent affichés. Équivalent : /sgl stop."))
     end)
     stopBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     bar.stopButton = stopBtn
 
     -- Recharger l'interface : charge les prix de l'API écrits par l'outil.
-    local reload = W.IconButton(bar, W.ICON_RELOAD, "Recharger l'interface (/reload)",
-        "Charge les prix des trois HDV mis à jour par l'application Shadsun Gold Lens et enregistre vos scans sur le disque. La fenêtre de l'HDV se fermera : reparlez au commissaire-priseur.",
+    local reload = W.IconButton(bar, W.ICON_RELOAD, TR("Recharger l'interface (/reload)"),
+        TR("Charge les prix des trois HDV mis à jour par l'application Shadsun Gold Lens et enregistre vos scans sur le disque. La fenêtre de l'HDV se fermera : reparlez au commissaire-priseur."),
         function() ReloadUI() end, 22, false)
     reload:SetPoint("TOPRIGHT", 0, 0)
     bar.reloadButton = reload
@@ -85,24 +86,24 @@ function SB.Build(parent, width)
         -- Choix mémorisé ou zone ; avertissement si la zone ne concorde pas.
         local mismatch, zone = MK.Mismatch()
         if mismatch then
-            hint:SetText(U.Color(U.colors.warn, "La zone indique " .. MK.Label(zone) .. " : vérifiez avant de lire."))
+            hint:SetText(U.Color(U.colors.warn, TR("La zone indique ") .. MK.Label(zone) .. TR(" : vérifiez avant de lire.")))
         elseif MK.Choice() then
-            hint:SetText(U.Color(U.colors.dim, "Choix mémorisé pour " .. ns.Inventory.Me() .. "."))
+            hint:SetText(U.Color(U.colors.dim, TR("Choix mémorisé pour ") .. ns.Inventory.Me() .. "."))
         else
-            hint:SetText(U.Color(U.colors.dim, "Déterminé par la zone."))
+            hint:SetText(U.Color(U.colors.dim, TR("Déterminé par la zone.")))
         end
         local txt
         if A.processing and A.progress then
-            txt = string.format("Lecture en cours pour %s : %s / %s annonces", MK.ColorLabel(A.readingKey or cur),
+            txt = string.format(TR("Lecture en cours pour %s : %s / %s annonces"), MK.ColorLabel(A.readingKey or cur),
                 U.Group(A.progress.done), U.Group(A.progress.total))
         else
-            txt = MK.ColorLabel(cur) .. " : " .. MK.Describe(cur)
-            if not A.ahOpen then txt = txt .. U.Color(U.colors.dim, " · ouvrez l'HDV pour scanner") end
+            txt = MK.ColorLabel(cur) .. TR(" : ") .. MK.Describe(cur)
+            if not A.ahOpen then txt = txt .. U.Color(U.colors.dim, TR(" · ouvrez l'HDV pour scanner")) end
         end
         local cd = A.CooldownLeft()
-        if cd > 0 and not A.processing then txt = txt .. U.Color(U.colors.dim, string.format(" · prochain scan complet dans %d min", math.ceil(cd / 60))) end
+        if cd > 0 and not A.processing then txt = txt .. U.Color(U.colors.dim, string.format(TR(" · prochain scan complet dans %d min"), math.ceil(cd / 60))) end
         local q = A.QueueSize()
-        if q > 0 then txt = txt .. U.Color(U.colors.dim, string.format(" · %s infos en attente", U.Group(q))) end
+        if q > 0 then txt = txt .. U.Color(U.colors.dim, string.format(TR(" · %s infos en attente"), U.Group(q))) end
         status:SetText(txt)
         scanBtn:SetEnabled((A.ahOpen and not A.processing) and true or false)
         stopBtn:SetEnabled(A.IsBusy() and true or false)

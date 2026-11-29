@@ -16,6 +16,7 @@
 --      sold / expired system messages in between).
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U = ns.U
 local AU = {}
 ns.Auctions = AU
@@ -219,9 +220,9 @@ function AU.Text(itemID)
         local parts = {}
         for i = 1, math.min(#list, 4) do parts[#parts + 1] = list[i].name .. " " .. list[i].n end
         if #list > 4 then parts[#parts + 1] = "+" .. (#list - 4) end
-        s = s .. " : " .. table.concat(parts, " · ")
+        s = s .. TR(" : ") .. table.concat(parts, " · ")
     end
-    if approx then s = s .. U.Color(U.colors.dim, " (au plus)") end
+    if approx then s = s .. U.Color(U.colors.dim, TR(" (au plus)")) end
     if oldest and not (ns.Arbitrage and ns.Arbitrage.ahOpen) then
         s = s .. U.Color(U.colors.dim, " · " .. U.Ago(oldest))
     end

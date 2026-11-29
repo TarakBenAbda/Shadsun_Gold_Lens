@@ -7,6 +7,7 @@
 -- EN : Standard LDB/LibDBIcon minimap button + addon compartment.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U = ns.U
 local MM = {}
 ns.Minimap = MM
@@ -19,18 +20,18 @@ end
 
 local function tooltip(tt)
     tt:AddLine(U.Color(U.colors.title, ns.title) .. " " .. U.Color(U.colors.dim, ns.version))
-    tt:AddLine("Clic gauche : fenêtre principale", 1, 1, 1)
-    tt:AddLine("Clic droit : paramètres", 1, 1, 1)
-    tt:AddLine("Glisser : déplacer autour de la minicarte", 0.7, 0.7, 0.7)
+    tt:AddLine(TR("Clic gauche : fenêtre principale"), 1, 1, 1)
+    tt:AddLine(TR("Clic droit : paramètres"), 1, 1, 1)
+    tt:AddLine(TR("Glisser : déplacer autour de la minicarte"), 0.7, 0.7, 0.7)
     local state = ns.Prices.State()
-    tt:AddLine(state == "OK" and "Auctionator : détecté" or "Auctionator : indisponible", 0.7, 0.7, 0.7)
+    tt:AddLine(state == "OK" and TR("Auctionator : détecté") or TR("Auctionator : indisponible"), 0.7, 0.7, 0.7)
     if ns.Market and ns.DB.G then
         for _, key in ipairs({ ns.Market.PlayerKey(), "N" }) do
             local s = ns.Market.Snap(key)
-            tt:AddLine(ns.Market.Label(key) .. " : " .. (s and ns.Market.SourceText(s) or "aucun prix"), 0.7, 0.7, 0.7)
+            tt:AddLine(ns.Market.Label(key) .. TR(" : ") .. (s and ns.Market.SourceText(s) or TR("aucun prix")), 0.7, 0.7, 0.7)
         end
     end
-    tt:AddLine(ns.signature, 0.55, 0.55, 0.55)
+    tt:AddLine(TR(ns.signature), 0.55, 0.55, 0.55)
 end
 
 function MM.Apply()

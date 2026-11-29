@@ -11,6 +11,7 @@
 -- EN : Account-wide per-character bag/bank snapshots, summed per realm.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U = ns.U
 local INV = {}
 ns.Inventory = INV
@@ -172,7 +173,7 @@ function INV.Text(itemID)
     local parts = {}
     for i = 1, math.min(#list, 4) do parts[#parts + 1] = list[i].name .. " " .. list[i].n end
     if #list > 4 then parts[#parts + 1] = "+" .. (#list - 4) end
-    return total .. " : " .. table.concat(parts, " · ")
+    return total .. TR(" : ") .. table.concat(parts, " · ")
 end
 
 -- Personnages connus du serveur / known characters on this realm

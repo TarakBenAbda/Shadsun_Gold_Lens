@@ -28,6 +28,7 @@
 --      re-entrancy guards; nested (recipe product) tooltips ignored.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, L = ns.U, ns.L
 local T = {}
 ns.Tooltip = T
@@ -166,7 +167,7 @@ local function marketLines(add, itemID)
             if spd or usual then
                 ind = "  " .. U.Color(U.colors.dim, MK.SalesText(spd))
                 local dt = prefix == "" and MK.DeltaText(MK.ValueDelta(unit, usual), true) or ""
-                if dt ~= "" then ind = ind .. U.Color(U.colors.dim, " · ") .. dt .. U.Color(U.colors.dim, " vs habituel") end
+                if dt ~= "" then ind = ind .. U.Color(U.colors.dim, " · ") .. dt .. U.Color(U.colors.dim, TR(" vs habituel")) end
             end
             add(MK.IconLabel(key), prefix .. U.Money(unit) .. " " .. U.Color(stale and U.colors.warn or U.colors.dim, "(" .. extra .. ")") .. ind)
             n = n + 1
@@ -286,17 +287,17 @@ function T.BuildLines(itemID, shift)
                 add(L.BREAKEVEN, U.Money(result.breakEven))
                 add(L.MARGIN, U.Percent(result.margin, true))
                 add(U.Color(E.VerdictColor(result), E.VerdictText(result)))
-                if result.depositRisk then add("Dépôt perdu si invendu (estim.)", U.Money(result.depositRisk)) end
+                if result.depositRisk then add(TR("Dépôt perdu si invendu (estim.)"), U.Money(result.depositRisk)) end
             end
             local _, rate = E.Rate()
-            add(U.Color(U.colors.dim, string.format("Commission %s %% (%s)", tostring(rate),
-                ns.settings.economy.market == "neutral" and "HDV neutre" or "HDV de faction")))
+            add(U.Color(U.colors.dim, string.format(TR("Commission %s %% (%s)"), tostring(rate),
+                ns.settings.economy.market == "neutral" and TR("HDV neutre") or TR("HDV de faction"))))
         end
     end
     if shift then
         local spell, spellID = U.ItemSpell(itemID)
         if spell and instant and instant.classID == U.RECIPE_CLASS then
-            add(U.Color(U.colors.dim, L.RECIPE_TEACHES .. " : " .. spell .. (spellID and (" (sort " .. spellID .. ")") or "")))
+            add(U.Color(U.colors.dim, L.RECIPE_TEACHES .. TR(" : ") .. spell .. (spellID and (TR(" (sort ") .. spellID .. ")") or "")))
         end
         add(U.Color(U.colors.dim, string.format(L.ITEM_ID, itemID)))
     end
@@ -378,7 +379,7 @@ function T.Install()
     end
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and itemType() then
         TooltipDataProcessor.AddTooltipPostCall(itemType(), onPostCall)
-        T.method = "TooltipDataProcessor.AddTooltipPostCall(Item), synchrone"
+        T.method = TR("TooltipDataProcessor.AddTooltipPostCall(Item), synchrone")
     else
         -- Repli pour un client sans TooltipDataProcessor (non attendu sur Forever).
         for _, tt in ipairs({ GameTooltip, ItemRefTooltip }) do
@@ -386,7 +387,7 @@ function T.Install()
                 tt:HookScript("OnTooltipSetItem", function(self) onPostCall(self, nil) end)
             end
         end
-        T.method = "OnTooltipSetItem (repli)"
+        T.method = TR("OnTooltipSetItem (repli)")
     end
     T.installed = true
 end

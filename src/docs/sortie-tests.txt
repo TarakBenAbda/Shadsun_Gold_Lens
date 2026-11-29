@@ -2,7 +2,7 @@
  Shadsun Gold Lens — tests hors jeu / offline tests
  Auteur : Tarak Ben Abda
 ======================================================================
-  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 24 ms · ≈ 554 Ko par HDV dans les SavedVariables
+  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 26 ms · ≈ 554 Ko par HDV dans les SavedVariables
 
   OK    Chargement complet de l'add-on (ordre du .toc, ADDON_LOADED, PLAYER_LOGIN)
   OK    Post-call d'infobulle enregistré une seule fois
@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.052 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.055 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -256,7 +256,7 @@
   OK    Autre serveur : aucun scan de « Forever » utilisé
   OK    Scans de plus de 30 jours supprimés au démarrage
   OK    Migrations v0.8.0 et v0.11.0 : infobulle portée de 9 à 12 lignes
-  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (24 ms)
+  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (26 ms)
   OK    Volume : mémoire des deux scans sous 3 Mo (1281 Ko)
   OK    Interface v0.8.0 : aucun caractère absent de la police du jeu
   OK    Aucune erreur interne (bloc v0.8.0)
@@ -481,8 +481,14 @@
   OK    /sgl lang fr : réglage enregistré et rechargement
   OK    /sgl lang xyz : message d'aide, rien ne change
   OK    Aucune erreur interne (bloc langue)
+  OK    Anglais : panneau de l'HDV ouvert pour le balayage
+  OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
+  OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 477 réussis, 0 échoués
+Résultat : 480 réussis, 0 échoués
+  OK    Traductions : 648 textes affichés, 0 sans anglais, 0 avec des paramètres différents
+
+Résultat traductions : réussi
 ======================================================================
  Shadsun Gold Lens — prix des HDV v0.16.1
  Auteur : Tarak Ben Abda
@@ -517,9 +523,9 @@ ERREUR : Clé refusée (401) : vérifiez client_id et client_secret.
  Auteur : Tarak Ben Abda
 ======================================================================
 
-ERREUR : Fichier de configuration introuvable : /tmp/sgl_api_nkd_qwhr/absent.ini
+ERREUR : Fichier de configuration introuvable : /tmp/sgl_api_7m9w17xd/absent.ini
 Copiez sgl_prix_api.exemple.ini en sgl_prix_api.ini et remplissez-le (voir GUIDE-API.md).
-===== 2026-11-28 22:53:46 · mise à jour manuelle =====
+===== 2026-11-28 23:10:14 · mise à jour manuelle =====
 Python : /usr/local/bin/python3
 ======================================================================
  Shadsun Gold Lens — prix des HDV v0.16.1
@@ -589,7 +595,7 @@ Objet 7005 — prix unitaire le plus bas et quantité dans chaque HDV :
    123  HDV Alliance    -
    124  HDV Horde       -
    125  HDV neutre      -
-===== 2026-11-28 22:53:46 · mise à jour manuelle =====
+===== 2026-11-28 23:10:14 · mise à jour manuelle =====
 Python : /usr/local/bin/python3
 ======================================================================
  Shadsun Gold Lens — prix des HDV v0.16.1
@@ -605,11 +611,11 @@ Téléchargement HDV neutre (HDV 115)…
 Indicateurs de marché (Forever AH)…
   (indicateurs Forever AH indisponibles pour l'HDV 113 : Échec après 1 tentative (connexion impossible : [Errno 111] Connection refused) : Forever AH /v1/houses)
   aucun indicateur reçu
-Module écrit : /tmp/sgl_api_nkd_qwhr/AddOns/ShadsunGoldLens_Prix
-Historique local : 95 relevés ajoutés (/tmp/sgl_api_nkd_qwhr/cache/historique.sqlite)
+Module écrit : /tmp/sgl_api_7m9w17xd/AddOns/ShadsunGoldLens_Prix
+Historique local : 95 relevés ajoutés (/tmp/sgl_api_7m9w17xd/cache/historique.sqlite)
 En jeu : /reload (ou reconnectez-vous). Vérifiez le module « Shadsun Gold Lens - Prix » dans la liste des add-ons.
 RÉSULTAT : OK
-===== 2026-11-28 22:53:46 · tâche planifiée =====
+===== 2026-11-28 23:10:14 · tâche planifiée =====
 Python : /usr/local/bin/python3
 ======================================================================
  Shadsun Gold Lens — prix des HDV v0.16.1
@@ -633,12 +639,12 @@ RÉSULTAT : ERREUR — ZeroDivisionError: division by zero
 ERREUR : La mise à jour horaire utilise le Planificateur de tâches de Windows.
   nouvelle tentative 2/3 (connexion interrompue : timed out)…
   nouvelle tentative 3/3 (connexion interrompue : timed out)…
-===== 2026-11-28 22:53:46 · tâche planifiée =====
+===== 2026-11-28 23:10:14 · tâche planifiée =====
 Python : /usr/local/bin/python3
 
 RÉSULTAT : ERREUR — délai global dépassé (0 min), mise à jour abandonnée
 RÉSULTAT : OK
-===== 2026-11-28 22:53:47 · mise à jour horaire =====
+===== 2026-11-28 23:10:15 · mise à jour horaire =====
 Python : /usr/local/bin/python3
 ======================================================================
  Shadsun Gold Lens — prix des HDV v0.16.1
@@ -654,8 +660,8 @@ Téléchargement HDV neutre (HDV 115)…
 Indicateurs de marché (Forever AH)…
   (indicateurs Forever AH indisponibles pour l'HDV 113 : Échec après 1 tentative (connexion impossible : [Errno 111] Connection refused) : Forever AH /v1/houses)
   aucun indicateur reçu
-Module écrit : /tmp/sgl_api_nkd_qwhr/AddOns/ShadsunGoldLens_Prix
-Historique local : 95 relevés ajoutés (/tmp/sgl_api_nkd_qwhr/cache/historique.sqlite)
+Module écrit : /tmp/sgl_api_7m9w17xd/AddOns/ShadsunGoldLens_Prix
+Historique local : 95 relevés ajoutés (/tmp/sgl_api_7m9w17xd/cache/historique.sqlite)
 En jeu : /reload (ou reconnectez-vous). Vérifiez le module « Shadsun Gold Lens - Prix » dans la liste des add-ons.
 RÉSULTAT : OK
 
@@ -717,7 +723,7 @@ RÉSULTAT : OK
   OK    Journal : libellé « mise à jour horaire »
 
 Résultat outil API : 56 réussis, 0 échoués
-===== 2026-11-28 22:53:47 · test =====
+===== 2026-11-28 23:10:15 · test =====
 Python : /usr/local/bin/python3
 ======================================================================
  Shadsun Gold Lens — prix des HDV v0.16.1
@@ -731,8 +737,8 @@ Téléchargement HDV Horde (HDV 113)…
 Téléchargement HDV neutre (HDV 116)…
   52 annonces, 12 objets, données du 24/11 12:23 (0 s)
   36 objets avec ventes par jour et valeur habituelle
-Module écrit : /tmp/sgl_core_3he6hvse/World of Warcraft/_forever_/Interface/AddOns/ShadsunGoldLens_Prix
-Historique local : 36 relevés ajoutés (/tmp/sgl_core_3he6hvse/appdata/cache/historique.sqlite)
+Module écrit : /tmp/sgl_core_w928x4n9/World of Warcraft/_forever_/Interface/AddOns/ShadsunGoldLens_Prix
+Historique local : 36 relevés ajoutés (/tmp/sgl_core_w928x4n9/appdata/cache/historique.sqlite)
 En jeu : /reload (ou reconnectez-vous). Vérifiez le module « Shadsun Gold Lens - Prix » dans la liste des add-ons.
 RÉSULTAT : OK
 OK    Types de serveur : PvP = 110/113/116, Normal = 111/114/117, JdR = 119/120/121, JdR-PvP = 123/124/125

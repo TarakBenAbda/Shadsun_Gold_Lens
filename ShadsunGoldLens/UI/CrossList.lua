@@ -13,6 +13,7 @@
 -- EN : Cross-market list with two directions and other-faction reference.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, W = ns.U, ns.W
 local XUI = {}
 ns.CrossUI = XUI
@@ -89,14 +90,14 @@ end
 function XUI.Reason(d)
     local q = tostring(d.sellQty or 0)
     local R = {
-        old = "un des prix date de plus de 24 h : relisez les annonces avant d'acheter.",
-        slow = "se vend très peu à l'HDV de revente (" .. ns.Market.SalesText(d.sales) .. ") : l'objet risque de rester en vente.",
-        noref = "aucun prix connu pour l'autre faction : impossible de savoir si elle achètera au neutre.",
-        refcheap = "l'autre faction paie moins cher chez elle ; même en revendant à son prix, il n'y a plus de gain.",
-        few = "seulement " .. q .. " objet(s) en vente à l'HDV de revente : prix peut-être isolé.",
-        atref = "rentable en revendant au prix repère de l'autre faction (plus bas que l'annonce actuelle).",
-        ok = (d.dir == "FN") and ("l'autre faction paie au moins ce prix chez elle et " .. q .. " objets sont en vente au neutre.")
-            or (q .. " objets en vente à l'HDV de revente : vrai prix de marché."),
+        old = TR("un des prix date de plus de 24 h : relisez les annonces avant d'acheter."),
+        slow = TR("se vend très peu à l'HDV de revente (") .. ns.Market.SalesText(d.sales) .. TR(") : l'objet risque de rester en vente."),
+        noref = TR("aucun prix connu pour l'autre faction : impossible de savoir si elle achètera au neutre."),
+        refcheap = TR("l'autre faction paie moins cher chez elle ; même en revendant à son prix, il n'y a plus de gain."),
+        few = TR("seulement ") .. q .. TR(" objet(s) en vente à l'HDV de revente : prix peut-être isolé."),
+        atref = TR("rentable en revendant au prix repère de l'autre faction (plus bas que l'annonce actuelle)."),
+        ok = (d.dir == "FN") and (TR("l'autre faction paie au moins ce prix chez elle et ") .. q .. TR(" objets sont en vente au neutre."))
+            or (q .. TR(" objets en vente à l'HDV de revente : vrai prix de marché.")),
     }
     return R[d.why] or ""
 end
@@ -120,8 +121,8 @@ function XUI.Build(parent, mode)
 
     -- --- Sens : Faction » Neutre / Neutre » Faction ----------------------------
     local dirs = W.Segmented(page, {
-        { "FN", "Faction » Neutre", "Acheter à l'HDV de votre faction, revendre à l'HDV neutre (commission 15 %)." },
-        { "NF", "Neutre » Faction", "Acheter à l'HDV neutre, revendre à l'HDV de votre faction (commission 5 %)." },
+        { "FN", TR("Faction » Neutre"), TR("Acheter à l'HDV de votre faction, revendre à l'HDV neutre (commission 15 %).") },
+        { "NF", TR("Neutre » Faction"), TR("Acheter à l'HDV neutre, revendre à l'HDV de votre faction (commission 5 %).") },
     }, function() return f.dir end, function(v) f.dir = v; page.Compute() end, { 140, 140 })
     dirs:SetPoint("TOPLEFT", 0, 0)
     page.directions = dirs
@@ -147,12 +148,12 @@ function XUI.Build(parent, mode)
         return e
     end
     -- Budget : prix d'achat unitaire maximal, comme « Achat max » de PNJ » HDV.
-    local e0 = numEdit("Achat max (po) :", "maxBuy", nil,
-        "Prix d'achat maximal par unité sur l'HDV d'achat, en pièces d'or (ex. 2,5). Vide : pas de limite.")
+    local e0 = numEdit(TR("Achat max (po) :"), "maxBuy", nil,
+        TR("Prix d'achat maximal par unité sur l'HDV d'achat, en pièces d'or (ex. 2,5). Vide : pas de limite."))
     page.maxBuyEdit = e0
-    local e1 = numEdit("Gain min. (po) :", "minGain", e0, "Gain réaliste minimal par unité, en pièces d'or.")
-    local e2 = numEdit("Rentab. min (%) :", "minROI", e1)
-    local qLbl = W.Text(page, "GameFontNormalSmall", "Qté min. :")
+    local e1 = numEdit(TR("Gain min. (po) :"), "minGain", e0, TR("Gain réaliste minimal par unité, en pièces d'or."))
+    local e2 = numEdit(TR("Rentab. min (%) :"), "minROI", e1)
+    local qLbl = W.Text(page, "GameFontNormalSmall", TR("Qté min. :"))
     qLbl:SetPoint("LEFT", e2, "RIGHT", 12, 0)
     local qEdit = W.Edit(page, 34, function(self)
         local v = math.max(1, math.floor(U.ParseNumber(self:GetText()) or 3))
@@ -163,14 +164,14 @@ function XUI.Build(parent, mode)
     qEdit:SetPoint("LEFT", qLbl, "RIGHT", 6, 0)
     qEdit:SetText(tostring(ns.settings.economy.avisMinQty or 3))
     qEdit:SetScript("OnEnter", function(self)
-        W.ShowTip(self, "Quantité minimale pour l'avis", "Nombre d'objets en vente à l'HDV de revente en dessous duquel le prix peut être une annonce isolée : avis « À vérifier ».")
+        W.ShowTip(self, TR("Quantité minimale pour l'avis"), TR("Nombre d'objets en vente à l'HDV de revente en dessous duquel le prix peut être une annonce isolée : avis « À vérifier »."))
     end)
     qEdit:SetScript("OnLeave", function() GameTooltip:Hide() end)
     page.minQtyEdit = qEdit
-    local avisSel = W.Cycle(page, 150, "Avis : ", {
-        { "ALL", "Tous" }, { "fav", "Favorable", U.colors.good }, { "chk", "À vérifier", U.colors.warn }, { "def", "Défavorable", U.colors.bad },
+    local avisSel = W.Cycle(page, 150, TR("Avis : "), {
+        { "ALL", "Tous" }, { "fav", "Favorable", U.colors.good }, { "chk", TR("À vérifier"), U.colors.warn }, { "def", TR("Défavorable"), U.colors.bad },
     }, function() return f.avis end, function(v) f.avis = v; page.Compute() end,
-        "Faction » Neutre : l'autre faction paie-t-elle autant chez elle ? Neutre » Faction : assez d'objets en vente à l'HDV de revente ?")
+        TR("Faction » Neutre : l'autre faction paie-t-elle autant chez elle ? Neutre » Faction : assez d'objets en vente à l'HDV de revente ?"))
     avisSel:SetPoint("TOPRIGHT", -14, -56)
     page.avisSelector = avisSel
 
@@ -183,23 +184,23 @@ function XUI.Build(parent, mode)
     local X, Wd = layout.x, layout.w
     local cols = {
         { key = "name", label = "Objet", x = X.name, w = Wd.name },
-        { key = "buyUnit", label = "Achat", x = X.buy, w = Wd.buy, right = true, tip = "Annonce la moins chère sur l'HDV d'achat." },
-        { key = "sellUnit", label = "Revente", x = X.sell, w = Wd.sell, right = true, tip = "Annonce la moins chère sur l'HDV de revente." },
-        { key = "ref", label = "Repère", x = X.ref, w = Wd.ref, right = true,
-            tip = "Prix sur l'HDV de l'autre faction : ce que ses joueurs paient chez eux." },
-        { key = "gain", label = "Gain / u.", x = X.gain, w = Wd.gain, right = true, tip = "Prix de revente, moins la commission, moins le prix d'achat." },
-        { key = "realGain", label = "Gain réal.", x = X.real, w = Wd.real, right = true,
-            tip = "Faction » Neutre : gain calculé sur le plus bas entre votre prix de revente et le repère de l'autre faction. Neutre » Faction : identique au gain." },
+        { key = "buyUnit", label = "Achat", x = X.buy, w = Wd.buy, right = true, tip = TR("Annonce la moins chère sur l'HDV d'achat.") },
+        { key = "sellUnit", label = "Revente", x = X.sell, w = Wd.sell, right = true, tip = TR("Annonce la moins chère sur l'HDV de revente.") },
+        { key = "ref", label = TR("Repère"), x = X.ref, w = Wd.ref, right = true,
+            tip = TR("Prix sur l'HDV de l'autre faction : ce que ses joueurs paient chez eux.") },
+        { key = "gain", label = TR("Gain / u."), x = X.gain, w = Wd.gain, right = true, tip = TR("Prix de revente, moins la commission, moins le prix d'achat.") },
+        { key = "realGain", label = TR("Gain réal."), x = X.real, w = Wd.real, right = true,
+            tip = TR("Faction » Neutre : gain calculé sur le plus bas entre votre prix de revente et le repère de l'autre faction. Neutre » Faction : identique au gain.") },
         { key = "roi", label = "Rentab.", x = X.roi, w = Wd.roi, right = true },
-        { key = "qty", label = "Dispo", x = X.qty, w = Wd.qty, right = true, tip = "Quantité totale en vente sur l'HDV d'achat (tous prix confondus)." },
-        { key = "avisRank", label = "Avis", x = X.avis, w = Wd.avis, tip = "Favorable, À vérifier ou Défavorable : détail au survol de la ligne." },
+        { key = "qty", label = "Dispo", x = X.qty, w = Wd.qty, right = true, tip = TR("Quantité totale en vente sur l'HDV d'achat (tous prix confondus).") },
+        { key = "avisRank", label = "Avis", x = X.avis, w = Wd.avis, tip = TR("Favorable, À vérifier ou Défavorable : détail au survol de la ligne.") },
         { key = "bags", label = "Sacs", x = X.bags, w = Wd.bags, right = true, tip = W.TIP_BAGS },
         { key = "sale", label = "Vente", x = X.sale, w = Wd.sale, right = true, tip = W.TIP_SALE },
         -- 0.16 : indicateurs de marché
-        { key = "sales", label = "Ventes/j", w = 44, right = true, tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
-        { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = "Gain par jour estimé : gain réaliste par unité × ventes par jour à l'HDV de revente." },
-        { key = "advice", label = "Conseil", w = 46, right = true, menuLabel = "Quantité conseillée", tip = "Quantité conseillée : environ 3 jours de ventes à l'HDV de revente, sans dépasser la quantité disponible." },
-        { key = "value", label = "Valeur", w = 50, right = true, menuLabel = "Écart à la valeur habituelle", tip = "Prix d'achat comparé à la valeur habituelle de l'HDV d'achat (moyenne sur 14 jours). Vert : vraie bonne affaire." },
+        { key = "sales", label = "Ventes/j", w = 44, right = true, tip = TR("Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées).") },
+        { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = TR("Gain par jour estimé : gain réaliste par unité × ventes par jour à l'HDV de revente.") },
+        { key = "advice", label = "Conseil", w = 46, right = true, menuLabel = TR("Quantité conseillée"), tip = TR("Quantité conseillée : environ 3 jours de ventes à l'HDV de revente, sans dépasser la quantité disponible.") },
+        { key = "value", label = "Valeur", w = 50, right = true, menuLabel = TR("Écart à la valeur habituelle"), tip = TR("Prix d'achat comparé à la valeur habituelle de l'HDV d'achat (moyenne sur 14 jours). Vert : vraie bonne affaire.") },
     }
     local ORDER = { name = 1, buyUnit = 2, sellUnit = 3, ref = 4, gain = 5, realGain = 6, roi = 7, qty = 8, sales = 9, gainDay = 10,
         advice = 11, value = 12, avisRank = 13, bags = 14, sale = 15 }
@@ -234,10 +235,12 @@ function XUI.Build(parent, mode)
     -- Libellés des colonnes de prix selon le sens / price headers per direction
     local function updateHeaders()
         local buyKey, sellKey = MK.DirectionPair(f.dir)
-        header.cells[2].text:SetText("Achat " .. MK.Short(buyKey):lower())
-        header.cells[3].text:SetText("Revente " .. MK.Short(sellKey):lower())
-        header.cells[4].text:SetText("Repère " .. MK.Short(otherKey()))
-        dirHint:SetText(string.format("Faction = %s pour ce personnage.", MK.Label(MK.PlayerKey())))
+        -- « Achat alliance » / "Buy Alliance" (minuscule en français seulement)
+        local function low(x) return U.IsEN() and x or x:lower() end
+        header.cells[2].text:SetText(TR("Achat ") .. low(MK.Short(buyKey)))
+        header.cells[3].text:SetText(TR("Revente ") .. low(MK.Short(sellKey)))
+        header.cells[4].text:SetText(TR("Repère ") .. MK.Short(otherKey()))
+        dirHint:SetText(string.format(TR("Faction = %s pour ce personnage."), MK.Label(MK.PlayerKey())))
     end
 
     -- --- Tableau / table -------------------------------------------------------------
@@ -255,8 +258,8 @@ function XUI.Build(parent, mode)
                 fs:SetWordWrap(false)
                 row.cells[i] = fs
             end
-            row.search = W.IconButton(row, W.ICON_SEARCH, "Rechercher dans l'HDV",
-                "Lance la recherche de l'objet dans l'hôtel des ventes ouvert (à utiliser sur l'HDV d'achat).", function(self)
+            row.search = W.IconButton(row, W.ICON_SEARCH, TR("Rechercher dans l'HDV"),
+                TR("Lance la recherche de l'objet dans l'hôtel des ventes ouvert (à utiliser sur l'HDV d'achat)."), function(self)
                     local _, msg = ns.Arbitrage.Search(self:GetParent().data.id)
                     U.Print(msg)
                 end, 18, false)
@@ -270,30 +273,30 @@ function XUI.Build(parent, mode)
                 GameTooltip:SetItemByID(d.id)
                 GameTooltip:AddLine(" ")
                 local function src(s) return s == "api" and " · API" or " · scan" end
-                GameTooltip:AddDoubleLine("Acheter sur " .. MK.Label(d.buy), U.Money(d.buyUnit) .. "  (" .. U.Group(d.qty or 0) .. " en vente" .. src(d.buySrc) .. ")", 1, 0.82, 0, 1, 1, 1)
-                GameTooltip:AddDoubleLine("Revendre sur " .. MK.Label(d.sell), U.Money(d.sellUnit) .. "  (" .. U.Group(d.sellQty or 0) .. " en vente" .. src(d.sellSrc) .. ")", 1, 0.82, 0, 1, 1, 1)
-                GameTooltip:AddDoubleLine("Commission de l'HDV de revente", U.Money(d.cut), 1, 0.82, 0, 1, 1, 1)
-                GameTooltip:AddDoubleLine("Gain par unité", U.Money(d.gain, true, true) .. "  (" .. U.Percent(d.roi, true) .. ")", 1, 0.82, 0, 0.48, 0.92, 0.59)
+                GameTooltip:AddDoubleLine(TR("Acheter sur ") .. MK.Label(d.buy), U.Money(d.buyUnit) .. "  (" .. U.Group(d.qty or 0) .. TR(" en vente") .. src(d.buySrc) .. ")", 1, 0.82, 0, 1, 1, 1)
+                GameTooltip:AddDoubleLine(TR("Revendre sur ") .. MK.Label(d.sell), U.Money(d.sellUnit) .. "  (" .. U.Group(d.sellQty or 0) .. TR(" en vente") .. src(d.sellSrc) .. ")", 1, 0.82, 0, 1, 1, 1)
+                GameTooltip:AddDoubleLine(TR("Commission de l'HDV de revente"), U.Money(d.cut), 1, 0.82, 0, 1, 1, 1)
+                GameTooltip:AddDoubleLine(TR("Gain par unité"), U.Money(d.gain, true, true) .. "  (" .. U.Percent(d.roi, true) .. ")", 1, 0.82, 0, 0.48, 0.92, 0.59)
                 if d.ref then
-                    GameTooltip:AddDoubleLine("Repère " .. MK.Label(d.refKey), U.Money(d.ref) .. "  (" .. U.Group(d.refQty or 0) .. " en vente)", 1, 0.82, 0, 1, 1, 1)
+                    GameTooltip:AddDoubleLine(TR("Repère ") .. MK.Label(d.refKey), U.Money(d.ref) .. "  (" .. U.Group(d.refQty or 0) .. TR(" en vente)"), 1, 0.82, 0, 1, 1, 1)
                 end
                 local a = AVIS[d.avis]
                 if a then
-                    GameTooltip:AddLine("Avis : " .. a[1] .. " — " .. XUI.Reason(d), 1, 1, 1, true)
+                    GameTooltip:AddLine(TR("Avis : ") .. TR(a[1]) .. " — " .. XUI.Reason(d), 1, 1, 1, true)
                     if d.dir == "FN" and d.ref and d.ref < d.sellUnit then
-                        GameTooltip:AddDoubleLine("Gain en revendant au repère", U.Money(d.realGain, true, true), 1, 0.82, 0, 1, 1, 1)
+                        GameTooltip:AddDoubleLine(TR("Gain en revendant au repère"), U.Money(d.realGain, true, true), 1, 0.82, 0, 1, 1, 1)
                     end
-                    GameTooltip:AddDoubleLine("Âge des prix (achat / revente)", shortAgo(d.buyTime or d.time) .. " / " .. shortAgo(d.sellTime or d.time),
+                    GameTooltip:AddDoubleLine(TR("Âge des prix (achat / revente)"), shortAgo(d.buyTime or d.time) .. " / " .. shortAgo(d.sellTime or d.time),
                         1, 0.82, 0, 1, 1, 1)
                 end
                 if d.sales or d.buyUsual or d.sellUsual then
-                    GameTooltip:AddDoubleLine("Ventes à l'HDV de revente", MK.SalesText(d.sales)
-                        .. (d.gainDay and ("  ·  " .. U.Money(math.floor(d.gainDay + 0.5), true, true) .. "/j") or ""), 1, 0.82, 0, 1, 1, 1)
-                    if d.advice then GameTooltip:AddDoubleLine("Quantité conseillée", tostring(d.advice), 1, 0.82, 0, 1, 1, 1) end
-                    if d.value then GameTooltip:AddDoubleLine("Prix d'achat", MK.DeltaText(d.value), 1, 0.82, 0, 1, 1, 1) end
-                    if d.sellValue then GameTooltip:AddDoubleLine("Prix de revente", MK.DeltaText(d.sellValue), 1, 0.82, 0, 1, 1, 1) end
+                    GameTooltip:AddDoubleLine(TR("Ventes à l'HDV de revente"), MK.SalesText(d.sales)
+                        .. (d.gainDay and ("  ·  " .. U.Money(math.floor(d.gainDay + 0.5), true, true) .. TR("/j")) or ""), 1, 0.82, 0, 1, 1, 1)
+                    if d.advice then GameTooltip:AddDoubleLine(TR("Quantité conseillée"), tostring(d.advice), 1, 0.82, 0, 1, 1, 1) end
+                    if d.value then GameTooltip:AddDoubleLine(TR("Prix d'achat"), MK.DeltaText(d.value), 1, 0.82, 0, 1, 1, 1) end
+                    if d.sellValue then GameTooltip:AddDoubleLine(TR("Prix de revente"), MK.DeltaText(d.sellValue), 1, 0.82, 0, 1, 1, 1) end
                 end
-                GameTooltip:AddLine("Prix au moment des relevés : vérifiez dans l'HDV avant d'acheter. Revendre suppose de rester sous l'annonce la moins chère.", 0.63, 0.66, 0.71, true)
+                GameTooltip:AddLine(TR("Prix au moment des relevés : vérifiez dans l'HDV avant d'acheter. Revendre suppose de rester sous l'annonce la moins chère."), 0.63, 0.66, 0.71, true)
                 GameTooltip:Show()
             end)
             row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -304,7 +307,7 @@ function XUI.Build(parent, mode)
             local inst = U.ItemInstant(d.id)
             row.icon:SetTexture((info and info.icon) or (inst and inst.icon) or "Interface\\Icons\\INV_Misc_QuestionMark")
             local c = row.cells
-            c[1]:SetText(U.QualityName(d.id, d.name) or ("Objet n° " .. d.id))
+            c[1]:SetText(U.QualityName(d.id, d.name) or (TR("Objet n° ") .. d.id))
             c[2]:SetText(U.MoneyShort(d.buyUnit))
             c[3]:SetText(U.MoneyShort(d.sellUnit))
             if d.ref then
@@ -318,10 +321,10 @@ function XUI.Build(parent, mode)
             c[7]:SetText(U.Color(U.colors.good, U.PercentShort(d.roi)))
             c[8]:SetText(U.Group(d.qty or 0))
             local a = AVIS[d.avis]
-            c[9]:SetText(a and U.Color(U.colors[a[2]], a[1]) or "")
+            c[9]:SetText(a and U.Color(U.colors[a[2]], TR(a[1])) or "")
             c[10]:SetText(W.BagsText(d))
             c[11]:SetText(W.SaleText(d))
-            c[12]:SetText(d.sales and (MK.SalesText(d.sales):gsub(" ventes?/j", "")) or U.Color(U.colors.dim, "-"))
+            c[12]:SetText(d.sales and MK.SalesNum(d.sales) or U.Color(U.colors.dim, "-"))
             c[13]:SetText(d.gainDay and U.Color(d.gainDay > 0 and U.colors.good or U.colors.bad, U.MoneyShort(math.floor(d.gainDay + 0.5), true, true))
                 or U.Color(U.colors.dim, "-"))
             c[14]:SetText(d.advice and tostring(d.advice) or U.Color(U.colors.dim, "-"))
@@ -376,10 +379,10 @@ function XUI.Build(parent, mode)
         local B, S = MK.Snap(buyKey), MK.Snap(sellKey)
         if not B or not S then
             local missing = (not B) and buyKey or sellKey
-            list:SetEmptyText("Aucun prix pour " .. MK.Label(missing) .. ".\nLisez les annonces à cet HDV (barre de scan du panneau de l'HDV),\n"
-                .. "ou importez les prix des trois HDV avec l'application Shadsun Gold Lens. Vos personnages partagent ces données.")
+            list:SetEmptyText(TR("Aucun prix pour ") .. MK.Label(missing) .. TR(".\nLisez les annonces à cet HDV (barre de scan du panneau de l'HDV),\n")
+                .. TR("ou importez les prix des trois HDV avec l'application Shadsun Gold Lens. Vos personnages partagent ces données."))
         else
-            list:SetEmptyText("Aucun écart rentable dans ce sens avec ces filtres.")
+            list:SetEmptyText(TR("Aucun écart rentable dans ce sens avec ces filtres."))
         end
         list:SetData(rows, true)
         local parts = {}
@@ -388,11 +391,11 @@ function XUI.Build(parent, mode)
             if s then
                 local _, pct = MK.Rate(key)
                 parts[#parts + 1] = MK.ColorLabel(key) .. U.Color(MK.IsStale(s.time) and U.colors.warn or U.colors.dim,
-                    " (" .. MK.SourceText(s) .. (key == sellKey and (", commission " .. tostring(pct) .. " %") or "") .. ")")
+                    " (" .. MK.SourceText(s) .. (key == sellKey and (TR(", commission ") .. tostring(pct) .. (U.IsEN() and "%" or " %")) or "") .. ")")
             end
         end
-        summary:SetText(U.Color(U.colors.title, #rows .. " ligne(s)") .. " · " .. MK.StatsNote(sellKey)
-            .. (#parts > 0 and table.concat(parts, " · ") or U.Color(U.colors.dim, "aucune donnée")))
+        summary:SetText(U.Color(U.colors.title, #rows .. TR(" ligne(s)")) .. " · " .. MK.StatsNote(sellKey)
+            .. (#parts > 0 and table.concat(parts, " · ") or U.Color(U.colors.dim, TR("aucune donnée"))))
     end
 
     ns.On("MARKET_CHANGED", function() if page:IsVisible() then page.Compute() end end)

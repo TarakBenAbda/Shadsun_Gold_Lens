@@ -9,6 +9,7 @@
 -- EN : Shared filter bar: AH-like category tree, minimum quality, name search.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, W = ns.U, ns.W
 local F = {}
 ns.Filters = F
@@ -22,7 +23,7 @@ function F.New() return { cat = nil, quality = nil, text = "" } end
 local function qualityName(q)
     local v = _G["ITEM_QUALITY" .. q .. "_DESC"]
     if type(v) == "string" and v ~= "" then return v end
-    for _, o in ipairs(F.QUALITIES) do if o[1] == q then return o[2] end end
+    for _, o in ipairs(F.QUALITIES) do if o[1] == q then return TR(o[2]) end end
     return tostring(q)
 end
 F.QualityName = qualityName
@@ -58,17 +59,17 @@ end
 
 -- Menu de catégories / category menu items
 function F.CategoryItems(st)
-    local items = { { text = "Toutes les catégories", value = "ALL", checked = st.cat == nil } }
+    local items = { { text = TR("Toutes les catégories"), value = "ALL", checked = st.cat == nil } }
     for _, c in ipairs(ns.Categories.Tree()) do
         local cv = { class = c.class }
         local node = { text = c.name, value = cv, checked = sameCat(st.cat, cv) }
         if #c.subs > 0 then
-            node.children = { { text = "Tout : " .. c.name, value = cv, checked = sameCat(st.cat, cv) } }
+            node.children = { { text = TR("Tout : ") .. c.name, value = cv, checked = sameCat(st.cat, cv) } }
             for _, s in ipairs(c.subs) do
                 local sv = { class = c.class, sub = s.sub }
                 local sn = { text = s.name, value = sv, checked = sameCat(st.cat, sv) }
                 if #s.slots > 0 then
-                    sn.children = { { text = "Tout : " .. s.name, value = sv, checked = sameCat(st.cat, sv) } }
+                    sn.children = { { text = TR("Tout : ") .. s.name, value = sv, checked = sameCat(st.cat, sv) } }
                     for _, sl in ipairs(s.slots) do
                         local lv = { class = c.class, sub = s.sub, slot = sl.slot }
                         sn.children[#sn.children + 1] = { text = sl.name, value = lv, checked = sameCat(st.cat, lv) }
@@ -87,21 +88,21 @@ function F.Bar(parent, st, onChange, widths)
     widths = widths or { 230, 160, 160 }
     local holder = CreateFrame("Frame", nil, parent)
     holder:SetSize(widths[1] + widths[2] + widths[3] + 12, 22)
-    local cat = W.Dropdown(holder, widths[1], "Catégorie : ", function() return ns.Categories.Label(st.cat) end,
+    local cat = W.Dropdown(holder, widths[1], TR("Catégorie : "), function() return ns.Categories.Label(st.cat) end,
         function() return F.CategoryItems(st) end,
         function(v)
             st.cat = (v ~= "ALL") and v or nil
             onChange()
-        end, "Catégories de l'hôtel des ventes. Survolez une catégorie pour choisir une sous-catégorie.")
+        end, TR("Catégories de l'hôtel des ventes. Survolez une catégorie pour choisir une sous-catégorie."))
     cat:SetPoint("TOPLEFT", 0, 0)
     local qOpts = { { "ALL", "Toutes" } }
     for _, o in ipairs(F.QUALITIES) do qOpts[#qOpts + 1] = { o[1], qualityName(o[1]), U.QualityHex(o[1]) } end
-    local quality = W.Cycle(holder, widths[2], "Qualité min. : ", qOpts,
+    local quality = W.Cycle(holder, widths[2], TR("Qualité min. : "), qOpts,
         function() return st.quality == nil and "ALL" or st.quality end,
         function(v) st.quality = (v ~= "ALL") and v or nil; onChange() end,
-        "Affiche les objets de cette qualité ou supérieure.")
+        TR("Affiche les objets de cette qualité ou supérieure."))
     quality:SetPoint("LEFT", cat, "RIGHT", 6, 0)
-    local search = W.SearchBox(holder, widths[3], "Nom de l'objet…", function(t)
+    local search = W.SearchBox(holder, widths[3], TR("Nom de l'objet…"), function(t)
         st.text = U.Trim(t)
         onChange()
     end)

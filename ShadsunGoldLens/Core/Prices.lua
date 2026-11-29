@@ -8,6 +8,7 @@
 -- EN : Auctionator public API v1 wrapper with cache; no own scanning.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local P = {}
 ns.Prices = P
 
@@ -150,5 +151,5 @@ function P.Describe()
     for _, f in ipairs({ "GetAuctionPriceByItemID", "GetAuctionPriceByItemLink", "GetAuctionAgeByItemID", "RegisterForDBUpdate" }) do
         fns[#fns + 1] = f .. (type(a[f]) == "function" and "=oui" or "=non")
     end
-    return P.State() .. " (" .. table.concat(fns, ", ") .. ")" .. (P.registered and " · abonné aux mises à jour" or "")
+    return P.State() .. " (" .. table.concat(fns, ", ") .. ")" .. (P.registered and TR(" · abonné aux mises à jour") or "")
 end

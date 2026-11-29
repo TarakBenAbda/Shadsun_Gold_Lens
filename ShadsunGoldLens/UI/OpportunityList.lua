@@ -12,6 +12,7 @@
 -- EN : Shared vendor » AH opportunity list (window and AH modes).
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, W = ns.U, ns.W
 local OUI = {}
 ns.OppUI = OUI
@@ -138,17 +139,17 @@ function OUI.Build(parent, mode)
     local fbar = ns.Filters.Bar(page, filt, function() page.Compute() end, layout.bar)
     fbar:SetPoint("TOPLEFT", 0, 0)
     page.filters = fbar
-    local side = cycle("Vendeur : ", mode == "ah" and 196 or 200, { { "all", "Toutes factions" }, { "mine", "Accessible pour moi" },
+    local side = cycle(TR("Vendeur : "), mode == "ah" and 196 or 200, { { "all", TR("Toutes factions") }, { "mine", TR("Accessible pour moi") },
         { "A", "Alliance", U.colors.alliance }, { "H", "Horde", U.colors.horde }, { "N", "Neutre", U.colors.neutral } }, "side")
     side:SetPoint("TOPRIGHT", -14, 0)
     local y2 = -28
-    local excl = cycle("Exclusivité : ", mode == "ah" and 180 or 200, { { "all", "Toutes" }, { "A", "Alliance seule" }, { "H", "Horde seule" }, { "BOTH", "Deux factions" } }, "excl")
+    local excl = cycle(TR("Exclusivité : "), mode == "ah" and 180 or 200, { { "all", "Toutes" }, { "A", TR("Alliance seule") }, { "H", TR("Horde seule") }, { "BOTH", TR("Deux factions") } }, "excl")
     excl:SetPoint("TOPLEFT", 0, y2)
-    local ahc = cycle("HDV : ", mode == "ah" and 140 or 150, { { "with", "Avec prix" }, { "all", "Tous" }, { "without", "Sans prix" } }, "ah")
+    local ahc = cycle(TR("HDV : "), mode == "ah" and 140 or 150, { { "with", TR("Avec prix") }, { "all", "Tous" }, { "without", TR("Sans prix") } }, "ah")
     ahc:SetPoint("LEFT", excl, "RIGHT", 6, 0)
-    local zone = cycle("Zone : ", mode == "ah" and 160 or 170, { { "all", "Toutes" }, { "here", "Zone actuelle" } }, "zone")
+    local zone = cycle(TR("Zone : "), mode == "ah" and 160 or 170, { { "all", "Toutes" }, { "here", TR("Zone actuelle") } }, "zone")
     zone:SetPoint("LEFT", ahc, "RIGHT", 6, 0)
-    local status = cycle("Données : ", mode == "ah" and 170 or 180, { { "all", "Toutes" }, { "CONFIRMED", "Confirmées" }, { "REFERENCE", "À vérifier" } }, "status")
+    local status = cycle(TR("Données : "), mode == "ah" and 170 or 180, { { "all", "Toutes" }, { "CONFIRMED", TR("Confirmées") }, { "REFERENCE", TR("À vérifier") } }, "status")
     status:SetPoint("LEFT", zone, "RIGHT", 6, 0)
 
     local y3 = -56
@@ -159,12 +160,12 @@ function OUI.Build(parent, mode)
         e:SetPoint("LEFT", fs, "RIGHT", 8, 0)
         return e
     end
-    local e1 = numEdit("Achat max (po) :", "maxCost")
-    local e2 = numEdit("Bénéfice min (po) :", "minProfit", e1)
-    local e3 = numEdit("Rentab. min (%) :", "minROI", e2)
-    local chk = W.Check(page, "Bénéfice > 0", function() return f.onlyProfit end, function(v) f.onlyProfit = v; page.Compute() end)
+    local e1 = numEdit(TR("Achat max (po) :"), "maxCost")
+    local e2 = numEdit(TR("Bénéfice min (po) :"), "minProfit", e1)
+    local e3 = numEdit(TR("Rentab. min (%) :"), "minROI", e2)
+    local chk = W.Check(page, TR("Bénéfice > 0"), function() return f.onlyProfit end, function(v) f.onlyProfit = v; page.Compute() end)
     chk:SetPoint("LEFT", e3, "RIGHT", 16, 0)
-    local summary = W.Text(page, "GameFontHighlightSmall", "Cliquez sur « Actualiser » pour calculer.", "LEFT", layout.width - 10)
+    local summary = W.Text(page, "GameFontHighlightSmall", TR("Cliquez sur « Actualiser » pour calculer."), "LEFT", layout.width - 10)
     summary:SetPoint("TOPLEFT", 0, -82)
     summary:SetWordWrap(false)
 
@@ -203,7 +204,7 @@ function OUI.Build(parent, mode)
     -- --- Tableau / table ---------------------------------------------------------
     list = W.List(page, layout.width, {
         rows = layout.rows, rowHeight = 20,
-        empty = "Cliquez sur « Actualiser » pour calculer les opportunités.",
+        empty = TR("Cliquez sur « Actualiser » pour calculer les opportunités."),
         create = function(row)
             row.icon = row:CreateTexture(nil, "ARTWORK")
             row.icon:SetSize(16, 16)
@@ -217,8 +218,8 @@ function OUI.Build(parent, mode)
                 row.cells[i] = fs
             end
             if mode == "ah" then
-                row.search = W.IconButton(row, W.ICON_SEARCH, "Rechercher dans l'HDV",
-                    "Lance la recherche de l'objet dans l'hôtel des ventes (Auctionator si présent).", function(self)
+                row.search = W.IconButton(row, W.ICON_SEARCH, TR("Rechercher dans l'HDV"),
+                    TR("Lance la recherche de l'objet dans l'hôtel des ventes (Auctionator si présent)."), function(self)
                         local _, msg = ns.Arbitrage.Search(self:GetParent().data.id)
                         U.Print(msg)
                     end, 18, false)
@@ -228,13 +229,13 @@ function OUI.Build(parent, mode)
             else
                 row.add = W.AddButton(row, function(self) return self:GetParent().data.id end)
                 row.add:SetPoint("RIGHT", -2, 0)
-                row.go = W.IconButton(row, W.ICON_MAP, "Aller", "Place un point TomTom vers le marchand (repère de la carte si TomTom est absent).", function(self)
+                row.go = W.IconButton(row, W.ICON_MAP, "Aller", TR("Place un point TomTom vers le marchand (repère de la carte si TomTom est absent)."), function(self)
                     local d = self:GetParent().data
                     local _, msg = ns.Navigation.AddWaypoint(d.offer, d.name)
                     U.Print(msg)
                 end, 18)
                 row.go:SetPoint("LEFT", 0, 0)
-                row.copy = W.IconButton(row, W.ICON_COPY, "Copier la commande /tway", "Ouvre la commande déjà sélectionnée : Ctrl+C, puis collez-la dans le chat.", function(self)
+                row.copy = W.IconButton(row, W.ICON_COPY, TR("Copier la commande /tway"), TR("Ouvre la commande déjà sélectionnée : Ctrl+C, puis collez-la dans le chat."), function(self)
                     local d = self:GetParent().data
                     local cmd = ns.Navigation.Command(d.offer)
                     if cmd then ns.UI.ShowCopyLine(cmd) else U.Print(ns.L.NAV_CMD_NONE) end
@@ -279,7 +280,7 @@ function OUI.Build(parent, mode)
             cells[11]:SetText(W.SaleText(d))
             local MK = ns.Market
             cells[12]:SetText(d.where and MK.ColorLabel(d.where, true):gsub("^HDV ", "") or U.Color(U.colors.dim, "-"))
-            cells[13]:SetText(d.sales and MK.SalesText(d.sales):gsub(" ventes?/j", "") or U.Color(U.colors.dim, "-"))
+            cells[13]:SetText(d.sales and MK.SalesNum(d.sales) or U.Color(U.colors.dim, "-"))
             cells[14]:SetText(d.gainDay and U.Color(d.gainDay > 0 and U.colors.good or U.colors.bad, U.MoneyShort(math.floor(d.gainDay + 0.5), true, true))
                 or U.Color(U.colors.dim, "-"))
             cells[15]:SetText(d.advice and tostring(d.advice) or U.Color(U.colors.dim, "-"))
@@ -337,7 +338,7 @@ function OUI.Build(parent, mode)
                     local r = E.Evaluate(id, best, price, age, info, rate)
                     local unit = (not best.ext and best.price > 0) and math.floor(best.price / best.qty + 0.5) or nil
                     local d = {
-                        id = id, name = (info and info.name) or ns.Data.names[id] or ("Objet n° " .. id),
+                        id = id, name = (info and info.name) or ns.Data.names[id] or (TR("Objet n° ") .. id),
                         prof = isRecipe and U.SubClassName(instant.classID, instant.subClassID) or (instant and U.ClassName(instant.classID)),
                         vendor = best.name, zone = U.MapName(best.map), side = best.side, offer = best,
                         cost = unit, ah = price, age = age, source = pstate,
@@ -367,18 +368,18 @@ function OUI.Build(parent, mode)
             end
         end
         sortRows()
-        list:SetEmptyText(counted == 0 and "Aucun objet ne correspond à ces filtres."
-            or (withAH == 0 and "Aucun prix HDV connu : lisez les annonces à l'HDV (scan complet)\nou effectuez un scan Auctionator."
-            or "Aucune opportunité avec ces filtres."))
+        list:SetEmptyText(counted == 0 and TR("Aucun objet ne correspond à ces filtres.")
+            or (withAH == 0 and TR("Aucun prix HDV connu : lisez les annonces à l'HDV (scan complet)\nou effectuez un scan Auctionator.")
+            or TR("Aucune opportunité avec ces filtres.")))
         list:SetData(rows, true)
         local MK = ns.Market
         local sell = MK.SellKey()
         local snap = MK.Snap(sell)
         local state = P.State()
-        summary:SetText(string.format("%s · %d objets filtrés · %d avec prix HDV · %d d'après %s%s",
-            U.Color(U.colors.title, #rows .. " ligne(s)"), counted, withAH, live,
-            MK.ColorLabel(sell) .. (snap and U.Color(U.colors.dim, " (" .. MK.SourceText(snap) .. ")") or U.Color(U.colors.dim, " (aucun)")),
-            state == "OK" and "" or " · Auctionator indisponible") .. (MK.StatsNote(sell) ~= "" and (" · " .. MK.StatsNote(sell):gsub(" · $", "")) or ""))
+        summary:SetText(string.format(TR("%s · %d objets filtrés · %d avec prix HDV · %d d'après %s%s"),
+            U.Color(U.colors.title, #rows .. TR(" ligne(s)")), counted, withAH, live,
+            MK.ColorLabel(sell) .. (snap and U.Color(U.colors.dim, " (" .. MK.SourceText(snap) .. ")") or U.Color(U.colors.dim, TR(" (aucun)"))),
+            state == "OK" and "" or TR(" · Auctionator indisponible")) .. (MK.StatsNote(sell) ~= "" and (" · " .. MK.StatsNote(sell):gsub(" · $", "")) or ""))
     end
 
     local refreshBtn = W.Button(page, "Actualiser", 100, 22, function() page.Compute() end)
@@ -420,16 +421,16 @@ function OUI.AddResaleLines(d)
     if not d or not d.cands or #d.cands == 0 then return end
     local MK = ns.Market
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("Revente (gain par jour = bénéfice par unité × ventes par jour)", 1, 0.82, 0)
+    GameTooltip:AddLine(TR("Revente (gain par jour = bénéfice par unité × ventes par jour)"), 1, 0.82, 0)
     for _, c in ipairs(d.cands) do
         local per = c.r.profit / ((d.offer and d.offer.qty) or 1)
-        local left = MK.ColorLabel(c.key) .. (c.key == d.where and U.Color(U.colors.good, "  (conseillé)") or "")
+        local left = MK.ColorLabel(c.key) .. (c.key == d.where and U.Color(U.colors.good, TR("  (conseillé)")) or "")
         local right = U.Money(c.unit, true) .. "  " .. MK.SalesText(c.spd)
-            .. (c.gday and ("  ·  " .. U.Money(math.floor(c.gday + 0.5), true, true) .. "/j") or "")
+            .. (c.gday and ("  ·  " .. U.Money(math.floor(c.gday + 0.5), true, true) .. TR("/j")) or "")
         GameTooltip:AddDoubleLine(left, right, 1, 1, 1, 1, 1, 1)
-        if per <= 0 then GameTooltip:AddLine("   pas rentable à cet HDV", 0.6, 0.6, 0.6) end
+        if per <= 0 then GameTooltip:AddLine(TR("   pas rentable à cet HDV"), 0.6, 0.6, 0.6) end
     end
-    if d.advice then GameTooltip:AddLine("Quantité conseillée : " .. d.advice .. " (environ " ..
-        (ns.DB.Num("economy", "adviceDays") or 3) .. " jours de ventes)", 1, 1, 1) end
-    if d.value then GameTooltip:AddLine("Prix de revente : " .. MK.DeltaText(d.value), 1, 1, 1) end
+    if d.advice then GameTooltip:AddLine(TR("Quantité conseillée : ") .. d.advice .. TR(" (environ ") ..
+        (ns.DB.Num("economy", "adviceDays") or 3) .. TR(" jours de ventes)"), 1, 1, 1) end
+    if d.value then GameTooltip:AddLine(TR("Prix de revente : ") .. MK.DeltaText(d.value), 1, 1, 1) end
 end

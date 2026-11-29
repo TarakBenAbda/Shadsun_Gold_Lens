@@ -9,6 +9,7 @@
 -- EN : Reusable widgets; fixed row pools (no unbounded frame creation).
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U = ns.U
 local W = {}
 ns.W = W
@@ -132,10 +133,10 @@ function W.NumberSetting(parent, label, section, key, minV, maxV, width)
             ns.settings[section][key] = v
             ns.Fire("SETTINGS_CHANGED")
         end
-        self:SetText((tostring(ns.settings[section][key]):gsub("%.", ",")))
+        self:SetText(U.Dec(ns.settings[section][key]))
     end)
     e:SetPoint("LEFT", fs, "RIGHT", 10, 0)
-    function e:Refresh() self:SetText((tostring(ns.settings[section][key]):gsub("%.", ","))) end
+    function e:Refresh() self:SetText(U.Dec(ns.settings[section][key])) end
     e:Refresh()
     return fs, e
 end
@@ -271,14 +272,14 @@ local function stepTip(self, plus)
     local LS = ns.Lists
     local l = LS and LS.Active()
     local lines = {}
-    lines[#lines + 1] = "Liste active : « " .. (l and l.name or "?") .. " » (onglet Listes)."
+    lines[#lines + 1] = TR("Liste active : « ") .. (l and l.name or "?") .. TR(" » (onglet Listes).")
     if id then
-        lines[#lines + 1] = "Dans la liste : " .. LS.ActiveQty(id)
+        lines[#lines + 1] = TR("Dans la liste : ") .. LS.ActiveQty(id)
         local have = LS.HaveText(id)
-        if have ~= "" then lines[#lines + 1] = "Vous avez : " .. have end
+        if have ~= "" then lines[#lines + 1] = TR("Vous avez : ") .. have end
     end
-    lines[#lines + 1] = "Maj+clic : " .. (plus and "+" or "-") .. W.STEP_SHIFT .. "." .. (plus and " Alt+clic sur un objet ajoute aussi 1." or " Sous 1, l'objet quitte la liste.")
-    tip(self, plus and "Ajouter à la liste d'achats" or "Retirer de la liste d'achats", table.concat(lines, "\n"))
+    lines[#lines + 1] = TR("Maj+clic : ") .. (plus and "+" or "-") .. W.STEP_SHIFT .. "." .. (plus and TR(" Alt+clic sur un objet ajoute aussi 1.") or TR(" Sous 1, l'objet quitte la liste."))
+    tip(self, plus and TR("Ajouter à la liste d'achats") or TR("Retirer de la liste d'achats"), table.concat(lines, "\n"))
 end
 
 local function stepClick(self, sign)
@@ -291,8 +292,8 @@ local function stepClick(self, sign)
 end
 
 function W.AddButton(parent, getID)
-    local b = W.IconButton(parent, W.ICON_ADD, "Ajouter à la liste d'achats", nil, function(self) stepClick(self, 1) end, 18, false)
-    local m = W.IconButton(parent, W.ICON_MINUS, "Retirer de la liste d'achats", nil, function(self) stepClick(self, -1) end, 18, false)
+    local b = W.IconButton(parent, W.ICON_ADD, TR("Ajouter à la liste d'achats"), nil, function(self) stepClick(self, 1) end, 18, false)
+    local m = W.IconButton(parent, W.ICON_MINUS, TR("Retirer de la liste d'achats"), nil, function(self) stepClick(self, -1) end, 18, false)
     m:SetPoint("RIGHT", b, "LEFT", -2, 0)
     b.getID, m.getID, b.main, m.main, b.minus = getID, getID, b, b, m
     for _, btn in ipairs({ b, m }) do
@@ -477,7 +478,7 @@ function W.Dropdown(parent, w, prefix, getText, build, onSelect, tipText)
     prefix = ns.T(prefix)
     b.prefix = prefix
     function b:Refresh()
-        self:SetText(prefix .. U.Color("ffffffff", getText() or "?"))
+        self:SetText(prefix .. U.Color("ffffffff", ns.T(getText() or "?")))
     end
     b:SetScript("OnClick", function(self)
         if Menu.IsOpenFor(self) then Menu.CloseAll(); return end
@@ -606,7 +607,7 @@ function W.SearchBox(parent, w, placeholder, onChange)
     icon:SetVertexColor(0.7, 0.7, 0.7)
     local hint = e:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
     hint:SetPoint("LEFT", 18, 0)
-    hint:SetText(placeholder or "Rechercher…")
+    hint:SetText(placeholder or TR("Rechercher…"))
     e.hint = hint
     local clear = CreateFrame("Button", nil, e)
     clear:SetSize(14, 14)
@@ -860,12 +861,12 @@ function W.ColumnSet(tableKey, cols, opts)
             m:SetBackdropBorderColor(0.72, 0.58, 0.32, 1)
             m:EnableMouse(true)
             m:SetClampedToScreen(true)
-            local title = W.Text(m, "GameFontNormal", "Colonnes affichées")
+            local title = W.Text(m, "GameFontNormal", TR("Colonnes affichées"))
             title:SetPoint("TOPLEFT", 12, -10)
             local close = CreateFrame("Button", nil, m, "UIPanelCloseButton")
             close:SetPoint("TOPRIGHT", -2, -2)
             local y = -32
-            local pl = W.Text(m, "GameFontNormalSmall", "Modèles :")
+            local pl = W.Text(m, "GameFontNormalSmall", TR("Modèles :"))
             pl:SetPoint("TOPLEFT", 12, y - 4)
             local px = 72
             m.presetButtons = {}
@@ -891,7 +892,7 @@ function W.ColumnSet(tableKey, cols, opts)
                 m.checks[#m.checks + 1] = ck
             end
             m:SetSize(math.max(360, px + 12), -y + half * 22 + 30)
-            local hint = W.Text(m, "GameFontDisableSmall", "Une colonne masquée reste visible dans l'infobulle de la ligne.", "LEFT", 330)
+            local hint = W.Text(m, "GameFontDisableSmall", TR("Une colonne masquée reste visible dans l'infobulle de la ligne."), "LEFT", 330)
             hint:SetPoint("BOTTOMLEFT", 12, 10)
             function m.Sync()
                 for _, ck in ipairs(m.checks) do ck:SetChecked(cs.IsShown(ck.key)) end
@@ -916,7 +917,7 @@ function W.ColumnSet(tableKey, cols, opts)
     function cs.Button(parent)
         local b = W.Button(parent, "Colonnes", 80, 22, function(self) cs.Menu(self) end)
         b:SetScript("OnEnter", function(self)
-            W.ShowTip(self, "Colonnes", "Choisir les colonnes affichées, ou un modèle (Essentiel, Revente rapide, Complet). Aussi : clic droit sur l'en-tête du tableau.")
+            W.ShowTip(self, "Colonnes", TR("Choisir les colonnes affichées, ou un modèle (Essentiel, Revente rapide, Complet). Aussi : clic droit sur l'en-tête du tableau."))
         end)
         b:SetScript("OnLeave", function() GameTooltip:Hide() end)
         return b

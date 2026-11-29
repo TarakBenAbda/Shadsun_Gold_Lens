@@ -12,6 +12,7 @@
 -- EN : Shopping lists tab.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, W = ns.U, ns.W
 
 local function confirmButton(parent, label, w, onConfirm)
@@ -20,7 +21,7 @@ local function confirmButton(parent, label, w, onConfirm)
     b = W.Button(parent, label, w, 22, function()
         if not armed then
             armed = true
-            b:SetText("Confirmer ?")
+            b:SetText(TR("Confirmer ?"))
             C_Timer.After(3, function() armed = false; b:SetText(label) end)
             return
         end
@@ -39,7 +40,7 @@ ns.UI.RegisterTab("lists", "Listes", function(page)
     -- =========================================================================
     -- Colonne gauche : listes / left: lists
     -- =========================================================================
-    local h1 = W.Section(page, "Mes listes", LEFT_W - 4)
+    local h1 = W.Section(page, TR("Mes listes"), LEFT_W - 4)
     h1:SetPoint("TOPLEFT", 2, -4)
     local listsList = W.List(page, LEFT_W, {
         rows = 11, rowHeight = 22,
@@ -54,7 +55,7 @@ ns.UI.RegisterTab("lists", "Listes", function(page)
             row.mark:SetColorTexture(W.GOLD[1], W.GOLD[2], W.GOLD[3], 0.16)
             row:SetScript("OnClick", function(self) LS.SetActive(self.data.id) end)
             row:SetScript("OnEnter", function(self)
-                W.ShowTip(self, self.data.name, "Clic : afficher et rendre active (reçoit les ajouts « + » et Alt+clic).")
+                W.ShowTip(self, self.data.name, TR("Clic : afficher et rendre active (reçoit les ajouts « + » et Alt+clic)."))
             end)
             row:SetScript("OnLeave", function() GameTooltip:Hide() end)
         end,
@@ -74,7 +75,7 @@ ns.UI.RegisterTab("lists", "Listes", function(page)
     local nameEdit = W.Edit(page, LEFT_W - 8)
     nameEdit:SetPoint("TOPLEFT", 6, -26 - 11 * 22 - 10)
     nameEdit:SetMaxLetters(40)
-    local nameHint = W.Text(nameEdit, "GameFontDisableSmall", "Nom de la liste…")
+    local nameHint = W.Text(nameEdit, "GameFontDisableSmall", TR("Nom de la liste…"))
     nameHint:SetPoint("LEFT", 2, 0)
     nameEdit:SetScript("OnTextChanged", function(self) nameHint:SetShown((self:GetText() or "") == "" and not self:HasFocus()) end)
     nameEdit:SetScript("OnEditFocusGained", function() nameHint:Hide() end)
@@ -85,11 +86,11 @@ ns.UI.RegisterTab("lists", "Listes", function(page)
     local newBtn = W.Button(page, "Nouvelle", 94, 22, function()
         local lid = LS.Create(nameText() ~= "" and nameText() or nil)
         nameEdit:SetText(""); nameEdit:ClearFocus(); nameHint:Show()
-        U.Print("liste « " .. LS.Get(lid).name .. " » créée et active.")
+        U.Print(TR("liste « ") .. LS.Get(lid).name .. TR(" » créée et active."))
     end)
     newBtn:SetPoint("TOPLEFT", 0, y0)
     local renBtn = W.Button(page, "Renommer", 94, 22, function()
-        if nameText() == "" then U.Print("tapez le nouveau nom dans le champ, puis « Renommer ».") return end
+        if nameText() == "" then U.Print(TR("tapez le nouveau nom dans le champ, puis « Renommer ».")) return end
         LS.Rename(LS.ActiveId(), nameText())
         nameEdit:SetText(""); nameEdit:ClearFocus(); nameHint:Show()
     end)
@@ -100,21 +101,21 @@ ns.UI.RegisterTab("lists", "Listes", function(page)
         local l = LS.Active()
         local name = l and l.name or "?"
         LS.Delete(LS.ActiveId())
-        U.Print("liste « " .. name .. " » supprimée.")
+        U.Print(TR("liste « ") .. name .. TR(" » supprimée."))
     end)
     delBtn:SetPoint("LEFT", dupBtn, "RIGHT", 6, 0)
     page.newButton, page.renameButton, page.deleteButton = newBtn, renBtn, delBtn
 
     -- Options des listes / list options
-    local o1 = W.Check(page, "Alt+clic ajoute", function() return ns.settings.lists.altClick end,
+    local o1 = W.Check(page, TR("Alt+clic ajoute"), function() return ns.settings.lists.altClick end,
         function(v) ns.settings.lists.altClick = v end,
-        "Alt+clic sur un objet (sacs, liens du chat, HDV) l'ajoute à la liste active. Jamais dans la fenêtre du marchand.")
+        TR("Alt+clic sur un objet (sacs, liens du chat, HDV) l'ajoute à la liste active. Jamais dans la fenêtre du marchand."))
     o1:SetPoint("TOPLEFT", 0, y0 - 56)
-    local o2 = W.Check(page, "Bordure chez le marchand", function() return ns.settings.ah.listBorder end,
-        function(v) ns.settings.ah.listBorder = v end, "Entoure en bleu les articles de vos listes dans la fenêtre du marchand.")
+    local o2 = W.Check(page, TR("Bordure chez le marchand"), function() return ns.settings.ah.listBorder end,
+        function(v) ns.settings.ah.listBorder = v end, TR("Entoure en bleu les articles de vos listes dans la fenêtre du marchand."))
     o2:SetPoint("TOPLEFT", 0, y0 - 80)
-    local o3 = W.Check(page, "Ligne dans l'infobulle", function() return ns.settings.tooltip.showLists end,
-        function(v) ns.settings.tooltip.showLists = v end, "Ligne « Liste » : nom de la liste et progression (8 / 20).")
+    local o3 = W.Check(page, TR("Ligne dans l'infobulle"), function() return ns.settings.tooltip.showLists end,
+        function(v) ns.settings.tooltip.showLists = v end, TR("Ligne « Liste » : nom de la liste et progression (8 / 20)."))
     o3:SetPoint("TOPLEFT", 0, y0 - 104)
 
     -- =========================================================================
@@ -127,8 +128,8 @@ ns.UI.RegisterTab("lists", "Listes", function(page)
     page.addEdit, page.searchAllButton = view.addEdit, view.searchAllButton
     page.shopView = view
     local help = W.Text(page, "GameFontDisableSmall",
-        "Listes communes à tous vos personnages. Prix : annonce la moins chère de chaque HDV (scan ou API) ; en vert, le moins cher sous votre prix maximum. "
-        .. "Possédé : vos personnages du serveur. Recherche et achat manuels.", "LEFT", RIGHT_W - 10)
+        TR("Listes communes à tous vos personnages. Prix : annonce la moins chère de chaque HDV (scan ou API) ; en vert, le moins cher sous votre prix maximum. ")
+        .. TR("Possédé : vos personnages du serveur. Recherche et achat manuels."), "LEFT", RIGHT_W - 10)
     help:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", RIGHT_X, 0)
     help:SetSpacing(2)
 

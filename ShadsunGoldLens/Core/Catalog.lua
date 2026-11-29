@@ -10,6 +10,7 @@
 --      (sorted offers, reliability status, faction exclusivity), cached.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U, L = ns.U, ns.L
 local C = {}
 ns.Catalog = C
@@ -106,7 +107,7 @@ end
 
 local function displayName(rec, npcID)
     local isFR = GetLocale and GetLocale() == "frFR"
-    return rec.nameLocal or (isFR and rec.nameFR) or rec.nameEN or ("PNJ n° " .. npcID)
+    return rec.nameLocal or (isFR and rec.nameFR) or rec.nameEN or (TR("PNJ n° ") .. npcID)
 end
 
 local function conditionText(cond)

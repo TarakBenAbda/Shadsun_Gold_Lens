@@ -8,6 +8,7 @@
 -- EN : Opportunities tab: vendor » AH, AH » vendor, AH » AH.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local W = ns.W
 
 ns.UI.RegisterTab("opp", "Opportunités", function(root)
@@ -16,9 +17,9 @@ ns.UI.RegisterTab("opp", "Opportunités", function(root)
     local top = -32
 
     local tabs = W.Segmented(root, {
-        { "forward", "PNJ » HDV", "Acheter chez un marchand, revendre à l'HDV." },
-        { "reverse", "HDV » PNJ", "Acheter à l'HDV, revendre à un marchand (prix de rachat du jeu)." },
-        { "cross", "HDV » HDV", "Acheter sur un HDV, revendre sur un autre HDV du serveur, d'après vos scans." },
+        { "forward", TR("PNJ » HDV"), TR("Acheter chez un marchand, revendre à l'HDV.") },
+        { "reverse", TR("HDV » PNJ"), TR("Acheter à l'HDV, revendre à un marchand (prix de rachat du jeu).") },
+        { "cross", TR("HDV » HDV"), TR("Acheter sur un HDV, revendre sur un autre HDV du serveur, d'après vos scans.") },
     }, function() return direction end, function(v)
         direction = v
         for k, p in pairs(pages) do p:SetShown(k == v) end
@@ -46,7 +47,7 @@ ns.UI.RegisterTab("opp", "Opportunités", function(root)
     pages.cross, root.cross = cross, cross
 
     root.note = W.Text(root, "GameFontDisableSmall",
-        "Prix HDV : scan du marché de revente (Marchés), sinon historique Auctionator (*). Vente non garantie. Clic sur une ligne : fiche de l'objet.", "LEFT", 800)
+        TR("Prix HDV : scan du marché de revente (Marchés), sinon historique Auctionator (*). Vente non garantie. Clic sur une ligne : fiche de l'objet."), "LEFT", 800)
     root.note:SetPoint("BOTTOMLEFT", 0, 0)
 
     root.SetDirection = function(v) local b = tabs:Find(v); if b then b:Click() end end

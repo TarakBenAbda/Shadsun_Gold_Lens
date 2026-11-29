@@ -15,6 +15,7 @@
 -- EN : Per-realm, per-auction-house market snapshots shared by the account.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U = ns.U
 local MK = {}
 ns.Market = MK
@@ -39,8 +40,9 @@ local function C() return ns.DB and ns.DB.C end
 local NAMES = { A = "Alliance", H = "Horde", N = "neutre" }
 local COLORS = { A = "alliance", H = "horde", N = "neutral" }
 
-function MK.Label(key) return "HDV " .. (NAMES[key] or "?") end
-function MK.Short(key) return key == "N" and "Neutre" or (NAMES[key] or "?") end
+-- « HDV Alliance » / "Alliance AH" (ordre des mots selon la langue)
+function MK.Label(key) return ns.T("HDV %s", ns.T(NAMES[key] or "?")) end
+function MK.Short(key) return key == "N" and ns.T("Neutre") or (NAMES[key] or "?") end
 function MK.ColorLabel(key, short)
     return U.Color(U.colors[COLORS[key] or "dim"], short and MK.Short(key) or MK.Label(key))
 end
@@ -111,7 +113,7 @@ function MK.SetChoice(v)
         and MK.lastCommit.key == before and MK.lastCommit.time == A.liveTime then
         MK.Move(before, after)
         A.liveKey = after
-        U.Print(string.format("dernier scan déplacé vers %s.", MK.Label(after)))
+        U.Print(string.format(TR("dernier scan déplacé vers %s."), MK.Label(after)))
     end
     ns.Fire("MARKET_CHANGED")
 end
@@ -206,16 +208,16 @@ function MK.LoadExternal()
     MK.ext, MK.extStatus = nil, "absent"
     local x = rawget(_G, "ShadsunGoldLensExternal")
     if type(x) ~= "table" then return end
-    if x.version ~= 1 or type(x.markets) ~= "table" then MK.extStatus = "format inconnu"; return end
+    if x.version ~= 1 or type(x.markets) ~= "table" then MK.extStatus = TR("format inconnu"); return end
     local region = MK.ClientRegion()
     if region and type(x.region) == "string" and x.region:upper() ~= region then
-        MK.extStatus = "région " .. x.region:upper() .. " différente du client (" .. region .. ")"
+        MK.extStatus = TR("région ") .. x.region:upper() .. TR(" différente du client (") .. region .. ")"
         return
     end
     local limit = time() - MK.RETENTION_DAYS * 86400
     local out = {}
     -- Source : « API Blizzard » (clé de l'utilisateur) ou « Forever AH » (sans compte)
-    local srcName = (type(x.source) == "string" and x.source ~= "") and x.source or "API Blizzard"
+    local srcName = (type(x.source) == "string" and x.source ~= "") and x.source or TR("API Blizzard")
     for _, key in ipairs(MK.KEYS) do
         local m = x.markets[key]
         if type(m) == "table" and type(m.d) == "table" and type(m.time) == "number" and m.time >= limit then
@@ -285,7 +287,7 @@ function MK.KeyStats(key, itemID) return MK.Stats(MK.Snap(key), itemID) end
 function MK.StatsNote(key)
     local s = MK.Snap(key)
     if s and s.s and next(s.s) then return "" end
-    return U.Color(U.colors.warn, "ventes/j indisponibles (mettez à jour les prix avec l'application 1.7)") .. " · "
+    return U.Color(U.colors.warn, TR("ventes/j indisponibles (mettez à jour les prix avec l'application 1.7)")) .. " · "
 end
 
 -- Écart (%) d'un prix à la valeur habituelle / deviation from usual value
@@ -294,22 +296,28 @@ function MK.ValueDelta(unit, usual)
     return (unit / usual - 1) * 100
 end
 
+-- Ventes par jour, nombre seul (colonnes) : « 12 », « 0,5 » / "0.5"
+function MK.SalesNum(spd)
+    if not spd then return nil end
+    return (spd >= 10) and tostring(math.floor(spd + 0.5)) or U.Dec((string.format("%.1f", spd):gsub("%.0$", "")))
+end
+
 function MK.SalesText(spd)
-    if not spd then return U.Color(U.colors.dim, "ventes inconnues") end
-    local n = (spd >= 10) and tostring(math.floor(spd + 0.5)) or (string.format("%.1f", spd):gsub("%.0$", ""):gsub("%.", ","))
-    return n .. (spd >= 2 and " ventes/j" or " vente/j")
+    if not spd then return U.Color(U.colors.dim, ns.T("ventes inconnues")) end
+    return ns.T(spd >= 2 and "%s ventes/j" or "%s vente/j", MK.SalesNum(spd))
 end
 
 -- Texte de l'écart : vert (bonne affaire), orange (gonflé), gris (habituel)
 function MK.DeltaText(pct, short)
     if not pct then return "" end
     local n = math.floor(math.abs(pct) + 0.5)
+    local pc = U.IsEN() and "%" or " %"
     if pct <= MK.DEAL_PCT then
-        return U.Color(U.colors.good, short and ("-" .. n .. " %") or (n .. " % sous la valeur habituelle"))
+        return U.Color(U.colors.good, short and ("-" .. n .. pc) or ns.T("%d %% sous la valeur habituelle", n))
     elseif pct >= MK.HIGH_PCT then
-        return U.Color(U.colors.warn, short and ("+" .. n .. " %") or (n .. " % au-dessus de la valeur habituelle"))
+        return U.Color(U.colors.warn, short and ("+" .. n .. pc) or ns.T("%d %% au-dessus de la valeur habituelle", n))
     end
-    return U.Color(U.colors.dim, short and ((pct >= 0 and "+" or "-") .. n .. " %") or "au prix habituel")
+    return U.Color(U.colors.dim, short and ((pct >= 0 and "+" or "-") .. n .. pc) or ns.T("au prix habituel"))
 end
 
 -- Quantité conseillée : environ N jours de ventes (paramètre « adviceDays »)
@@ -328,7 +336,7 @@ end
 
 -- Nom de la source des prix externes (« API Blizzard », « Forever AH »)
 function MK.ExternalName()
-    return (MK.extInfo and MK.extInfo.source) or "API Blizzard"
+    return (MK.extInfo and MK.extInfo.source) or TR("API Blizzard")
 end
 
 -- Mention à afficher quand les prix viennent de Forever AH (demandée par le site)
@@ -427,11 +435,11 @@ end
 -- Description d'une photo pour l'interface / snapshot summary text
 function MK.Describe(key, realm)
     local s = MK.Get(key, realm)
-    if not s then return U.Color(U.colors.dim, "aucun scan enregistré") end
+    if not s then return U.Color(U.colors.dim, TR("aucun scan enregistré")) end
     local age = U.Ago(s.time)
-    if MK.IsStale(s.time) then age = U.Color(U.colors.warn, age .. ", ancien") end
-    return string.format("%s annonces · %s objets · %s · %s (%s)", U.Group(s.total or 0), U.Group(MK.ItemCount(s)),
-        tostring(s.char or "?"), date("%d/%m %H:%M", s.time), age)
+    if MK.IsStale(s.time) then age = U.Color(U.colors.warn, age .. TR(", ancien")) end
+    return string.format(TR("%s annonces · %s objets · %s · %s (%s)"), U.Group(s.total or 0), U.Group(MK.ItemCount(s)),
+        tostring(s.char or "?"), U.Date(s.time), age)
 end
 
 -- HDV affichés dans l'infobulle : faction du personnage, neutre, et

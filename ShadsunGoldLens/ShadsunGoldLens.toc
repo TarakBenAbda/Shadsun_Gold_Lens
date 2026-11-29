@@ -24,6 +24,7 @@ Libs\LibDBIcon-1.0.lua
 Core\Init.lua
 Locale\frFR.lua
 Locale\enUS.lua
+Locale\enUS_ui.lua
 Core\Util.lua
 Data\Catalog.lua
 Core\Database.lua

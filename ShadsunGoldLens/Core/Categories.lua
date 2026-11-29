@@ -11,6 +11,7 @@
 --      from the game client, built from known items only.
 -- =============================================================================
 local _, ns = ...
+local TR = ns.T   -- traduction (Locale/enUS.lua) / translation
 local U = ns.U
 local K = {}
 ns.Categories = K
@@ -37,7 +38,7 @@ for i, s in ipairs(K.SLOTS) do SLOT_RANK[s] = i end
 function K.SlotName(loc)
     local v = _G[loc]
     if type(v) == "string" and v ~= "" then return v end
-    return SLOT_FALLBACK[loc] or loc
+    return SLOT_FALLBACK[loc] and ns.T(SLOT_FALLBACK[loc]) or loc
 end
 
 local function normSlot(loc)
@@ -59,7 +60,7 @@ end
 -- Libellé d'un filtre : « Armure » Tissu » Tête » / filter label
 function K.Label(f)
     if not f or f.class == nil then return "Toutes" end
-    local parts = { U.ClassName(f.class) or ("Catégorie " .. f.class) }
+    local parts = { U.ClassName(f.class) or (TR("Catégorie ") .. f.class) }
     if f.sub ~= nil then parts[#parts + 1] = U.SubClassName(f.class, f.sub) or ("#" .. f.sub) end
     if f.slot ~= nil then parts[#parts + 1] = K.SlotName(f.slot) end
     return table.concat(parts, " » ")
@@ -109,7 +110,7 @@ function K.Tree()
     local function addClass(classID)
         local c = present[classID]
         if not c then return end
-        local node = { class = classID, name = U.ClassName(classID) or ("Catégorie " .. classID), subs = {} }
+        local node = { class = classID, name = U.ClassName(classID) or (TR("Catégorie ") .. classID), subs = {} }
         local subs = {}
         for sub in pairs(c) do subs[#subs + 1] = sub end
         table.sort(subs)
