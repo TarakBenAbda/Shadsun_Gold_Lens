@@ -38,7 +38,7 @@ echo OK.
 
 echo.
 echo [2/4] Installation des outils de fabrication...
-"%PY%" -m pip install --upgrade pyinstaller pystray pillow
+"%PY%" -m pip install --upgrade pyinstaller pystray pillow certifi
 if errorlevel 1 goto :erreur
 
 echo.
@@ -50,7 +50,7 @@ echo.
 echo [4/4] Fabrication de l'exe (1 a 3 minutes)...
 "%PY%" -m PyInstaller --noconfirm --clean --onefile --windowed --name ShadsunGoldLens ^
   --icon ShadsunGoldLens.ico --add-data "addon;addon" --add-data "assets;assets" ^
-  --hidden-import pystray._win32 --hidden-import PIL.ImageTk ^
+  --hidden-import pystray._win32 --hidden-import PIL.ImageTk --collect-data certifi ^
   sgl_app.py
 if errorlevel 1 goto :erreur
 if not exist "dist\ShadsunGoldLens.exe" goto :erreur

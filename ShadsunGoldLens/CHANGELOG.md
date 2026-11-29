@@ -1,5 +1,12 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## Application 1.8.1 — 29 novembre 2026
+
+Add-on inchangé (0.17.0).
+
+- **Erreur « CERTIFICATE_VERIFY_FAILED : unable to get issuer certificate »** (vérification des versions et mise à jour des prix impossibles sur certains PC). Windows ne télécharge certaines autorités racines qu'à la demande d'un navigateur ; l'application ne déclenchait pas ce téléchargement. Elle utilise désormais le magasin de certificats de Windows **et** la liste de certifi, fournie dans l'exe. La vérification HTTPS reste toujours active.
+- En cas d'erreur de certificat, le message propose une piste : analyse HTTPS d'un antivirus, ou ouvrir https://github.com et https://forever-ah.com dans Edge.
+
 ## 0.17.0 et application 1.8.0 — 28 novembre 2026 — version anglaise
 
 Notes en anglais : `CHANGELOG-EN.md`. Add-on et application disponibles en **français et en anglais**, avec détection automatique de la langue (français si le jeu ou Windows est en français, anglais sinon) et choix manuel.

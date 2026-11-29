@@ -78,11 +78,45 @@ def _anaconda_dlls():
 
 _anaconda_dlls()
 
+
+# Certificats HTTPS : magasin de Windows + liste de certifi (fournie dans l'exe).
+# Windows ne télécharge certaines autorités racines qu'à la demande d'un
+# navigateur ; Python ne déclenche pas ce téléchargement. Sur un PC récent ou
+# peu utilisé, la racine de GitHub ou de Forever AH peut donc manquer :
+# « CERTIFICATE_VERIFY_FAILED : unable to get issuer certificate ». L'union des
+# deux listes corrige ce cas sans désactiver la vérification, et garde les
+# autorités ajoutées par un antivirus ou une entreprise (magasin de Windows).
+# HTTPS certificates: Windows store + certifi bundle (shipped in the exe).
+_SSL_CTX = None
+
+
+def net_hint(msg):
+    """Ajoute une piste de solution aux erreurs de certificat HTTPS / hint for TLS errors."""
+    msg = str(msg)
+    if "CERTIFICATE_VERIFY_FAILED" in msg or "certificate verify failed" in msg:
+        return msg + _t("\nCertificat HTTPS non reconnu : souvent un antivirus qui inspecte les connexions HTTPS (désactivez son analyse HTTPS ou ajoutez une exception pour Shadsun Gold Lens), ou un certificat racine pas encore téléchargé par Windows (ouvrez https://github.com et https://forever-ah.com dans Edge, puis réessayez).")
+    return msg
+
+
+def ssl_context():
+    """Contexte TLS vérifié (jamais de vérification désactivée) / verified TLS context."""
+    global _SSL_CTX
+    if _SSL_CTX is None:
+        import ssl
+        ctx = ssl.create_default_context()          # magasin du système / system store
+        try:
+            import certifi
+            ctx.load_verify_locations(cafile=certifi.where())
+        except Exception:                           # certifi absent : magasin du système seul
+            pass
+        _SSL_CTX = ctx
+    return _SSL_CTX
+
 import urllib.error
 import urllib.parse
 import urllib.request
 
-TOOL_VERSION = "0.17.0"
+TOOL_VERSION = "0.17.1"
 AUTHOR = "Tarak Ben Abda"
 HERE = os.path.dirname(os.path.abspath(__file__))
 JOURNAL = os.path.join(HERE, "journal_maj.txt")   # une ligne par étape de chaque mise à jour
@@ -247,7 +281,7 @@ class Http:
                 print(_t("  nouvelle tentative %d/%d (%s)…") % (attempt, tries, last), flush=True)
                 time.sleep(3 * attempt)
             try:
-                with urllib.request.urlopen(req, timeout=NET_TIMEOUT) as r:
+                with urllib.request.urlopen(req, timeout=NET_TIMEOUT, context=ssl_context()) as r:
                     data = self._read(r)
                     if r.headers.get("Content-Encoding", "").lower() == "gzip":
                         data = gzip.decompress(data)
@@ -262,7 +296,7 @@ class Http:
                     continue
                 raise Erreur(_t("Erreur HTTP %d pour %s") % (e.code, what))
             except urllib.error.URLError as e:
-                last = _t("connexion impossible : %s") % e.reason
+                last = net_hint(_t("connexion impossible : %s") % e.reason)
             except (TimeoutError, OSError, http.client.HTTPException) as e:
                 last = _t("connexion interrompue : %s") % (e or type(e).__name__)
         raise Erreur(_t("Échec après %d %s (%s) : %s") % (tries, _t("tentatives" if tries > 1 else "tentative"), last, what))

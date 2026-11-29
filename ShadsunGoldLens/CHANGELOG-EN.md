@@ -2,6 +2,11 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## App 1.8.1 — November 29, 2026
+
+- Fixed "CERTIFICATE_VERIFY_FAILED: unable to get issuer certificate" on some PCs (version check and price updates failing): the app now uses both the Windows certificate store and the certifi bundle shipped in the exe. HTTPS verification always stays on.
+- On a certificate error, the message suggests a fix (antivirus HTTPS scanning, or opening https://github.com and https://forever-ah.com in Edge).
+
 ## 0.17.0 and app 1.8.0 — November 28, 2026 — English version
 
 - The add-on and the desktop app are now available in **English and French**.

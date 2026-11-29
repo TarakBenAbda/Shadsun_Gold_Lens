@@ -1458,7 +1458,7 @@ class App:
             self.refresh_main()
             text, action = core.addon_offer(self.cfg["wow"].get("addons", ""), self._online)
             if err:
-                messagebox.showwarning(core.APP_NAME, t("Vérification impossible : %s\nRéessayez plus tard.") % err)
+                messagebox.showwarning(core.APP_NAME, t("Vérification impossible : %s\nRéessayez plus tard.") % E.net_hint(err))
             elif action:
                 messagebox.showinfo(core.APP_NAME, text + t("\n\nUtilisez le bouton du bandeau, sous les informations."))
             else:

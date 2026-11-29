@@ -172,6 +172,20 @@ code = core.run_update_inline("test")
 prix = os.path.join(addons, E.MODULE, "Prix.lua")
 check("Mise à jour (source Forever AH) : module écrit, journal « OK »", code == 0 and os.path.isfile(prix)
       and E.journal_runs()[-1]["ok"], E.journal_runs()[-1]["lines"][-5:] if E.journal_runs() else None)
+# Certificats HTTPS (1.8.1) : magasin du système + certifi, vérification jamais désactivée
+import ssl as _ssl
+_ctx = E.ssl_context()
+check("HTTPS : contexte vérifié (certificat exigé, nom d'hôte contrôlé), réutilisé",
+      isinstance(_ctx, _ssl.SSLContext) and _ctx.verify_mode == _ssl.CERT_REQUIRED and _ctx.check_hostname and E.ssl_context() is _ctx)
+try:
+    import certifi as _cf
+    _n = len(_ctx.get_ca_certs()) if hasattr(_ctx, "get_ca_certs") else 0
+    check("HTTPS : autorités de certifi chargées en plus du magasin du système", _n >= 100, _n)
+except ImportError:
+    pass
+_h = E.net_hint("<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get issuer certificate>")
+check("Erreur de certificat : piste de solution ajoutée (antivirus, Edge) ; autres erreurs inchangées",
+      "antivirus" in _h and "Edge" in _h and E.net_hint("délai dépassé") == "délai dépassé")
 # Journal en anglais (application réglée sur English) : marqueurs reconnus
 _c = core.load(); _c["app"]["langue"] = "en"; core.save(_c)
 code_en = core.run_update_inline("test")

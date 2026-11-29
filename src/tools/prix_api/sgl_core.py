@@ -40,7 +40,7 @@ import sgl_i18n as I18N
 from sgl_i18n import t as _t
 
 APP_NAME = "Shadsun Gold Lens"
-APP_VERSION = "1.8.0"
+APP_VERSION = "1.8.1"
 APP_ID = "ShadsunGoldLens"
 FLAVOR = "_forever_"
 PORTAL_URL = "https://develop.battle.net/access/clients"
@@ -419,7 +419,7 @@ def _http_get(url, timeout=15, accept=None, limit=ONLINE_MAX_BYTES):
     if accept:
         headers["Accept"] = accept
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with urllib.request.urlopen(req, timeout=timeout, context=E.ssl_context()) as r:
         data = r.read(limit + 1)
     if len(data) > limit:
         raise E.Erreur(_t("Fichier trop gros : %s") % url)

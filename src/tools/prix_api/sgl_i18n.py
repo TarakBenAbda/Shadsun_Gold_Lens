@@ -445,3 +445,6 @@ EN.update({
     'Étape %d sur 4 — %s': 'Step %d of 4 — %s',
     'Étape suivante : python sgl_prix_api.py identifier': 'Next step: python sgl_prix_api.py identifier',
 })
+
+# 1.8.1 : erreurs de certificat HTTPS / HTTPS certificate errors
+EN.update({'\nCertificat HTTPS non reconnu : souvent un antivirus qui inspecte les connexions HTTPS (désactivez son analyse HTTPS ou ajoutez une exception pour Shadsun Gold Lens), ou un certificat racine pas encore téléchargé par Windows (ouvrez https://github.com et https://forever-ah.com dans Edge, puis réessayez).': '\nHTTPS certificate not recognized: often an antivirus inspecting HTTPS connections (turn off its HTTPS scanning or add an exception for Shadsun Gold Lens), or a root certificate Windows has not downloaded yet (open https://github.com and https://forever-ah.com in Edge, then try again).'})

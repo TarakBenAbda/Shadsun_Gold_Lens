@@ -363,7 +363,7 @@ def main():
             check("Téléchargement au compte-gouttes : arrêté au délai maximal", slow_ok)
             T.time.sleep = lambda s: None
             calls = []
-            def stuck(req, timeout=None):
+            def stuck(req, timeout=None, **kw):
                 calls.append(timeout)
                 raise TimeoutError("timed out")
             T.urllib.request.urlopen = stuck
