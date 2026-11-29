@@ -1,6 +1,49 @@
 # Shadsun Gold Lens
 
-Add-on **World of Warcraft Forever** (interface en français) pour gagner de l'or entre les marchands PNJ et les hôtels des ventes, accompagné d'une application de bureau Windows qui télécharge les prix des HDV.
+**English** · [Français](#français)
+
+A **World of Warcraft Forever** add-on (English and French interface) to make gold between vendors and auction houses, with a Windows desktop app that downloads the auction house prices.
+
+Created by Shadsun (Tarak Ben Abda).
+
+<p align="center"><img src="src/tools/prix_api/assets/logo.png" width="220" alt="Shadsun Gold Lens logo"></p>
+
+## What the add-on does
+
+- **Richer item tooltip**: vendor buy and sell prices, Alliance, Horde and neutral AH prices, sales per day and gap to market value, net profit, nearest vendor, quantity owned by your characters.
+- **Opportunities**: Vendor » AH (buy from a vendor, resell at the AH), AH » Vendor, AH » AH, with suggested resale AH, profit per day and suggested quantity; columns of your choice.
+- **Shopping lists**: progress, best price per AH, list cost, "where this character can buy" filter.
+- **Auction house panel**: full or targeted scan. Buying always stays manual.
+- **Language**: detected from the game client (French or English), switchable in Settings or with `/sgl lang en`.
+- Works with Auctionator and TomTom, both optional.
+
+## The desktop app
+
+`ShadsunGoldLens.exe`:
+- installs the add-on;
+- updates the AH prices every hour, without a developer account thanks to Forever AH, or with your own Blizzard key;
+- offers new add-on and app versions published here, installed in one click;
+- follows the Windows display language (switchable from its header).
+
+## Installation
+
+1. Download the latest version: **[releases page](https://github.com/TarakBenAbda/Shadsun_Gold_Lens/releases/latest)**.
+   - `ShadsunGoldLens.exe`: the app, which also installs the add-on. The easiest option.
+   - `Shadsun_Gold_Lens_vX.Y.Z_WoW_Forever.zip`: the add-on only, to unzip into `World of Warcraft\_forever_\Interface\AddOns\`.
+2. Windows may show "Windows protected your PC" because the exe is not signed: click **More info**, then **Run anyway**.
+3. In game: `/sgl`, or the minimap button.
+
+Documentation: [add-on](ShadsunGoldLens/README.md) · [app](src/tools/prix_api/README-APP.md) · [Blizzard key](src/tools/prix_api/GUIDE-API-EN.md) · [changelog](ShadsunGoldLens/CHANGELOG.md) (French).
+
+Report a problem: open an [issue](https://github.com/TarakBenAbda/Shadsun_Gold_Lens/issues) with a screenshot and, if possible, the output of `/sgl diag`.
+
+License: GPL v3. World of Warcraft is a trademark of Blizzard Entertainment. This project is neither affiliated with nor endorsed by Blizzard.
+
+---
+
+## Français
+
+Add-on **World of Warcraft Forever** (interface en français et en anglais) pour gagner de l'or entre les marchands PNJ et les hôtels des ventes, accompagné d'une application de bureau Windows qui télécharge les prix des HDV.
 
 Créé par Shadsun (Tarak Ben Abda).
 
@@ -17,6 +60,7 @@ Créé par Shadsun (Tarak Ben Abda).
 - **Opportunités** : PNJ » HDV (acheter chez un marchand, revendre à l'HDV), HDV » PNJ, HDV » HDV.
 - **Listes d'achat** : progression, meilleur prix par HDV, tri, filtre « là où ce personnage peut acheter ».
 - **Panneau à l'hôtel des ventes** : scan complet ou ciblé. L'achat reste toujours manuel.
+- **Langue** : détectée d'après le client du jeu (français ou anglais), modifiable dans les Paramètres ou avec `/sgl lang en`.
 - Compatible avec Auctionator et TomTom, facultatifs.
 
 ## L'application de bureau
@@ -24,7 +68,8 @@ Créé par Shadsun (Tarak Ben Abda).
 `ShadsunGoldLens.exe` :
 - installe l'add-on ;
 - met à jour les prix des HDV toutes les heures, sans compte développeur grâce à Forever AH, ou avec votre clé Blizzard ;
-- propose les nouvelles versions de l'add-on publiées ici.
+- propose les nouvelles versions de l'add-on et de l'application publiées ici ;
+- suit la langue d'affichage de Windows (modifiable depuis son en-tête).
 
 ## Installation
 

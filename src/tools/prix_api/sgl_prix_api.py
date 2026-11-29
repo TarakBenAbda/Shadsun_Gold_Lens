@@ -82,7 +82,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-TOOL_VERSION = "0.16.1"
+TOOL_VERSION = "0.17.0"
 AUTHOR = "Tarak Ben Abda"
 HERE = os.path.dirname(os.path.abspath(__file__))
 JOURNAL = os.path.join(HERE, "journal_maj.txt")   # une ligne par étape de chaque mise à jour

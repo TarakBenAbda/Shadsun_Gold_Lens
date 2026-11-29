@@ -1,6 +1,8 @@
-# Shadsun Gold Lens — application de bureau 1.6.2
+# Shadsun Gold Lens — application de bureau 1.8.0
 
 Auteur : Tarak Ben Abda — novembre 2026
+
+Guide en anglais / English guide : [README-APP.md](README-APP.md).
 
 L'application remplace les fichiers `.bat` de l'ancien outil de prix. Une fenêtre suffit pour :
 - installer et mettre à jour l'add-on ;
@@ -37,6 +39,12 @@ C'est tout : pas de compte développeur, pas de Python, pas de dossier à copier
 - Elle redémarre seule avec Windows. Il n'y a rien à réactiver.
 - Pour tout changer plus tard (type de serveur, source, intervalle), utilisez **« Paramètres »**.
 
+## Langue
+
+- **Automatique** : français si Windows est affiché en français, anglais pour toute autre langue.
+- **Manuelle** : lien **« English » / « Français »** dans l'en-tête, à droite de « ↻ Vérifier », ou menu de l'icône **Langue / Language** (Automatique, Français, English). Le changement est immédiat et enregistré (`[app] langue` du fichier de réglages).
+- Le journal des mises à jour s'écrit dans la langue choisie. Le fichier de prix pour le jeu (`Prix.lua`) ne dépend pas de la langue.
+
 ## Fenêtre principale
 
 Le décor reprend le personnage et le logo de Shadsun Gold Lens : fond bleu nuit, cadres et boutons ornés, cartes des trois HDV avec leurs emblèmes (lion, dragon, marteau d'enchères). Les images sont dans `assets` ; aucun logo de Blizzard n'y figure. La fenêtre se redimensionne librement.
@@ -58,7 +66,7 @@ Le décor reprend le personnage et le logo de Shadsun Gold Lens : fond bleu nuit
 - **Réglages, journal, cache :** `%APPDATA%\ShadsunGoldLens`. L'exe peut donc être rangé n'importe où (Bureau, Téléchargements…).
 - **Clé Blizzard (mode avancé) :** dans le Gestionnaire d'identification de Windows (entrée « ShadsunGoldLens/battlenet »), jamais dans un fichier.
 - **Prix pour le jeu :** `AddOns\ShadsunGoldLens_Prix\Prix.lua`, réécrit à chaque mise à jour. Il contient aussi les indicateurs de Forever AH (ventes par jour, valeur habituelle).
-- **Historique des prix :** `%APPDATA%\ShadsunGoldLens\historique.sqlite` (version 1.7.0 et suivantes). Un relevé par HDV et par objet à chaque mise à jour ; après 14 jours, les relevés sont résumés par jour. Pour désactiver : `historique = 0` dans la section `[outil]` du fichier de réglages.
+- **Historique des prix :** `%APPDATA%\ShadsunGoldLens\cache\historique.sqlite` (version 1.7.0 et suivantes). Un relevé par HDV et par objet à chaque mise à jour ; après 14 jours, les relevés sont résumés par jour. Pour désactiver : `historique = 0` dans la section `[outil]` du fichier de réglages.
 
 ## Sources des prix
 

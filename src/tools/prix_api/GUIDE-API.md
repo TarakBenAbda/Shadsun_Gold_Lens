@@ -1,6 +1,6 @@
 # Prix des HDV par l'API Blizzard — guide pas à pas (ligne de commande)
 
-Shadsun Gold Lens 0.12.0 · moteur `sgl_prix_api.py` 0.14.0 · Créé par Shadsun.
+Shadsun Gold Lens · moteur `sgl_prix_api.py` · Créé par Shadsun. English guide: [GUIDE-API-EN.md](GUIDE-API-EN.md).
 
 > **Depuis l'application 1.0, ce guide est facultatif.** L'application (`ShadsunGoldLens.exe`, voir `LISEZ-MOI-APPLICATION.md`) fait tout dans une fenêtre, avec un mode simple sans compte (Forever AH). Pour le mode Avancé, seule l'**étape 2** ci-dessous (créer la clé) sert encore : collez le Client ID et le Client Secret dans l'application. La suite décrit l'ancien fonctionnement par fichiers `.bat`, conservé pour la ligne de commande.
 

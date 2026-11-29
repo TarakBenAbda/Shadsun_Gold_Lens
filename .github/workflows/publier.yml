@@ -125,6 +125,13 @@ jobs:
         run: |
           awk 'NR>1 && /^## /{n++} n==1{print} n==2{exit}' ShadsunGoldLens/CHANGELOG.md > notes.md
           printf '\n---\nInstallation : téléchargez `ShadsunGoldLens.exe` (application, installe aussi l'\''add-on) ou le zip de l'\''add-on seul. Windows peut afficher « Windows a protégé votre ordinateur » : « Informations complémentaires » puis « Exécuter quand même » (exe non signé).\n' >> notes.md
+          # Notes en anglais (première section de CHANGELOG-EN.md, si elle porte sur cette version)
+          V=$(sed -n 's/^## Version: *//p' ShadsunGoldLens/ShadsunGoldLens.toc | tr -d '\r')
+          if [ -f ShadsunGoldLens/CHANGELOG-EN.md ] && grep -q "^## $V" ShadsunGoldLens/CHANGELOG-EN.md; then
+            printf '\n---\n\n### English\n\n' >> notes.md
+            awk 'NR>1 && /^## /{n++} n==1{print} n==2{exit}' ShadsunGoldLens/CHANGELOG-EN.md >> notes.md
+            printf '\nInstallation: download `ShadsunGoldLens.exe` (the app, which also installs the add-on) or the add-on zip only. Windows may show "Windows protected your PC": "More info", then "Run anyway" (unsigned exe).\n' >> notes.md
+          fi
       - name: Création de la page de version
         env:
           GH_TOKEN: ${{ github.token }}

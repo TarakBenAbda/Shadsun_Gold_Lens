@@ -1,6 +1,6 @@
-# Rapport de tests — Shadsun Gold Lens 0.16.1 et application 1.7.1
+# Rapport de tests — Shadsun Gold Lens 0.17.0 et application 1.8.0
 
-Auteur : Tarak Ben Abda — 26 novembre 2026.
+Auteur : Tarak Ben Abda — 28 novembre 2026.
 
 **L'add-on n'a pas été exécuté dans World of Warcraft.** Tous les tests ci-dessous ont été exécutés hors jeu, avec Lua 5.1 (même version de langage que le client) et un client simulé strict (`tests/wowmock.lua`) : toute méthode de widget absente de l'API réelle provoque une erreur. Une simulation réussie ne prouve pas le fonctionnement dans le client ; elle prouve la logique, l'absence d'erreurs Lua et l'absence de récursion ou de doublons dans le modèle de cycle de vie reproduit. Sortie brute : `sortie-tests.txt`.
 
@@ -351,7 +351,7 @@ Premier essai réel (19 novembre, 22 h 43) : identification sur l'API réelle �
 | Vérification manuelle (1.6.2) : lien « Vérifier », interrogation sans cache, nouvelle version annoncée, bandeau à jour | réussi |
 | Installation, raccourcis et remplacement réels sous Windows | à vérifier chez vous (1.6 installe ; la mise à jour en un clic se vérifiera avec la version suivante) |
 
-**Total : 461 tests de l'add-on, 56 tests du moteur de prix, 83 tests du cœur de l'application et 32 tests de l'interface, tous réussis.**
+**Total : 480 tests de l'add-on, 56 tests du moteur de prix, 84 tests du cœur de l'application, 42 tests de l'interface, et les deux contrôles de traduction (add-on : 648 textes, application : 303 textes), tous réussis.**
 
 **Non vérifiable ici (0.13.0) :** l'affichage réel en jeu des fichiers TGA (logo, icône de la liste des add-ons) et des icônes de faction `Interface\FriendsFrame\PlusManz-*` dans le client Forever ; le rendu de l'application sous Windows (polices Palatino Linotype / Segoe UI, échelle d'affichage).
 
@@ -420,6 +420,20 @@ Premier essai réel (19 novembre, 22 h 43) : identification sur l'API réelle �
 | Cache d'avant 1.7.1 (sans numéro de version, tronqué) : ignoré, table relue en entier | réussi |
 
 Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 200, `offset` accepté, 50 lignes sans `limit`.
+
+### Add-on 0.17.0 et application 1.8.0 (version anglaise)
+
+| Vérification | Résultat |
+|---|---|
+| Add-on : langue détectée d'après le client (français → français ; anglais, allemand → anglais) ; réglage manuel « Français » / « English » ; valeur inconnue → automatique | réussi |
+| Add-on : Paramètres → Langue et « Appliquer (recharger) » ; `/sgl lang fr`, `/sgl lang xyz` (aide, rien ne change) | réussi |
+| Add-on : toutes les clés de Locale/frFR.lua ont leur anglais, mêmes paramètres %s / %d | réussi |
+| Add-on : 648 textes affichés relevés dans le code, tous traduits (`check_traductions.py`) | réussi |
+| Add-on en anglais : onglets, sous-onglets, tableaux, infobulles de lignes et d'objets, panneau de l'HDV (4 onglets), fenêtre du marchand, messages du chat et aide `/sgl` parcourus : aucun texte français visible | réussi |
+| Application : langue de Windows (français → français ; allemand → anglais) ; lien « English » / « Français » ; retour en automatique ; réglage enregistré | réussi |
+| Application : 303 textes relevés (fenêtre, assistant, guide, moteur), tous traduits et passés par la traduction (`check_traductions_app.py`) | réussi |
+| Application en anglais : 4 étapes de l'assistant, guide de la clé, fenêtre principale sans texte français | réussi |
+| Journal en anglais : « RESULT: OK » reconnu, messages traduits | réussi |
 
 ## 2. Tests exécutés et échoués
 

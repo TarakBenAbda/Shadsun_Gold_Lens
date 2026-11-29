@@ -1,8 +1,10 @@
-# Shadsun Gold Lens 0.14.0 — WoW Forever
+# Shadsun Gold Lens 0.17.0 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
 L'add-on est un **outil d'information** : il n'achète rien, ne déplace pas votre personnage et n'automatise aucune action protégée.
+
+Documentation en anglais / English documentation : [README.md](README.md).
 
 ---
 
@@ -10,9 +12,9 @@ L'add-on est un **outil d'information** : il n'achète rien, ne déplace pas vot
 
 1. Fermez complètement le jeu.
 2. Supprimez l'ancien dossier `World of Warcraft\_forever_\Interface\AddOns\ShadsunGoldLens` (vos données sont conservées dans `WTF`, elles seront migrées).
-3. Décompressez `Shadsun_Gold_Lens_v0.14.0_WoW_Forever.zip` dans `Interface\AddOns\`. Le fichier `ShadsunGoldLens.toc` doit se trouver directement dans `Interface\AddOns\ShadsunGoldLens\`.
+3. Décompressez `Shadsun_Gold_Lens_v0.17.0_WoW_Forever.zip` dans `Interface\AddOns\`. Le fichier `ShadsunGoldLens.toc` doit se trouver directement dans `Interface\AddOns\ShadsunGoldLens\`.
 4. Relancez le jeu, activez **Shadsun Gold Lens** (et Auctionator) dans la liste des add-ons.
-5. Le chat doit afficher : `Shadsun Gold Lens v0.14.0 · Créé par Shadsun · /sgl`.
+5. Le chat doit afficher : `Shadsun Gold Lens v0.17.0 · Créé par Shadsun · /sgl`.
 
 Dépendances :
 
@@ -23,6 +25,12 @@ Dépendances :
 | LibStub, CallbackHandler, LibDataBroker, LibDBIcon | icône de minicarte | incluses dans le ZIP |
 
 Si le client passe à une nouvelle version (TOC différent), l'add-on apparaîtra « périmé » : `/sgl diag` affiche le TOC réel du client.
+
+### Langue de l'interface
+
+- **Automatique** : français si le client du jeu est en français, anglais pour toute autre langue.
+- **Manuelle** (pratique pour tester) : onglet Paramètres, rubrique « Interface », **Langue : Automatique / Français / English**, puis **Appliquer (recharger)**. Raccourci : `/sgl lang en`, `/sgl lang fr` ou `/sgl lang auto`.
+- Les noms d'objets, de zones, de catégories et de qualités viennent du jeu, dans la langue du client. Les rapports de diagnostic (`/sgl diag`, `/sgl hdv`) restent en français : ils servent au support.
 
 ---
 
@@ -216,6 +224,7 @@ Clic gauche : fenêtre principale · Clic droit : paramètres · Glisser : dépl
 | `/sgl stats` | état de la base |
 | `/sgl minimap` | afficher/masquer l'icône |
 | `/sgl resetui` | réinitialiser la position des fenêtres et de l'icône |
+| `/sgl lang fr \| en \| auto` | langue de l'interface (rechargement) |
 
 ---
 
@@ -225,6 +234,7 @@ Sauvegardés pour tout le compte dans `WTF\Account\<compte>\SavedVariables\Shads
 
 | Paramètre | Défaut | Effet |
 |---|---|---|
+| Langue | Automatique | Automatique / Français / English (appliquée au rechargement) |
 | Informations au survol | oui | active le bloc dans les infobulles |
 | Prix d'achat / vente PNJ / HDV / rentabilité / marchand / faction / statut / profession | oui | lignes affichées |
 | Infobulle : prix des HDV scannés | oui | une ligne par HDV scanné du serveur |

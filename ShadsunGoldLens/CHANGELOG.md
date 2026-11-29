@@ -1,8 +1,16 @@
 # Journal des modifications — Shadsun Gold Lens
 
-## En cours : 0.17.0 et application 1.8.0 — version anglaise (non publiée)
+## 0.17.0 et application 1.8.0 — 28 novembre 2026 — version anglaise
 
-### Étape 1 — mécanique de la langue (28 novembre 2026)
+Notes en anglais : `CHANGELOG-EN.md`. Add-on et application disponibles en **français et en anglais**, avec détection automatique de la langue (français si le jeu ou Windows est en français, anglais sinon) et choix manuel.
+
+- **Add-on** : Paramètres → **Langue : Automatique / Français / English**, puis **« Appliquer (recharger) »** ; ou `/sgl lang en | fr | auto`.
+- **Application** : lien **« English » / « Français »** dans l'en-tête, ou menu de l'icône **Langue / Language**.
+- Documentation en anglais : `README.md` (add-on), `README-APP.md` et `GUIDE-API-EN.md` (application) ; README du dépôt bilingue.
+
+Détail par étape :
+
+### Étape 1 — mécanique de la langue
 - **Add-on** : langue détectée d'après le client du jeu (français → français ; toute autre langue → anglais).
   - Réglage manuel : Paramètres → **Langue : Automatique / Français / English**, puis **« Appliquer (recharger) »** ; ou `/sgl lang en`, `/sgl lang fr`, `/sgl lang auto`.
   - Traduits à cette étape : onglets et sous-onglets, aides des en-têtes de colonnes, toutes les lignes de l'infobulle d'objet (Locale/enUS.lua).
@@ -12,19 +20,24 @@
   - Traduits à cette étape : titre, cartes des HDV, boutons, bandeau, pied de page, menu de l'icône.
 - Lexique français-anglais : `src/docs/LEXIQUE-FR-EN.md`.
 
-### Étape 2 — add-on entièrement traduit (28 novembre 2026)
+### Étape 2 — add-on entièrement traduit
 - Tous les onglets, sous-onglets, filtres, tableaux, infobulles de lignes, panneau de l'HDV, barre de scan, listes d'achats, paramètres, messages du chat et aide `/sgl` (environ 650 textes, `Locale/enUS_ui.lua`).
 - Formats anglais : milliers « 1,234 », décimales et pourcentages « 4.5% », ancienneté « 3 d ago », dates « 26 Nov 18:22 », unités « g / s / c » en mode texte, « Alliance AH » (ordre des mots), deux-points et guillemets à l'anglaise.
 - Restent en français par choix : les rapports de diagnostic (`/sgl diag`, `/sgl hdv`), destinés au support.
 - Restent dans la langue du client : noms d'objets, de zones, de catégories et de qualités fournis par le jeu ; noms des PNJ (français ou anglais selon le client).
 - Contrôles : `src/tests/check_traductions.py` échoue si un texte affiché n'a pas d'anglais (ou n'a pas les mêmes paramètres %s / %d) ; un test parcourt toute l'interface en anglais et échoue s'il reste un texte français visible.
 
-### Étape 3 — application entièrement traduite (28 novembre 2026)
+### Étape 3 — application entièrement traduite
 - Fenêtre principale (état, cartes, informations, bandeau, versions), assistant en 4 étapes, guide pas à pas de la clé Blizzard (y compris la phrase « Intended Use » à copier), messages, menu de l'icône, notifications.
 - **Journal des mises à jour** dans la langue choisie : « RESULT: OK » / « RÉSULTAT : OK » ; les deux formes sont reconnues (journal mêlant les deux langues après un changement).
 - Formats anglais : milliers « 196,937 », dates « 26 Nov 18:22 », types de serveur « RP », « RP-PvP », régions « Americas », « Korea »…
 - Le fichier de prix pour le jeu (`Prix.lua`) ne change pas selon la langue (données techniques).
 - Contrôles : `src/tests/check_traductions_app.py` (chaque texte affiché a son anglais et passe par la traduction) ; tests de l'assistant, du guide, de la fenêtre principale et du journal en anglais.
+
+### Étape 4 — documentation
+- `ShadsunGoldLens/README.md` (add-on, anglais), `README-APP.md` et `GUIDE-API-EN.md` (application, anglais), README du dépôt en anglais et en français, notes de version bilingues sur GitHub.
+- LISEZ-MOI et LISEZ-MOI-APPLICATION : rubriques « Langue », commande `/sgl lang`, emplacement de l'historique corrigé (`cache\historique.sqlite`).
+- Infobulle du jeu (liste des add-ons) : description en anglais par défaut, en français sur un client français.
 
 ## Application 1.7.1 — 26 novembre 2026
 
