@@ -2,6 +2,12 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.18.1 — November 30, 2026
+
+App unchanged (1.8.1).
+
+- **Vendor » AH: new optional "Neutral / u." column** ("Columns" button, "Neutral AH price" box): lowest neutral AH price, shown in both sub-tabs. Useful for items exclusive to the other faction: you cannot buy them from their vendor, but they may be listed at the neutral AH. Opportunities tab and AH panel; hidden by default.
+
 ## 0.18.0 — November 30, 2026
 
 App unchanged (1.8.1).

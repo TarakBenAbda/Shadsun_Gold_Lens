@@ -2112,8 +2112,13 @@ do
     check("PNJ » Faction : revente à l'HDV de votre faction (Alliance), 2 ventes/j",
         fw.DestKey() == MK.PlayerKey() and water and water.where == MK.PlayerKey() and water.sales == 2,
         water and (tostring(water.where) .. " " .. tostring(water.sales)))
+    local waterF = water
     fw.destinations:Find("N"):Click()
     water = waterRow()
+    check("Colonne « Neutre / u. » : prix de l'HDV neutre, aussi dans PNJ » Faction (0.18.1)",
+        waterF and water and water.ahN and waterF.ahN == water.ah and water.ahN == water.ah and waterF.ah ~= waterF.ahN
+        and fw.columns.IsShown("ahN") == false,
+        waterF and (tostring(waterF.ahN) .. " " .. tostring(water.ah) .. " " .. tostring(waterF.ah)))
     check("PNJ » Neutre : eau revendue au neutre, 10 ventes/j, conseil 30, prix au niveau habituel",
         ns.settings.opportunities.dest == "N" and water and water.where == "N" and water.sales == 10 and water.advice == 30 and math.abs(water.value) < 1e-9,
         water and (tostring(water.where) .. " " .. tostring(water.sales) .. " " .. tostring(water.advice)))

@@ -1,5 +1,11 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.18.1 — 30 novembre 2026
+
+Application inchangée (1.8.1).
+
+- **PNJ » HDV : nouvelle colonne facultative « Neutre / u. »** (bouton « Colonnes », case « Prix HDV neutre ») : prix le plus bas à l'HDV neutre, affiché dans les deux sous-onglets. Utile pour les objets exclusifs à l'autre faction : vous ne pouvez pas les acheter chez leur marchand, mais ils sont parfois en vente à l'HDV neutre. Onglet Opportunités et panneau de l'HDV ; masquée par défaut.
+
 ## 0.18.0 — 30 novembre 2026
 
 Application inchangée (1.8.1).

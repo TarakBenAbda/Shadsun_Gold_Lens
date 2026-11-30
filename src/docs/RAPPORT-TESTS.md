@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.18.0 et application 1.8.1
+# Rapport de tests — Shadsun Gold Lens 0.18.1 et application 1.8.1
 
 Auteur : Tarak Ben Abda — 30 novembre 2026.
 
@@ -442,6 +442,7 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 | Onglet Objet : 4 cartes (marchand + 3 HDV), bandeau du bénéfice net, 8 lignes de détail | réussi |
 | Onglet Objet : cartes de 197 px et état « Ma liste » limité à 170 px (aucun texte hors du cadre de 812 px) | réussi |
 | HDV » PNJ : total « Tout réaliser » égal à la somme des gains, coûts et annonces des lignes affichées ; lignes d'historique comptées à part | réussi |
+| Colonne « Neutre / u. » (0.18.1) : prix de l'HDV neutre, identique dans PNJ » Faction et PNJ » Neutre ; masquée par défaut ; toutes les colonnes affichées tiennent avant la zone des icônes | réussi |
 | PNJ » Faction : eau revendue à l'HDV de l'Alliance (2 ventes/j) ; PNJ » Neutre : HDV neutre (10 ventes/j, conseil 30) ; sous-onglet mémorisé | réussi |
 | Anglais : nouveaux textes traduits (`check_traductions.py`, 654 textes) ; balayage de l'interface en anglais sans texte français | réussi |
 

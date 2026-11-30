@@ -38,6 +38,7 @@ local LAYOUTS = {
             { key = "sales", label = "Ventes/j", w = 44, right = true, tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
             { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = "Gain par jour estimé : bénéfice par unité × ventes par jour." },
             { key = "advice", label = "Conseil", w = 46, right = true, menuLabel = "Quantité conseillée", tip = "Quantité conseillée : environ 3 jours de ventes, pour ne pas inonder le marché (paramètre « jours de ventes »)." },
+            { key = "ahN", label = "Neutre / u.", w = 60, right = true, menuLabel = "Prix HDV neutre", tip = "Prix le plus bas à l'HDV neutre (scan). Utile pour les objets de l'autre faction : impossibles à acheter chez son marchand, mais disponibles au neutre." },
             { key = "value", label = "Valeur", w = 50, right = true, menuLabel = "Écart à la valeur habituelle", tip = "Prix de revente comparé à la valeur habituelle de l'HDV (moyenne sur 14 jours). Orange : prix gonflé, prudence." },
         },
     },
@@ -60,13 +61,14 @@ local LAYOUTS = {
             { key = "sales", label = "Ventes/j", w = 44, right = true, tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
             { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = "Gain par jour estimé : bénéfice par unité × ventes par jour." },
             { key = "advice", label = "Conseil", w = 44, right = true, menuLabel = "Quantité conseillée", tip = "Quantité conseillée : environ 3 jours de ventes, pour ne pas inonder le marché (paramètre « jours de ventes »)." },
+            { key = "ahN", label = "Neutre / u.", w = 58, right = true, menuLabel = "Prix HDV neutre", tip = "Prix le plus bas à l'HDV neutre (scan). Utile pour les objets de l'autre faction : impossibles à acheter chez son marchand, mais disponibles au neutre." },
             { key = "value", label = "Valeur", w = 48, right = true, menuLabel = "Écart à la valeur habituelle", tip = "Prix de revente comparé à la valeur habituelle de l'HDV (moyenne sur 14 jours). Orange : prix gonflé, prudence." },
         },
     },
 }
 
 -- Ordre d'affichage (les nouvelles colonnes s'insèrent à leur place logique)
-local ORDER = { name = 1, prof = 2, vendor = 3, zone = 4, side = 5, cost = 6, where = 7, ah = 8, profit = 9, roi = 10,
+local ORDER = { name = 1, prof = 2, vendor = 3, zone = 4, side = 5, cost = 6, where = 7, ah = 8, ahN = 8.5, profit = 9, roi = 10,
     sales = 11, gainDay = 12, advice = 13, value = 14, bags = 15, sale = 16 }
 for _, l in pairs(LAYOUTS) do
     for _, c in ipairs(l.cols) do
@@ -85,6 +87,18 @@ OUI.PRESETS = {
 -- vous pouvez vendre), celui au meilleur gain par jour. Sans vitesse de vente
 -- connue pour tous les candidats : votre marché de revente (paramètre).
 -- Returns key, unit, ageDays, profit/lot result, sales/day, candidates.
+-- Prix unitaire à l'HDV neutre (scan récent), indépendamment du sous-onglet (0.18.1).
+-- Lowest neutral AH unit price from a fresh scan, whatever the sub-tab.
+function OUI.NeutralUnit(id)
+    local MK = ns.Market
+    local snap = MK.Snap("N")
+    local unit = snap and MK.Item(snap, id)
+    if not unit then return nil end
+    local isnap = MK.ItemSnap(snap, id)
+    if isnap and MK.IsStale(isnap.time) then return nil end
+    return unit
+end
+
 function OUI.BestResale(id, offer, info)
     local MK, E = ns.Market, ns.Economy
     if not offer or offer.ext or not offer.price or offer.price <= 0 then return nil end
@@ -301,6 +315,7 @@ function OUI.Build(parent, mode)
                 or U.Color(U.colors.dim, "-"))
             cells[15]:SetText(d.advice and tostring(d.advice) or U.Color(U.colors.dim, "-"))
             cells[16]:SetText(d.value and MK.DeltaText(d.value, true) or U.Color(U.colors.dim, "-"))
+            cells[17]:SetText(d.ahN and U.MoneyShort(d.ahN) or U.Color(U.colors.dim, "-"))
             if row.search then row.search:SetUsable(ns.Arbitrage.ahOpen) end
             if row.go then
                 local valid = ns.Navigation.Validate(d.offer) and true or false
@@ -367,7 +382,7 @@ function OUI.Build(parent, mode)
                         vendor = best.name, zone = U.MapName(best.map), side = best.side, offer = best,
                         cost = unit, ah = price, age = age, source = pstate,
                         profit = r and r.profit, roi = r and r.roi, status = view.status,
-                        where = where, cands = cands,
+                        where = where, cands = cands, ahN = OUI.NeutralUnit(id),
                     }
                     if rs then
                         d.sales = rs.spd

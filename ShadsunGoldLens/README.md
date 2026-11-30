@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.18.0 — WoW Forever
+# Shadsun Gold Lens 0.18.1 — WoW Forever
 
 Created by Shadsun. A trading helper between vendors and auction houses (AH) for **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`), in three directions: buy from a vendor and resell at the AH, buy at the AH and sell to a vendor, and buy at one AH to resell at another (Alliance, Horde, neutral).
 
@@ -12,9 +12,9 @@ French documentation: [LISEZ-MOI.md](LISEZ-MOI.md).
 
 1. Close the game completely.
 2. Delete the old `World of Warcraft\_forever_\Interface\AddOns\ShadsunGoldLens` folder, if any (your data is kept in `WTF`).
-3. Unzip `Shadsun_Gold_Lens_v0.18.0_WoW_Forever.zip` into `Interface\AddOns\`. The `ShadsunGoldLens.toc` file must sit directly in `Interface\AddOns\ShadsunGoldLens\`.
+3. Unzip `Shadsun_Gold_Lens_v0.18.1_WoW_Forever.zip` into `Interface\AddOns\`. The `ShadsunGoldLens.toc` file must sit directly in `Interface\AddOns\ShadsunGoldLens\`.
 4. Start the game and enable **Shadsun Gold Lens** (and Auctionator, if you use it) in the add-on list.
-5. The chat shows: `Shadsun Gold Lens v0.18.0 · Created by Shadsun · /sgl`.
+5. The chat shows: `Shadsun Gold Lens v0.18.1 · Created by Shadsun · /sgl`.
 
 The easiest way is the desktop app `ShadsunGoldLens.exe`: it installs the add-on and keeps the three AH prices up to date (see [the app guide](../src/tools/prix_api/README-APP.md)).
 
@@ -75,6 +75,7 @@ Each table (Vendor » AH, AH » AH, AH » Vendor, Lists) has its own column choi
 | Column | Meaning |
 |---|---|
 | Where | Vendor » AH: resale AH, set by the **Vendor » Faction** (your faction AH, 5% cut) or **Vendor » Neutral** (neutral AH, 15% cut) sub-tab. Hidden by default; a row tooltip still compares both AHs. |
+| Neutral / u. | Vendor » AH: lowest neutral AH price, whatever the sub-tab. Useful for items exclusive to the other faction: you cannot buy them from their vendor, but they may be listed at the neutral AH. Hidden by default. |
 | Sales/day | estimated sales per day at the resale AH (listings gone between two snapshots, bought or cancelled) |
 | Profit/day | profit per unit × sales per day |
 | Sugg. | suggested quantity: about 3 days of sales, so as not to flood the market |
