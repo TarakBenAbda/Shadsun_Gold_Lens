@@ -475,6 +475,14 @@ end)
 check("Interface : 4 onglets et commandes /sgl sans erreur", uiOK and ns.Diag.counters.errors == 0, uiErr or (ns.Diag.errors[1] and ns.Diag.errors[1].err))
 local detailPage = ns.UI.pages.detail
 check("Onglet Objet : vendeurs listés pour l'eau", detailPage.list and #detailPage.list.data > 1, detailPage.list and #detailPage.list.data)
+check("Onglet Objet : 4 cartes (marchand + 3 HDV), bandeau de bénéfice et 8 lignes de détail",
+    #detailPage.cards == 4 and #detailPage.detailRows == 8 and detailPage.bannerText.__text:find("Bénéfice net", 1, true) ~= nil
+    and detailPage.cards[1].big.__text ~= "", detailPage.bannerText and detailPage.bannerText.__text)
+do -- Aucun texte ne déborde du cadre (812 px) : largeurs fixes, sans retour à la ligne
+    local okW = true
+    for _, c in ipairs(detailPage.cards) do if (c:GetWidth() or 0) > 200 then okW = false end end
+    check("Onglet Objet : cartes de 197 px, état « Ma liste » limité à sa zone", okW and detailPage.listState:GetWidth() <= 170)
+end
 -- Boutons de la liste des vendeurs (premier rang)
 local row1 = detailPage.list.rows[1]
 M.tomtom = nil
@@ -615,6 +623,17 @@ do
     check("Liste figée : les lignes ne changent pas pendant les mises à jour", #pnl.list.data == before, #pnl.list.data)
     freezeBtn:SetChecked(false); freezeBtn.__scripts.OnClick(freezeBtn)
     check("Liste défigée : nouvelles données appliquées", #pnl.list.data == before + 1, #pnl.list.data)
+    -- Total « Tout réaliser » (0.18) : somme des lignes affichées
+    do
+        local g, sp, n, h = 0, 0, 0, 0
+        for _, d in ipairs(pnl.list.data) do
+            if d.source == "LIVE" then g = g + (d.gain or 0); sp = sp + (d.spend or 0); n = n + (d.deals or 0) else h = h + 1 end
+        end
+        local t = pnl.totals
+        check("HDV » PNJ : total « Tout réaliser » = somme des gains, coûts et annonces affichés",
+            t.gain == g and t.spend == sp and t.deals == n and t.hist == h and pnl.totalText.__text:find("Tout réaliser", 1, true) ~= nil,
+            t.gain .. "/" .. g .. " " .. t.deals .. "/" .. n .. " " .. tostring(pnl.totalText.__text))
+    end
     -- Filtre de source par boutons
     local liveBtn = pnl.sourceButtons:Find("live")
     liveBtn:Click()
@@ -2084,11 +2103,19 @@ do
     local opp = ns.UI.pages.opp
     opp.SetDirection("forward")
     local fw = opp.forward
-    fw.Compute()
-    local water
-    for _, d in ipairs(fw.list.data) do if d.id == 159 then water = d end end
-    check("PNJ » HDV : eau revendue au neutre, 10 ventes/j, conseil 30, prix au niveau habituel",
-        water and water.where == "N" and water.sales == 10 and water.advice == 30 and math.abs(water.value) < 1e-9,
+    local function waterRow()
+        for _, d in ipairs(fw.list.data) do if d.id == 159 then return d end end
+    end
+    -- Sous-onglets 0.18 : PNJ » Faction / PNJ » Neutre
+    fw.destinations:Find("F"):Click()
+    local water = waterRow()
+    check("PNJ » Faction : revente à l'HDV de votre faction (Alliance), 2 ventes/j",
+        fw.DestKey() == MK.PlayerKey() and water and water.where == MK.PlayerKey() and water.sales == 2,
+        water and (tostring(water.where) .. " " .. tostring(water.sales)))
+    fw.destinations:Find("N"):Click()
+    water = waterRow()
+    check("PNJ » Neutre : eau revendue au neutre, 10 ventes/j, conseil 30, prix au niveau habituel",
+        ns.settings.opportunities.dest == "N" and water and water.where == "N" and water.sales == 10 and water.advice == 30 and math.abs(water.value) < 1e-9,
         water and (tostring(water.where) .. " " .. tostring(water.sales) .. " " .. tostring(water.advice)))
     local cs = fw.columns
     check("Colonnes : modèle « Standard » par défaut, « Conseil » masqué, « Ventes/j » affiché",

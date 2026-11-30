@@ -46,6 +46,14 @@ function U.Dec(v)
     return (s:gsub("%.", ","))
 end
 
+-- Couleur « ffRRGGBB » → r, g, b (0-1) / hex color to r, g, b
+function U.HexColor(hex)
+    hex = tostring(hex or "ffffffff")
+    local r, g, b = hex:match("^%x%x(%x%x)(%x%x)(%x%x)$")
+    if not r then return 1, 1, 1 end
+    return tonumber(r, 16) / 255, tonumber(g, 16) / 255, tonumber(b, 16) / 255
+end
+
 -- Date courte : « 26/11 18:22 » (français), « 26 Nov 18:22 » (anglais).
 -- withAt : « 26/11 à 18:22 » / "26 Nov at 18:22".
 function U.Date(ts, withAt)

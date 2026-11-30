@@ -725,7 +725,7 @@ end
 --            default = id, iconPad = décalage du texte de la 1re colonne }
 -- -----------------------------------------------------------------------------
 local COL_GAP = 2
-W.COLSET_VERSION = 2
+W.COLSET_VERSION = 3   -- 0.18 : « Où » retiré des modèles (sous-onglets PNJ » Faction / Neutre)
 W.FLEX_MIN = 100
 
 function W.ColumnSet(tableKey, cols, opts)

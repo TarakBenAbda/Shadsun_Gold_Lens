@@ -1,6 +1,6 @@
-# Rapport de tests — Shadsun Gold Lens 0.17.0 et application 1.8.0
+# Rapport de tests — Shadsun Gold Lens 0.18.0 et application 1.8.1
 
-Auteur : Tarak Ben Abda — 28 novembre 2026.
+Auteur : Tarak Ben Abda — 30 novembre 2026.
 
 **L'add-on n'a pas été exécuté dans World of Warcraft.** Tous les tests ci-dessous ont été exécutés hors jeu, avec Lua 5.1 (même version de langage que le client) et un client simulé strict (`tests/wowmock.lua`) : toute méthode de widget absente de l'API réelle provoque une erreur. Une simulation réussie ne prouve pas le fonctionnement dans le client ; elle prouve la logique, l'absence d'erreurs Lua et l'absence de récursion ou de doublons dans le modèle de cycle de vie reproduit. Sortie brute : `sortie-tests.txt`.
 
@@ -434,6 +434,18 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 | Application : 303 textes relevés (fenêtre, assistant, guide, moteur), tous traduits et passés par la traduction (`check_traductions_app.py`) | réussi |
 | Application en anglais : 4 étapes de l'assistant, guide de la clé, fenêtre principale sans texte français | réussi |
 | Journal en anglais : « RESULT: OK » reconnu, messages traduits | réussi |
+
+### Add-on 0.18.0 (onglet Objet, total HDV » PNJ, sous-onglets PNJ » HDV)
+
+| Vérification | Résultat |
+|---|---|
+| Onglet Objet : 4 cartes (marchand + 3 HDV), bandeau du bénéfice net, 8 lignes de détail | réussi |
+| Onglet Objet : cartes de 197 px et état « Ma liste » limité à 170 px (aucun texte hors du cadre de 812 px) | réussi |
+| HDV » PNJ : total « Tout réaliser » égal à la somme des gains, coûts et annonces des lignes affichées ; lignes d'historique comptées à part | réussi |
+| PNJ » Faction : eau revendue à l'HDV de l'Alliance (2 ventes/j) ; PNJ » Neutre : HDV neutre (10 ventes/j, conseil 30) ; sous-onglet mémorisé | réussi |
+| Anglais : nouveaux textes traduits (`check_traductions.py`, 654 textes) ; balayage de l'interface en anglais sans texte français | réussi |
+
+Disposition vérifiée par calcul des positions dans le client simulé, pas à l'écran : à contrôler en jeu.
 
 ## 2. Tests exécutés et échoués
 

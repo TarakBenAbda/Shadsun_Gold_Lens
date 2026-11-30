@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.17.0 — WoW Forever
+# Shadsun Gold Lens 0.18.0 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -12,9 +12,9 @@ Documentation en anglais / English documentation : [README.md](README.md).
 
 1. Fermez complètement le jeu.
 2. Supprimez l'ancien dossier `World of Warcraft\_forever_\Interface\AddOns\ShadsunGoldLens` (vos données sont conservées dans `WTF`, elles seront migrées).
-3. Décompressez `Shadsun_Gold_Lens_v0.17.0_WoW_Forever.zip` dans `Interface\AddOns\`. Le fichier `ShadsunGoldLens.toc` doit se trouver directement dans `Interface\AddOns\ShadsunGoldLens\`.
+3. Décompressez `Shadsun_Gold_Lens_v0.18.0_WoW_Forever.zip` dans `Interface\AddOns\`. Le fichier `ShadsunGoldLens.toc` doit se trouver directement dans `Interface\AddOns\ShadsunGoldLens\`.
 4. Relancez le jeu, activez **Shadsun Gold Lens** (et Auctionator) dans la liste des add-ons.
-5. Le chat doit afficher : `Shadsun Gold Lens v0.17.0 · Créé par Shadsun · /sgl`.
+5. Le chat doit afficher : `Shadsun Gold Lens v0.18.0 · Créé par Shadsun · /sgl`.
 
 Dépendances :
 
@@ -73,7 +73,7 @@ En haut du panneau, la **barre de scan**, commune aux trois sens :
 - **Lire les annonces** : scan complet (une fois toutes les 15 minutes, limite du jeu ; un scan complet lancé par Auctionator est lu de la même façon). **Tout arrêter** : arrêt immédiat de toute analyse.
 - Ligne d'état : progression de la lecture, dernier scan de l'HDV choisi, délai avant le prochain scan complet.
 
-Sous la barre, quatre onglets : **HDV » PNJ**, **PNJ » HDV**, **HDV » HDV** et **Listes** (vos listes d'achats avec un sélecteur de liste, une loupe par article et « Rechercher toute la liste »). En mode PNJ » HDV, la liste est **la même que l'onglet Opportunités** (mêmes filtres et colonnes), avec une **loupe** par ligne. Un astérisque signale un prix HDV issu de l'historique Auctionator plutôt que d'un scan.
+Sous la barre, quatre onglets : **HDV » PNJ** (en haut à droite : **« Tout réaliser : +X »**, gain total si toutes les lignes affichées sont achetées puis revendues au marchand), **PNJ » HDV** (sous-onglets **PNJ » Faction** / **PNJ » Neutre**), **HDV » HDV** et **Listes** (vos listes d'achats avec un sélecteur de liste, une loupe par article et « Rechercher toute la liste »). En mode PNJ » HDV, la liste est **la même que l'onglet Opportunités** (mêmes filtres et colonnes), avec une **loupe** par ligne. Un astérisque signale un prix HDV issu de l'historique Auctionator plutôt que d'un scan.
 
 **Filtres communs à toutes les listes** :
 
@@ -97,7 +97,7 @@ Colonnes issues des indicateurs (prix importés par l'application) :
 
 | Colonne | Sens |
 |---|---|
-| Où | PNJ » HDV : HDV de revente conseillé, celui qui rapporte le plus par jour (votre faction ou le neutre). Sans vitesse de vente connue : votre marché de revente. |
+| Où | PNJ » HDV : HDV de revente, fixé par le sous-onglet **PNJ » Faction** (HDV de votre faction, commission 5 %) ou **PNJ » Neutre** (HDV neutre, 15 %). Masquée par défaut ; l'infobulle d'une ligne compare toujours les deux HDV. |
 | Ventes/j | ventes estimées par jour à l'HDV de revente (annonces disparues, achetées ou annulées) |
 | Gain/j | bénéfice par unité × ventes par jour |
 | Conseil | quantité conseillée : environ 3 jours de ventes, pour ne pas inonder le marché |
@@ -195,7 +195,7 @@ Dans l'onglet **Opportunités** (sens PNJ » HDV), deux petites icônes devant c
 
 Boutons **Taille** « - » / « + » (de 70 % à 150 %, par pas de 10 %) et « 100 % » en haut à droite ; la taille est mémorisée. Les noms d'objets des tableaux sont colorés selon leur qualité ; une colonne « Poss. » indique le nombre possédé.
 
-- **Objet** : recherche par ID, lien (Maj+clic sur un objet quand le champ est actif) ou nom ; boutons **-** et **+** de la liste active (Maj+clic : ±5), avec la quantité déjà présente ; prix, rentabilité, prix sur chaque HDV scanné, nombre possédé par personnage, **tous les marchands** (faction, zone, coordonnées, prix, stock, conditions, source), boutons **TomTom** et **Carte**, commande `/tway` à copier.
+- **Objet** : recherche par ID, lien (Maj+clic sur un objet quand le champ est actif) ou nom ; boutons **-** et **+** de la liste active (Maj+clic : ±5), avec la quantité déjà présente ; bandeau du bénéfice net et de la rentabilité ; quatre cartes (Marchand, HDV de votre faction, HDV neutre, HDV de l'autre faction) avec prix, quantité en vente, ventes par jour et bénéfice si vous y revendez ; nombre possédé par personnage, **tous les marchands** (faction, zone, coordonnées, prix, stock, conditions, source), boutons **TomTom** et **Carte**, commande `/tway` à copier.
 - **Opportunités** : tableaux triables (clic sur un en-tête) et filtrables — catégorie, qualité, nom, faction du vendeur, exclusivité, données HDV, zone, statut, prix d'achat maximal, bénéfice minimal, rentabilité minimale. Les filtres s'appliquent dès qu'ils changent ; **Actualiser** recalcule avec les derniers prix. Jamais de calcul pendant le survol.
 - **Marchés** : voir ci-dessus.
 - **Paramètres** : voir § 3.

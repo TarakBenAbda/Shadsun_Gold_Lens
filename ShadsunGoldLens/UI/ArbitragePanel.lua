@@ -103,6 +103,55 @@ function AUI.Build(parent, rowsCount, opts)
     minEdit:SetPoint("LEFT", minLbl, "RIGHT", 8, 0)
     minEdit:SetText("1")
 
+    -- Gain si toutes les lignes affichées sont réalisées (0.18) : annonces lues
+    -- (quantités réelles) ; l'historique n'a pas de quantité (une unité comptée).
+    -- Total profit if every displayed row is bought and sold to a vendor.
+    local totalBox = CreateFrame("Frame", nil, panel)
+    totalBox:SetSize(200, 20)
+    totalBox:SetPoint("TOPRIGHT", -14, -29)
+    totalBox:EnableMouse(true)
+    local totalText = W.Text(totalBox, "GameFontNormalSmall", "", "RIGHT", 200)
+    totalText:SetPoint("RIGHT", 0, 0)
+    totalText:SetWordWrap(false)
+    panel.totalText = totalText
+    local totals = { gain = 0, spend = 0, deals = 0, hist = 0, histUnit = 0 }
+    panel.totals = totals
+    totalBox:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+        GameTooltip:SetText(TR("Si vous réalisez toutes les lignes affichées"), 1, 0.82, 0)
+        GameTooltip:AddDoubleLine(TR("Gain total (annonces lues)"), U.Money(totals.gain, true, true), 1, 1, 1, 1, 1, 1)
+        GameTooltip:AddDoubleLine(TR("Coût d'achat à l'HDV"), U.Money(totals.spend, true), 1, 1, 1, 1, 1, 1)
+        GameTooltip:AddDoubleLine(TR("Annonces à acheter"), tostring(totals.deals), 1, 1, 1, 1, 1, 1)
+        if totals.hist > 0 then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(TR("%d ligne(s) de l'historique Auctionator : quantité inconnue, environ %s pour une unité de chacune.",
+                totals.hist, U.Money(totals.histUnit, true)), 1, 0.8, 0.4, true)
+        end
+        GameTooltip:AddLine(TR("Selon les filtres en cours. Vérifiez chaque prix dans l'HDV avant d'acheter."), 0.63, 0.66, 0.71, true)
+        GameTooltip:Show()
+    end)
+    totalBox:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    local function updateTotals()
+        totals.gain, totals.spend, totals.deals, totals.hist, totals.histUnit = 0, 0, 0, 0, 0
+        for _, r in ipairs(rows) do
+            if r.source == "LIVE" then
+                totals.gain = totals.gain + (r.gain or 0)
+                totals.spend = totals.spend + (r.spend or 0)
+                totals.deals = totals.deals + (r.deals or 0)
+            else
+                totals.hist = totals.hist + 1
+                totals.histUnit = totals.histUnit + (r.gainUnit or 0)
+            end
+        end
+        if totals.deals > 0 then
+            totalText:SetText(U.Color(U.colors.title, TR("Tout réaliser : ")) .. U.Color(U.colors.good, U.Money(totals.gain, true, true)))
+        elseif totals.hist > 0 then
+            totalText:SetText(U.Color(U.colors.title, TR("Tout réaliser : ")) .. U.Color(U.colors.warn, "~" .. U.Money(totals.histUnit, true, true)))
+        else
+            totalText:SetText(U.Color(U.colors.dim, TR("Tout réaliser : ") .. "—"))
+        end
+    end
+
     -- --- Ligne 3 : filtres / filters --------------------------------------------
     local fbar = ns.Filters.Bar(panel, filt, function() panel.Refresh(false) end, { 220, 160, 170 })
     fbar:SetPoint("TOPLEFT", 0, -56)
@@ -258,6 +307,7 @@ function AUI.Build(parent, rowsCount, opts)
             end
         end
         sortRows()
+        updateTotals()
         list:SetEmptyText(emptyText())
         list:SetData(rows, keep)
         panel.UpdateStatus()

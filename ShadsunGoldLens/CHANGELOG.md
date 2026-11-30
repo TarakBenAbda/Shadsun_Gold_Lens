@@ -1,5 +1,18 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.18.0 — 30 novembre 2026
+
+Application inchangée (1.8.1).
+
+- **Onglet Objet refait** :
+  - en-tête : icône, nom, état « Ma liste » et quantité possédée, dans des zones de largeur fixe (plus aucun texte hors du cadre) ;
+  - bandeau coloré selon le verdict : bénéfice net du lot, rentabilité, HDV de revente ;
+  - quatre cartes côte à côte : **Marchand** (meilleur prix, vendeur, lieu, rachat PNJ), puis **HDV de votre faction**, **HDV neutre** et **HDV de l'autre faction** (prix unitaire, quantité en vente, source du scan, ventes par jour, écart à la valeur habituelle, bénéfice si vous y revendez). La carte de l'HDV de revente est encadrée en or ;
+  - bloc « détails » en deux colonnes alignées : seuil de rentabilité, marge, commission, historique Auctionator, exclusivité, vendeurs, source, arbitrage ;
+  - liste des marchands connus en dessous (inchangée).
+- **HDV » PNJ : « Tout réaliser : +X »** en haut à droite du panneau de l'HDV : gain total si vous achetez toutes les lignes affichées et les revendez au marchand. L'infobulle détaille le coût d'achat, le nombre d'annonces et, pour les lignes issues de l'historique Auctionator (quantité inconnue), une estimation pour une unité de chacune. Le total suit les filtres en cours.
+- **PNJ » HDV : deux sous-onglets**, comme HDV » HDV : **PNJ » Faction** (revente à l'HDV de votre faction, commission 5 %) et **PNJ » Neutre** (revente à l'HDV neutre, 15 %). Le choix automatique par ligne disparaît ; toutes les lignes d'un sous-onglet sont calculées pour le même HDV. Le sous-onglet choisi est mémorisé (par défaut : votre marché de revente des Paramètres). La colonne « Où » est masquée dans les modèles « Standard » et « Revente rapide » (un modèle choisi tel quel est réappliqué ; un choix personnalisé est conservé). Onglet Opportunités et panneau de l'HDV.
+
 ## Application 1.8.1 — 29 novembre 2026
 
 Add-on inchangé (0.17.0).

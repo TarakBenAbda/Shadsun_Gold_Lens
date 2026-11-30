@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.17.0 — WoW Forever
+# Shadsun Gold Lens 0.18.0 — WoW Forever
 
 Created by Shadsun. A trading helper between vendors and auction houses (AH) for **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`), in three directions: buy from a vendor and resell at the AH, buy at the AH and sell to a vendor, and buy at one AH to resell at another (Alliance, Horde, neutral).
 
@@ -12,9 +12,9 @@ French documentation: [LISEZ-MOI.md](LISEZ-MOI.md).
 
 1. Close the game completely.
 2. Delete the old `World of Warcraft\_forever_\Interface\AddOns\ShadsunGoldLens` folder, if any (your data is kept in `WTF`).
-3. Unzip `Shadsun_Gold_Lens_v0.17.0_WoW_Forever.zip` into `Interface\AddOns\`. The `ShadsunGoldLens.toc` file must sit directly in `Interface\AddOns\ShadsunGoldLens\`.
+3. Unzip `Shadsun_Gold_Lens_v0.18.0_WoW_Forever.zip` into `Interface\AddOns\`. The `ShadsunGoldLens.toc` file must sit directly in `Interface\AddOns\ShadsunGoldLens\`.
 4. Start the game and enable **Shadsun Gold Lens** (and Auctionator, if you use it) in the add-on list.
-5. The chat shows: `Shadsun Gold Lens v0.17.0 · Created by Shadsun · /sgl`.
+5. The chat shows: `Shadsun Gold Lens v0.18.0 · Created by Shadsun · /sgl`.
 
 The easiest way is the desktop app `ShadsunGoldLens.exe`: it installs the add-on and keeps the three AH prices up to date (see [the app guide](../src/tools/prix_api/README-APP.md)).
 
@@ -60,7 +60,7 @@ Available to both factions (medium confidence)
 
 Tabs: **Item**, **Lists**, **Opportunities** (Vendor » AH, AH » Vendor, AH » AH), **Markets**, **Settings**, **Database & diagnostics**. Window size: "-" / "+" / "100%" buttons at the top right (saved).
 
-- **Item**: search by ID, link (Shift+click) or name; "-" / "+" buttons for the active list; prices on every AH, owned count, **every vendor** (faction, zone, coordinates, price, stock, conditions, source), TomTom and Map buttons.
+- **Item**: search by ID, link (Shift+click) or name; "-" / "+" buttons for the active list; net profit banner; four cards (Vendor, your faction AH, neutral AH, other faction AH) with price, quantity listed, sales per day and profit if you resell there; owned count, **every vendor** (faction, zone, coordinates, price, stock, conditions, source), TomTom and Map buttons.
 - **Opportunities**: sortable, filterable tables (category, quality, name, vendor faction, faction access, AH data, zone, max buy, min profit, min ROI). **Refresh** recomputes with the latest prices.
 - **Markets**: one card per AH of the realm (listings, items, character, scan age, **Delete**), resale market, which AH this character's scans go to, your characters on the realm.
 
@@ -74,7 +74,7 @@ Each table (Vendor » AH, AH » AH, AH » Vendor, Lists) has its own column choi
 
 | Column | Meaning |
 |---|---|
-| Where | Vendor » AH: suggested resale AH, the one earning the most per day (your faction AH or the neutral AH) |
+| Where | Vendor » AH: resale AH, set by the **Vendor » Faction** (your faction AH, 5% cut) or **Vendor » Neutral** (neutral AH, 15% cut) sub-tab. Hidden by default; a row tooltip still compares both AHs. |
 | Sales/day | estimated sales per day at the resale AH (listings gone between two snapshots, bought or cancelled) |
 | Profit/day | profit per unit × sales per day |
 | Sugg. | suggested quantity: about 3 days of sales, so as not to flood the market |
@@ -88,7 +88,7 @@ When you open the auction house, a **Gold Lens** panel opens on its right (the *
 
 - **Scan for**: the AH the next scan is assigned to (prefilled from the zone: Booty Bay, Gadgetzan, Everlook = neutral AH; elsewhere = your faction AH; saved per character).
 - **Read listings**: full scan (once every 15 minutes, a game limit). **Stop all**: stops any background analysis.
-- Tabs **AH » Vendor**, **Vendor » AH**, **AH » AH** and **Lists** (shopping lists with a magnifier per item and "Search the whole list").
+- Tabs **AH » Vendor** (top right: **"Do them all: +X"**, total profit if every displayed row is bought and sold to a vendor), **Vendor » AH** (sub-tabs **Vendor » Faction** / **Vendor » Neutral**), **AH » AH** and **Lists** (shopping lists with a magnifier per item and "Search the whole list").
 - The **magnifier** searches for the item at the AH (Auctionator if installed). **Buying always stays manual**: check the price shown by the AH before buying.
 
 ### AH » AH arbitrage

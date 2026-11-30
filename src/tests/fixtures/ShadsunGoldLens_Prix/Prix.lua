@@ -1,7 +1,7 @@
 -- Shadsun Gold Lens — prix des HDV (API Blizzard)
--- Généré par sgl_prix_api.py 0.17.1 le 2026-11-29 11:54. Ne pas modifier : relancez l'outil.
+-- Généré par sgl_prix_api.py 0.17.1 le 2026-11-30 02:24. Ne pas modifier : relancez l'outil.
 -- Auteur de l'outil : Tarak Ben Abda – novembre 2026
-ShadsunGoldLensExternal = { version = 1, generated = 1795971272, source = "API Blizzard", region = "eu", rulesetName = "PvP", markets = {} }
+ShadsunGoldLensExternal = { version = 1, generated = 1796023485, source = "API Blizzard", region = "eu", rulesetName = "PvP", markets = {} }
 local function S(t, s) for k, v in pairs(s) do t[k] = v end end
 do local d = {}
 ShadsunGoldLensExternal.markets.A = { time = 1763600000, total = 66, house = 113, d = d }

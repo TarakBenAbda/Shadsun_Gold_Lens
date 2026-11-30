@@ -2,6 +2,14 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.18.0 — November 30, 2026
+
+App unchanged (1.8.1).
+
+- **Item tab redesigned**: header with icon, name, "My list" state and owned count in fixed-width areas (no more text outside the frame); a banner colored by verdict (net profit per lot, ROI, resale AH); four side-by-side cards: **Vendor** (best price, vendor, location, vendor sell price), then **your faction AH**, **neutral AH** and **other faction AH** (unit price, quantity listed, scan source, sales per day, gap to the usual value, profit if you resell there), with the resale AH card outlined in gold; an aligned two-column details block; the known vendors list below.
+- **AH » Vendor: "Do them all: +X"** at the top right of the AH panel: total profit if you buy every displayed row and sell it to a vendor. The tooltip shows the purchase cost, the number of listings and, for Auctionator history rows (unknown quantity), an estimate for one unit of each. The total follows the current filters.
+- **Vendor » AH: two sub-tabs**, like AH » AH: **Vendor » Faction** (resell at your faction AH, 5% cut) and **Vendor » Neutral** (neutral AH, 15% cut). The per-row automatic choice is gone; every row of a sub-tab uses the same AH. The chosen sub-tab is saved (default: your resale market in Settings). The "Where" column is hidden in the "Standard" and "Fast resale" presets (a preset chosen as-is is reapplied; custom column choices are kept).
+
 ## App 1.8.1 — November 29, 2026
 
 - Fixed "CERTIFICATE_VERIFY_FAILED: unable to get issuer certificate" on some PCs (version check and price updates failing): the app now uses both the Windows certificate store and the certifi bundle shipped in the exe. HTTPS verification always stays on.

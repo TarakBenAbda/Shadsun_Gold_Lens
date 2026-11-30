@@ -19,7 +19,7 @@ ns.OppUI = OUI
 
 local LAYOUTS = {
     window = {
-        width = 812, rows = 15, nameX = 42,
+        width = 812, rows = 14, nameX = 42,
         bar = { 220, 150, 170 },
         cols = {
             { key = "name", label = "Objet", x = 42, w = 104 },
@@ -34,7 +34,7 @@ local LAYOUTS = {
             { key = "bags", label = "Sacs", x = 690, w = 32, right = true, tip = W.TIP_BAGS },
             { key = "sale", label = "Vente", x = 724, w = 32, right = true, tip = W.TIP_SALE },
             -- 0.16 : indicateurs de marché (colonnes au choix)
-            { key = "where", label = "Où", w = 40, menuLabel = "Revendre à", tip = "HDV de revente conseillé : celui qui rapporte le plus par jour (gain par unité × ventes par jour). Sans vitesse de vente connue : votre marché de revente." },
+            { key = "where", label = "Où", w = 40, menuLabel = "Revendre à", tip = "HDV de revente, choisi par le sous-onglet PNJ » Faction ou PNJ » Neutre." },
             { key = "sales", label = "Ventes/j", w = 44, right = true, tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
             { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = "Gain par jour estimé : bénéfice par unité × ventes par jour." },
             { key = "advice", label = "Conseil", w = 46, right = true, menuLabel = "Quantité conseillée", tip = "Quantité conseillée : environ 3 jours de ventes, pour ne pas inonder le marché (paramètre « jours de ventes »)." },
@@ -42,7 +42,7 @@ local LAYOUTS = {
         },
     },
     ah = {
-        width = 730, rows = 17, nameX = 0,
+        width = 730, rows = 16, nameX = 0,
         bar = { 200, 140, 150 },
         cols = {
             { key = "name", label = "Objet", x = 0, w = 106 },
@@ -56,7 +56,7 @@ local LAYOUTS = {
             { key = "roi", label = "Rentab.", x = 536, w = 44, right = true },
             { key = "bags", label = "Sacs", x = 582, w = 34, right = true, tip = W.TIP_BAGS },
             { key = "sale", label = "Vente", x = 618, w = 34, right = true, tip = W.TIP_SALE },
-            { key = "where", label = "Où", w = 40, menuLabel = "Revendre à", tip = "HDV de revente conseillé : celui qui rapporte le plus par jour (gain par unité × ventes par jour). Sans vitesse de vente connue : votre marché de revente." },
+            { key = "where", label = "Où", w = 40, menuLabel = "Revendre à", tip = "HDV de revente, choisi par le sous-onglet PNJ » Faction ou PNJ » Neutre." },
             { key = "sales", label = "Ventes/j", w = 44, right = true, tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
             { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = "Gain par jour estimé : bénéfice par unité × ventes par jour." },
             { key = "advice", label = "Conseil", w = 44, right = true, menuLabel = "Quantité conseillée", tip = "Quantité conseillée : environ 3 jours de ventes, pour ne pas inonder le marché (paramètre « jours de ventes »)." },
@@ -76,8 +76,8 @@ for _, l in pairs(LAYOUTS) do
 end
 OUI.PRESETS = {
     { "ess", "Essentiel", { "name", "vendor", "zone", "cost", "ah", "profit", "roi", "bags" } },
-    { "std", "Standard", { "name", "vendor", "side", "cost", "where", "ah", "profit", "roi", "sales", "gainDay", "bags", "sale" } },
-    { "fast", "Revente rapide", { "name", "vendor", "cost", "where", "ah", "profit", "sales", "gainDay", "advice", "value" } },
+    { "std", "Standard", { "name", "vendor", "side", "cost", "ah", "profit", "roi", "sales", "gainDay", "bags", "sale" } },
+    { "fast", "Revente rapide", { "name", "vendor", "cost", "ah", "profit", "sales", "gainDay", "advice", "value" } },
     { "all", "Complet" },
 }
 
@@ -124,7 +124,7 @@ function OUI.Build(parent, mode)
     local cols = layout.cols
     local C, P, E = ns.Catalog, ns.Prices, ns.Economy
     local page = CreateFrame("Frame", nil, parent)
-    page:SetSize(layout.width, 120 + layout.rows * 20)
+    page:SetSize(layout.width, 148 + layout.rows * 20)
     local f = { side = "all", excl = "all", ah = "with", zone = "all", status = "all",
         maxCost = nil, minProfit = nil, minROI = nil, onlyProfit = true }
     local filt = ns.Filters.New()
@@ -132,17 +132,33 @@ function OUI.Build(parent, mode)
     local list, header
     local computed = false
 
+    -- --- Sens (0.18) : PNJ » Faction / PNJ » Neutre ---------------------------
+    -- Resale AH chosen per sub-tab, like AH » AH (instead of a per-row choice).
+    local function destKey() return f.dest == "N" and "N" or ns.Market.PlayerKey() end
+    f.dest = ns.settings.opportunities.dest
+    if f.dest ~= "F" and f.dest ~= "N" then f.dest = (ns.settings.economy.market == "neutral") and "N" or "F" end
+    local dests = W.Segmented(page, {
+        { "F", TR("PNJ » Faction"), TR("Acheter chez un marchand, revendre à l'HDV de votre faction (commission 5 %).") },
+        { "N", TR("PNJ » Neutre"), TR("Acheter chez un marchand, revendre à l'HDV neutre (commission 15 %).") },
+    }, function() return f.dest end, function(v) f.dest = v; ns.settings.opportunities.dest = v; page.Compute() end, { 130, 130 })
+    dests:SetPoint("TOPLEFT", 0, 0)
+    page.destinations = dests
+    page.DestKey = destKey
+    local destHint = W.Text(page, "GameFontDisableSmall", "", "LEFT", layout.width - 540)
+    destHint:SetPoint("LEFT", dests, "RIGHT", 12, 0)
+    destHint:SetWordWrap(false)
+
     -- --- Filtres / filters ---------------------------------------------------
     local function cycle(prefix, w, opts, key)
         return W.Cycle(page, w, prefix, opts, function() return f[key] end, function(v) f[key] = v; page.Compute() end)
     end
     local fbar = ns.Filters.Bar(page, filt, function() page.Compute() end, layout.bar)
-    fbar:SetPoint("TOPLEFT", 0, 0)
+    fbar:SetPoint("TOPLEFT", 0, -28)
     page.filters = fbar
     local side = cycle(TR("Vendeur : "), mode == "ah" and 196 or 200, { { "all", TR("Toutes factions") }, { "mine", TR("Accessible pour moi") },
         { "A", "Alliance", U.colors.alliance }, { "H", "Horde", U.colors.horde }, { "N", "Neutre", U.colors.neutral } }, "side")
-    side:SetPoint("TOPRIGHT", -14, 0)
-    local y2 = -28
+    side:SetPoint("TOPRIGHT", -14, -28)
+    local y2 = -56
     local excl = cycle(TR("Exclusivité : "), mode == "ah" and 180 or 200, { { "all", "Toutes" }, { "A", TR("Alliance seule") }, { "H", TR("Horde seule") }, { "BOTH", TR("Deux factions") } }, "excl")
     excl:SetPoint("TOPLEFT", 0, y2)
     local ahc = cycle(TR("HDV : "), mode == "ah" and 140 or 150, { { "with", TR("Avec prix") }, { "all", "Tous" }, { "without", TR("Sans prix") } }, "ah")
@@ -152,7 +168,7 @@ function OUI.Build(parent, mode)
     local status = cycle(TR("Données : "), mode == "ah" and 170 or 180, { { "all", "Toutes" }, { "CONFIRMED", TR("Confirmées") }, { "REFERENCE", TR("À vérifier") } }, "status")
     status:SetPoint("LEFT", zone, "RIGHT", 6, 0)
 
-    local y3 = -56
+    local y3 = -84
     local function numEdit(label, key, anchor, w)
         local fs = W.Text(page, "GameFontNormalSmall", label)
         if anchor then fs:SetPoint("LEFT", anchor, "RIGHT", 16, 0) else fs:SetPoint("TOPLEFT", 0, y3 - 4) end
@@ -166,7 +182,7 @@ function OUI.Build(parent, mode)
     local chk = W.Check(page, TR("Bénéfice > 0"), function() return f.onlyProfit end, function(v) f.onlyProfit = v; page.Compute() end)
     chk:SetPoint("LEFT", e3, "RIGHT", 16, 0)
     local summary = W.Text(page, "GameFontHighlightSmall", TR("Cliquez sur « Actualiser » pour calculer."), "LEFT", layout.width - 10)
-    summary:SetPoint("TOPLEFT", 0, -82)
+    summary:SetPoint("TOPLEFT", 0, -110)
     summary:SetWordWrap(false)
 
     -- --- Tri / sorting ---------------------------------------------------------
@@ -191,7 +207,7 @@ function OUI.Build(parent, mode)
         locked = { name = true, profit = true }, presets = OUI.PRESETS, default = "std", iconPad = 20 })
     page.columns = cs
     TEXT_KEYS.where = true
-    header = W.Header(page, cols, -100, layout.width - 14, function(key)
+    header = W.Header(page, cols, -128, layout.width - 14, function(key)
         if sortKey == key then sortDesc = not sortDesc
         else sortKey, sortDesc = key, not TEXT_KEYS[key] end
         ns.settings.opportunities.sortKey, ns.settings.opportunities.sortDesc = sortKey, sortDesc
@@ -293,7 +309,7 @@ function OUI.Build(parent, mode)
             end
         end,
     })
-    list:SetPoint("TOPLEFT", 0, -120)
+    list:SetPoint("TOPLEFT", 0, -148)
     page.list = list
     cs.Bind(header, list, 20)
     cs.Apply()
@@ -305,6 +321,9 @@ function OUI.Build(parent, mode)
         local playerMap = C.PlayerMap()
         local counted, withAH, live = 0, 0, 0
         local INV = ns.Inventory
+        local dk = destKey()
+        local _, destPct = ns.Market.Rate(dk)
+        destHint:SetText(TR("Revente : %s, commission %s %%", ns.Market.Label(dk), tostring(destPct)))
         for _, id in ipairs(C.AllItemIDs()) do
             local view = C.GetView(id)
             local best = view.best
@@ -327,12 +346,17 @@ function OUI.Build(parent, mode)
                     local instant = U.ItemInstant(id)
                     local isRecipe = instant and instant.classID == U.RECIPE_CLASS
                     local price, age, pstate = P.Best(id, info and info.link)
-                    -- HDV de revente au meilleur gain par jour (0.16)
-                    local rs, cands = OUI.BestResale(id, best, info)
-                    local where, rate = nil, nil
+                    -- HDV de revente fixé par le sous-onglet (0.18) ; les deux HDV restent
+                    -- comparés dans l'infobulle. Sans prix relevé pour cet HDV : historique
+                    -- Auctionator (HDV de faction) seulement.
+                    local _, cands = OUI.BestResale(id, best, info)
+                    local rs
+                    for _, c in ipairs(cands or {}) do if c.key == dk then rs = c end end
+                    local where, rate = dk, ns.Market.Rate(dk)
                     if rs then
-                        where, rate = rs.key, ns.Market.Rate(rs.key)
                         price, age, pstate = rs.unit, rs.age, "LIVE"
+                    elseif pstate == "LIVE" or dk == "N" then
+                        price, age, pstate = nil, nil, "NONE"
                     end
                     if price then withAH = withAH + 1 end
                     local r = E.Evaluate(id, best, price, age, info, rate)
@@ -373,7 +397,7 @@ function OUI.Build(parent, mode)
             or TR("Aucune opportunité avec ces filtres.")))
         list:SetData(rows, true)
         local MK = ns.Market
-        local sell = MK.SellKey()
+        local sell = dk
         local snap = MK.Snap(sell)
         local state = P.State()
         summary:SetText(string.format(TR("%s · %d objets filtrés · %d avec prix HDV · %d d'après %s%s"),
@@ -383,7 +407,7 @@ function OUI.Build(parent, mode)
     end
 
     local refreshBtn = W.Button(page, "Actualiser", 100, 22, function() page.Compute() end)
-    refreshBtn:SetPoint("TOPRIGHT", -14, y3)
+    refreshBtn:SetPoint("TOPRIGHT", -14, 0)
     page.refreshButton = refreshBtn
     local colBtn = cs.Button(page)
     colBtn:SetPoint("RIGHT", refreshBtn, "LEFT", -6, 0)
@@ -424,7 +448,7 @@ function OUI.AddResaleLines(d)
     GameTooltip:AddLine(TR("Revente (gain par jour = bénéfice par unité × ventes par jour)"), 1, 0.82, 0)
     for _, c in ipairs(d.cands) do
         local per = c.r.profit / ((d.offer and d.offer.qty) or 1)
-        local left = MK.ColorLabel(c.key) .. (c.key == d.where and U.Color(U.colors.good, TR("  (conseillé)")) or "")
+        local left = MK.ColorLabel(c.key) .. (c.key == d.where and U.Color(U.colors.good, TR("  (revente)")) or "")
         local right = U.Money(c.unit, true) .. "  " .. MK.SalesText(c.spd)
             .. (c.gday and ("  ·  " .. U.Money(math.floor(c.gday + 0.5), true, true) .. TR("/j")) or "")
         GameTooltip:AddDoubleLine(left, right, 1, 1, 1, 1, 1, 1)
