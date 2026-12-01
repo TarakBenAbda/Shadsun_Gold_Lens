@@ -175,6 +175,7 @@ def main():
             cp.write(f)
 
         T.JOURNAL = os.path.join(tmp, "journal_maj.txt")   # jamais dans le dossier de l'outil
+        T.JOURNAL_STATS = os.path.join(tmp, "journal_indicateurs.txt")
 
         # 1. test
         rc = T.main(["test", "--config", ini])
@@ -276,8 +277,32 @@ def main():
         out = os.path.join(addons, T.MODULE)
         runs = T.journal_runs()
         check("Journal : mise à jour réussie notée « RÉSULTAT : OK »", runs and runs[-1]["ok"] is True and any("Module écrit" in l for l in runs[-1]["lines"]), runs and runs[-1])
-        check("Indicateurs Forever AH injoignables : mise à jour réussie quand même, message clair (0.16)",
-              rc == 0 and any("indicateurs Forever AH indisponibles" in l for l in runs[-1]["lines"]), runs[-1]["lines"][-8:])
+        check("Mise à jour des prix (1.8.3) : sans lecture de Forever AH (indicateurs à part)",
+              rc == 0 and not any("Forever AH" in l for l in runs[-1]["lines"]), runs[-1]["lines"][-8:])
+        with open(os.path.join(out, "Prix.lua"), encoding="utf-8") as f:
+            prix_before = f.read()
+        rs = T.main(["indicateurs", "--config", ini])
+        sruns = T.journal_runs(T.JOURNAL_STATS)
+        check("Indicateurs, Forever AH injoignable : échec noté dans leur propre journal, message clair",
+              rs == 1 and sruns and sruns[-1]["kind"] == "indicateurs" and sruns[-1]["ok"] is False
+              and any("indicateurs Forever AH indisponibles" in l for l in sruns[-1]["lines"])
+              and any("anciennes données conservées" in l for l in sruns[-1]["lines"]), sruns and sruns[-1]["lines"][-6:])
+        with open(os.path.join(out, "Prix.lua"), encoding="utf-8") as f:
+            check("Indicateurs en échec : Prix.lua intact ; journal des prix inchangé", f.read() == prix_before
+                  and T.journal_runs()[-1]["kind"] == "prix" and T.last_ok_time(kind="indicateurs") == 0)
+        # Rythme des indicateurs : 3 h ; après un échec 10 min, puis 30 min au-delà d'une heure de panne
+        pl = T.StatsPlanner(1000.0)
+        ok1 = (not pl.due(1000 + 3 * 3600 - 1)) and pl.due(1000 + 3 * 3600)
+        pl.started(20000); pl.finished(1, 20005)
+        ok2 = pl.next_due() == 20000 + 600
+        pl.started(20600); pl.finished(T.STATS_PARTIAL, 20610)
+        ok3 = pl.next_due() == 20600 + 600 and pl.fail_since == 20000
+        pl.started(20000 + 3700); pl.finished(1, 23710)
+        ok4 = pl.next_due() == 23700 + 1800
+        pl.started(25500); pl.finished(0, 25520)
+        ok5 = pl.next_due() == 25520 + 3 * 3600 and pl.fail_since == 0
+        check("Rythme des indicateurs : 3 h ; échec → 10 min, puis 30 min après une heure ; réussite → 3 h", ok1 and ok2 and ok3 and ok4 and ok5,
+              (ok1, ok2, ok3, ok4, ok5))
         import sqlite3
         hp = os.path.join(tmp, "cache", T.HISTORY_FILE)
         con = sqlite3.connect(hp)
@@ -401,6 +426,8 @@ def main():
         with open(T.JOURNAL, "w", encoding="utf-8") as f:
             f.write("===== %s · tâche planifiée =====\nRÉSULTAT : OK\n" % time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now0 - 1800)))
 
+        SCALLS = []
+
         def simulate(times, results=None):
             """times : horloge de chaque tour ; results : codes des mises à jour."""
             calls, it, res = [], iter(times), list(results or [])
@@ -416,7 +443,8 @@ def main():
             def runner(cfg):
                 calls.append(clock_val[0])
                 return res.pop(0) if res else 0
-            T.cmd_loop(ini, 60, ticks=len(times), sleep=sleep, runner=runner, clock=clock)
+            T.cmd_loop(ini, 60, ticks=len(times), sleep=sleep, runner=runner, clock=clock,
+                       stats_runner=lambda cfg: (SCALLS.append(clock_val[0]), 0)[1])
             return calls
 
         # Dernière réussite il y a 30 min : rien avant 60 min, puis une mise à jour, puis attente d'une heure
@@ -425,6 +453,9 @@ def main():
               len(c) == 2 and abs(c[0] - (now0 + 1830)) < 1 and abs(c[1] - (now0 + 5450)) < 1, [round(x - now0) for x in c])
         st = T.loop_state()
         check("Boucle : battement de cœur écrit (prochaine mise à jour, intervalle)", st and st["interval"] == 60 and st["next"] > st["last_ok"], st)
+        check("Boucle : indicateurs lus en parallèle dès le début (aucune lecture réussie notée), une seule fois",
+              len(SCALLS) == 1 and abs(SCALLS[0] - now0) < 1 and st.get("stats_next", 0) >= now0 + 3 * 3600 - 1,
+              ([round(x - now0) for x in SCALLS], st))
         # Échec : nouvelle tentative 15 min après, pas avant
         with open(T.JOURNAL, "w", encoding="utf-8") as f:
             f.write("")

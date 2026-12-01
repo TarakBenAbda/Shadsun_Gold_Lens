@@ -212,10 +212,11 @@ if lua:
     check("Module chargé en Lua 5.1 : HDV Horde 113, Étoffe 95 pc", r.stdout.split() == ["Forever", "AH", "113", "95", str(20 + 2589 % 7)],
           r.stdout + r.stderr)
 if lua:
-    r = subprocess.run([lua, "-e", 'dofile(%r); local m = ShadsunGoldLensExternal; local v = m.markets.H.s[2589]; '
-                        'print(m.statsSource, math.floor(v / 100000), v %% 100000)' % prix], capture_output=True, text=True)
-    check("Module : indicateurs Forever AH (valeur habituelle 99 pc, 12,5 ventes/j → 125)",
-          r.stdout.split() == ["Forever", "AH", "99", "125"], r.stdout + r.stderr)
+    ind = os.path.join(os.path.dirname(prix), E.STATS_FILE)
+    r = subprocess.run([lua, "-e", 'dofile(%r); local m = ShadsunGoldLensExternalStats; local v = m.markets.H.s[2589]; '
+                        'print(m.source, math.floor(v / 100000), v %% 100000, m.markets.H.st > 0)' % ind], capture_output=True, text=True)
+    check("Indicateurs.lua : indicateurs Forever AH à part (valeur habituelle 99 pc, 12,5 ventes/j → 125, heure de lecture)",
+          r.stdout.split() == ["Forever", "AH", "99", "125", "true"], r.stdout + r.stderr)
 check("Module : historique local enregistré dans le dossier de données", os.path.isfile(os.path.join(core.data_dir(), "cache", E.HISTORY_FILE)))
 # Prix Blizzard + indicateurs Forever AH (sans clé)
 st_ind = E.fetch_stats(ecfg, {"A": 110, "N": 116}, log=lambda *a: None)
@@ -255,11 +256,19 @@ E.ATTEMPTS = _att
 # Module : heure de lecture des indicateurs (st) pour l'add-on
 _outd = os.path.join(TMP, "module_st")
 E.write_module(_outd, "16001", {"generated": int(time.time()), "region": "eu", "ruleset": "PvP", "source": "API Blizzard"},
-               {"A": {"house": 110, "time": int(time.time()), "total": 1, "items": {2589: (95, 3)},
-                      "stats": {2589: (99, 125)}, "stats_time": 1764500000}})
-with open(os.path.join(_outd, "Prix.lua"), encoding="utf-8") as f:
+               {"A": {"house": 110, "time": int(time.time()), "total": 1, "items": {2589: (95, 3)}}})
+with open(os.path.join(_outd, E.MODULE + ".toc"), encoding="utf-8") as f:
+    _toc = f.read()
+check("Module 1.8.3 : .toc avec Prix.lua puis Indicateurs.lua ; fichier d'indicateurs vide créé",
+      "Prix.lua\nIndicateurs.lua" in _toc.replace("\r\n", "\n") and os.path.isfile(os.path.join(_outd, E.STATS_FILE)), _toc)
+E.write_stats_module(_outd, {"generated": int(time.time()), "region": "eu"}, {"A": {"house": 110, "st": 1764500000, "s": {2589: (99, 125)}}})
+with open(os.path.join(_outd, E.STATS_FILE), encoding="utf-8") as f:
     _txt = f.read()
-check("Module : « markets.A.st = » heure de lecture des indicateurs", "ShadsunGoldLensExternal.markets.A.st = 1764500000" in _txt)
+check("Indicateurs.lua : HDV, heure de lecture et indicateurs", "ShadsunGoldLensExternalStats.markets.A = { house = 110, st = 1764500000, s = s }" in _txt
+      and "[2589]=9900125" in _txt, _txt[:400])
+with open(os.path.join(_outd, "Prix.lua"), encoding="utf-8") as f:
+    check("Prix.lua sans indicateurs (fichier à part)", ".s = s" not in f.read())
+check("Écriture sans fichier temporaire restant", not any(n.endswith(".tmp") for n in os.listdir(_outd)), os.listdir(_outd))
 st = core.prices_status(addons)
 check("État des prix lu dans le module (source, 3 HDV, annonces)", st and st["source"] == "Forever AH"
       and sorted(st["markets"]) == ["A", "H", "N"] and st["markets"]["A"]["house"] == 110, st)
@@ -357,6 +366,20 @@ time.sleep(0.6)
 check("Boucle : nouvel essai après le délai de reprise", len(fails) >= 2, fails)
 sch2.stop()
 E.RETRY = E_RETRY
+# Indicateurs : fil séparé (1.8.3), lecture tout de suite si jamais lus, puis rythme de 3 h
+sruns, sev = [], []
+ss = core.StatsScheduler(runner=lambda o: sruns.append(o) or E.STATS_PARTIAL, on_event=lambda t_, d: sev.append((t_, d.get("kind"))), tick=0.05)
+ss.plan.last_ok = 0
+ss.start()
+time.sleep(0.3)
+check("Indicateurs : première lecture lancée seule, événements marqués « indicateurs »",
+      sruns == ["indicateurs Forever AH"] and ("fin", "indicateurs") in sev, (sruns, sev))
+check("Indicateurs : lecture partielle = échec pour le rythme, nouvel essai dans 10 min",
+      ss.last_code == E.STATS_PARTIAL and abs(ss.next_due - (ss.plan.last_try + 600)) < 1, ss.next_due - ss.plan.last_try)
+ss.update_now()
+time.sleep(0.3)
+check("Indicateurs : « Mettre à jour maintenant » relance aussi la lecture", sruns[-1] == "indicateurs (manuel)", sruns)
+ss.stop()
 
 # --- Instance unique -------------------------------------------------------------------
 l1 = core.acquire_instance_lock()

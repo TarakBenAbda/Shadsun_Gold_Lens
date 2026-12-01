@@ -44,6 +44,17 @@ if __name__ == "__main__" and "--maj" in sys.argv:
         sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
     sys.exit(core.run_update_inline(origin))
 
+# --- Mode sans fenêtre : lecture des indicateurs Forever AH (1.8.3) -----------
+if __name__ == "__main__" and "--indicateurs" in sys.argv:
+    origin = "indicateurs Forever AH"
+    if "--origine" in sys.argv:
+        i = sys.argv.index("--origine")
+        if i + 1 < len(sys.argv):
+            origin = sys.argv[i + 1]
+    if sys.stdout is None or sys.stderr is None:
+        sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    sys.exit(core.run_stats_inline(origin))
+
 import tkinter as tk                                     # noqa: E402
 from tkinter import ttk, filedialog, messagebox          # noqa: E402
 
@@ -320,7 +331,7 @@ KEY_GUIDE = [
 class App:
     STEPS = ["Installation", "Source des prix", "Mon marché", "Mise à jour automatique"]
 
-    def __init__(self, root, background=False, scheduler_runner=None, start_scheduler=True, check_online=True,
+    def __init__(self, root, background=False, scheduler_runner=None, start_scheduler=True, check_online=True, stats_runner=None,
                  installed_from=None, updated=False):
         self.root = root
         self.q = queue.Queue()
@@ -339,8 +350,15 @@ class App:
         self.scheduler = core.Scheduler(int(self.cfg["outil"].get("intervalle_minutes", "60") or 60),
                                         runner=scheduler_runner, on_event=lambda t, d: self.q.put(("sched", t, d)))
         self.scheduler.enabled = self.cfg["outil"].get("auto_horaire", "1") == "1" and core.is_ready(self.cfg)
+        # Indicateurs Forever AH : fil séparé, rythme propre (1.8.3)
+        if stats_runner is None and scheduler_runner is not None:
+            stats_runner = lambda origin: 0      # tests : pas de vrai processus
+        self.stats_scheduler = core.StatsScheduler(runner=stats_runner,
+                                                   on_event=lambda t_, d: self.q.put(("sched", t_, d)))
+        self.stats_scheduler.enabled = self.scheduler.enabled
         if start_scheduler:
             self.scheduler.start()
+            self.stats_scheduler.start()
         if HAS_TRAY and self.cfg["outil"].get("zone_notification", "1") == "1":
             self._start_tray()
         if core.is_ready(self.cfg):
@@ -1051,6 +1069,7 @@ class App:
         self.update_now()                  # d'abord la mise à jour demandée (une seule exécution)
         self.scheduler.set_interval(interval)
         self.scheduler.enabled = w["auto"].get()
+        self.stats_scheduler.enabled = w["auto"].get()
         self.show_main()
         if notes:
             messagebox.showinfo(core.APP_NAME, "\n".join(notes))
@@ -1096,13 +1115,13 @@ class App:
         src = t("Forever AH") if c["source"].get("type") == "foreverah" else t("API Blizzard")
         lines = [t("Source : %s  ·  Type de serveur : %s (%s)") % (src, E.ruleset_label(c["marche"].get("type_marche", "")),
                                                               c["marche"].get("region", "eu").upper()),
-                 t("Dernière mise à jour réussie : %s") % (I18N.date(sch.last_ok)
-                                                        if sch.last_ok else t("aucune"))]
+                 t("Prix : dernière mise à jour réussie %s") % (I18N.date(sch.last_ok) if sch.last_ok else t("aucune"))]
+        # Trois lignes au plus dans le cadre : prochaine mise à jour sur la ligne des prix (1.8.3)
         if sch.enabled and sch.next_due:
-            lines.append(t("Prochaine mise à jour : vers %s (toutes les %d min)") % (
-                time.strftime("%H:%M", time.localtime(max(sch.next_due, now))), sch.interval // 60))
+            lines[-1] += t(" · Prochaine mise à jour : vers %s") % time.strftime("%H:%M", time.localtime(max(sch.next_due, now)))
         elif not sch.enabled:
-            lines.append(t("Mise à jour automatique désactivée (Paramètres, étape 4)."))
+            lines[-1] += t(" · automatique désactivé (Paramètres, étape 4)")
+        lines.append(self._stats_line(now))
         self.lbl_info.configure(text="\n".join(lines))
         text, action = core.addon_offer(addons, self._online)
         if self.busy_online:
@@ -1114,6 +1133,28 @@ class App:
         self._draw_versions()
         self.banner_btn.set_visible(action is not None)
         self.btn_update.configure(state="disabled" if (self.busy_update or sch.running) else "normal")
+
+    def _stats_line(self, now):
+        """« Indicateurs Forever AH : lus il y a 2 h 05 · prochaine lecture vers 14:10 » (1.8.3)."""
+        c = self.cfg
+        if c["outil"].get("indicateurs", "1").strip() == "0":
+            return t("Indicateurs Forever AH : désactivés.")
+        if c["source"].get("type") == "foreverah":
+            return t("Indicateurs Forever AH : lus avec les prix.")
+        ss = core.stats_status(c["wow"].get("addons", ""))
+        sts = [m["st"] for m in (ss or {}).get("markets", {}).values()]
+        st = self.stats_scheduler
+        if st.running:
+            state = t("lecture en cours…")
+        elif sts:
+            state = t("lus %s") % core.ago(min(sts), now)
+        else:
+            state = t("pas encore lus")
+        if st.last_code not in (None, 0) and not st.running:
+            state += t(" · dernier essai en échec")
+        if st.enabled and st.next_due and not st.running:
+            state += t(" · prochaine lecture vers %s") % time.strftime("%H:%M", time.localtime(max(st.next_due, now)))
+        return t("Indicateurs Forever AH : %s") % state
 
     def _draw_versions(self):
         """« Application 1.6.0 · à jour   Add-on 0.15.0 · 0.16.0 disponible » en couleurs."""
@@ -1213,6 +1254,8 @@ class App:
             return
         self.busy_update = True
         self.scheduler.update_now()
+        if self.stats_scheduler.is_alive() and not self.stats_scheduler.running:
+            self.stats_scheduler.update_now()
         self.refresh_main()
 
     def open_addons(self):
@@ -1307,15 +1350,12 @@ class App:
         txt.pack(fill="both", expand=True, padx=10, pady=(10, 6))
 
         def load():
-            try:
-                with open(E.JOURNAL, encoding="utf-8", errors="replace") as f:
-                    lines = f.readlines()[-400:]
-            except OSError:
-                lines = ["Journal vide pour l'instant.\n"]
+            # Prix et indicateurs : deux journaux, affichés ensemble par heure (1.8.3)
+            lines = E.journal_lines_merged(400) or [t("Journal vide pour l'instant.") + "\n"]
             txt.configure(state="normal")
             txt.delete("1.0", "end")
             for ln in lines:
-                tag = "ok" if ln.startswith(("RÉSULTAT : OK", "RESULT: OK")) else ("err" if ln.startswith(("RÉSULTAT : ERREUR", "RESULT: ERROR")) else
+                tag = "ok" if ln.startswith(("RÉSULTAT : OK", "RESULT: OK")) else ("err" if ln.startswith(("RÉSULTAT : ERREUR", "RESULT: ERROR", "RÉSULTAT : PARTIEL", "RESULT: PARTIAL")) else
                                                                   ("head" if ln.startswith("=====") else None))
                 txt.insert("end", ln, tag)
             txt.tag_configure("ok", foreground=GREEN)
@@ -1388,6 +1428,7 @@ class App:
     def quit(self):
         self.quitting = True
         self.scheduler.stop()
+        self.stats_scheduler.stop()
         self._stop_tray()
         self.root.destroy()
 
@@ -1426,6 +1467,8 @@ class App:
                     keys = [k for k, _, _ in E.RULESETS]
                     self.cb_rs.current(keys.index(key))
                     self._rs_changed(key)
+        elif kind == "sched" and (ev[2] or {}).get("kind") == "indicateurs":
+            self.refresh_main()                 # indicateurs : seulement la ligne d'état
         elif kind == "sched":
             phase, d = ev[1], ev[2]
             if phase == "debut":

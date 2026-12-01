@@ -124,8 +124,9 @@ def displayed(g):
 EXCL_VAL = {"Mettre à jour maintenant", "Journal", "Paramètres", "Dossier AddOns", "Quitter",
             "Segoe UI", "Palatino Linotype", "Monotype Corsiva", "Aurelia Shadsun", "PvP · Europe", "Shadsun Gold Lens",
             "Shadsun Gold Lens - prix HDV", "Forever AH ", "Basic ", "Bearer ", "PID ne %d", "Tarak Ben Abda",
-            "mise à jour", "mise à jour horaire", "mise à jour manuelle", "boucle horaire", "tâche planifiée"}
-EXCL_PAT = re.compile(r"## Interface|statsSource|local function S|do local d|ShadsunGoldLensExternal|^S\(|^local [svd] =|^\s*<|\$ErrorActionPreference|\$t=|ShadsunGoldLens/%s|\"%s\" boucle|^RESULT: |^; Shadsun|WScript")
+            "mise à jour", "mise à jour horaire", "mise à jour manuelle", "boucle horaire", "tâche planifiée",
+            "indicateurs Forever AH", "indicateurs (manuel)", "indicateurs ", "RÉSULTAT : PARTIEL"}
+EXCL_PAT = re.compile(r"## Interface|statsSource|local function S|do local d|do local s|ShadsunGoldLensExternal|^S\(|^local [svd] =|^\s*<|\$ErrorActionPreference|\$t=|ShadsunGoldLens/%s|\"%s\" boucle|^RESULT: |^; Shadsun|WScript")
 
 
 def scan(fn):

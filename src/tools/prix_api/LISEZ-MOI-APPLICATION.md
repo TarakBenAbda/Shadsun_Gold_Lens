@@ -75,7 +75,13 @@ Le décor reprend le personnage et le logo de Shadsun Gold Lens : fond bleu nuit
 | Simple (par défaut) | Forever AH (forever-ah.com) | Rien | Site gratuit qui lit l'API Battle.net. Environ une requête par seconde au plus, comme le site le demande. La mention « Prix : Forever AH (forever-ah.com) » est affichée dans l'application et dans l'add-on. |
 | Avancé | API Blizzard | Un compte développeur (gratuit) | Ne dépend d'aucun site tiers. Chaque joueur crée sa propre clé : une clé secrète ne se partage pas. |
 
-Les **indicateurs** (ventes par jour, valeur habituelle) viennent toujours de Forever AH, même en mode Avancé : l'API Blizzard ne les fournit pas. Chaque page en erreur est redemandée (3 essais). Si Forever AH reste en panne, l'application reprend la dernière lecture réussie, quel que soit son âge : les colonnes ne restent pas vides. L'âge est noté dans le journal et affiché en jeu (« ventes/j il y a 3 h » ; en orange au-delà d'un jour, signe d'une panne). Pour ne pas les télécharger : `indicateurs = 0` dans la section `[outil]`. Ils sont relus au plus toutes les 6 heures en mode Avancé ; la première lecture prend environ 25 secondes par HDV (le site sert sa table par pages de 200 lignes, au rythme d'une requête par seconde).
+Les **indicateurs** (ventes par jour, valeur habituelle) viennent toujours de Forever AH, même en mode Avancé : l'API Blizzard ne les fournit pas. En mode Avancé, ils sont mis à jour **séparément des prix**, en parallèle, et écrits dans leur propre fichier (`AddOns\ShadsunGoldLens_Prix\Indicateurs.lua`) :
+- les prix Blizzard sont écrits dès qu'ils sont téléchargés, sans attendre Forever AH ;
+- les indicateurs sont relus toutes les **3 heures** (ce sont des moyennes sur 14 jours) ;
+- en cas d'échec, nouvel essai **10 minutes** plus tard, puis toutes les **30 minutes** si la panne dure plus d'une heure ; chaque page en erreur est redemandée (3 essais) ;
+- les anciens indicateurs restent en place tant qu'une lecture n'a pas réussi : les colonnes ne restent jamais vides. Leur âge est affiché dans la fenêtre (« Indicateurs Forever AH : lus il y a 2 h ») et en jeu (« ventes/j il y a 2 h » ; en orange au-delà d'un jour, signe d'une panne).
+
+Leurs lectures sont notées dans `journal_indicateurs.txt` ; la fenêtre « Journal » montre les deux journaux ensemble. Pour ne pas les télécharger : `indicateurs = 0` dans la section `[outil]`. En mode Simple, ils arrivent avec les prix.
 
 Si Forever AH change ou ferme, le journal l'indique. Il suffit alors de passer en mode Avancé dans « Paramètres ».
 

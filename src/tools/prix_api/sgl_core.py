@@ -40,7 +40,7 @@ import sgl_i18n as I18N
 from sgl_i18n import t as _t
 
 APP_NAME = "Shadsun Gold Lens"
-APP_VERSION = "1.8.2"
+APP_VERSION = "1.8.3"
 APP_ID = "ShadsunGoldLens"
 FLAVOR = "_forever_"
 PORTAL_URL = "https://develop.battle.net/access/clients"
@@ -83,6 +83,7 @@ def setup_engine():
     d = data_dir()
     E.CACHE_ROOT = d
     E.JOURNAL = os.path.join(d, "journal_maj.txt")
+    E.JOURNAL_STATS = os.path.join(d, "journal_indicateurs.txt")
     E.ETAT_BOUCLE = os.path.join(d, "boucle_etat.json")
     E.VERROU_BOUCLE = os.path.join(d, "boucle.verrou")
     E.DEMANDE_MAJ = os.path.join(d, "maj_demandee")
@@ -675,7 +676,7 @@ def bootstrap_install(argv, launcher=None):
     SGL_PORTABLE=1. / Returns True when this process should exit."""
     if not FROZEN or os.environ.get("SGL_PORTABLE") == "1" or running_from_install():
         return False
-    if any(a in argv for a in ("--maj", "--remplacer")):
+    if any(a in argv for a in ("--maj", "--indicateurs", "--remplacer")):
         return False
     launcher = launcher or (lambda cmd: subprocess.Popen(cmd, close_fds=True))
     cur = installed_version()
@@ -945,9 +946,23 @@ def run_update_inline(origin="mise à jour"):
     return E.run_logged(lambda: (E.banner(), E.cmd_update(cfg, _Args()))[1], origin)
 
 
-def run_update_process(origin="mise à jour horaire", timeout=None):
+def run_stats_inline(origin="indicateurs Forever AH"):
+    """Lecture des indicateurs dans ce processus, notée au journal (--indicateurs)."""
+    setup_engine()
+    cfg = engine_config()
+    if E.run_kind(origin) != "indicateurs":
+        origin = "indicateurs " + origin
+    return E.run_logged(lambda: (E.banner(), E.cmd_stats(cfg, _Args()))[1], origin)
+
+
+def run_stats_process(origin="indicateurs Forever AH", timeout=None):
+    """Lance « --indicateurs » dans un processus séparé sans fenêtre ; code de retour."""
+    return run_update_process(origin, timeout, flag="--indicateurs")
+
+
+def run_update_process(origin="mise à jour horaire", timeout=None, flag="--maj"):
     """Lance « --maj » dans un processus séparé sans fenêtre ; code de retour."""
-    cmd = launch_command("--maj", "--origine", origin)
+    cmd = launch_command(flag, "--origine", origin)
     flags = 0x08000000 if IS_WIN else 0   # CREATE_NO_WINDOW
     try:
         return subprocess.run(cmd, timeout=timeout or E.WATCHDOG + 120, creationflags=flags,
@@ -1027,6 +1042,85 @@ class Scheduler(threading.Thread):
                 self.next_due = 0
             self._wake.wait(self.tick)
             self._wake.clear()
+
+
+class StatsScheduler(threading.Thread):
+    """Indicateurs Forever AH (1.8.3) : fil séparé des prix, rythme de
+    E.StatsPlanner (3 h ; après un échec 10 min, puis 30 min). update_now()
+    force une lecture. Événements on_event(type, données) avec kind « indicateurs ».
+    Separate thread for Forever AH indicators."""
+
+    def __init__(self, runner=None, on_event=None, clock=time.time, tick=None):
+        super().__init__(daemon=True)
+        self.runner = runner or run_stats_process
+        self.on_event = on_event or (lambda *a: None)
+        self.clock = clock
+        self.tick = E.TICK if tick is None else tick
+        self._stop = threading.Event()
+        self._wake = threading.Event()
+        self._now = False
+        self.enabled = True
+        self.running = False
+        self.last_code = None
+        self.plan = E.StatsPlanner(E.last_ok_time(kind="indicateurs"))
+
+    @property
+    def last_ok(self):
+        return self.plan.last_ok
+
+    @property
+    def next_due(self):
+        return self.plan.next_due() if self.enabled else 0
+
+    def update_now(self):
+        self._now = True
+        self._wake.set()
+
+    def stop(self):
+        self._stop.set()
+        self._wake.set()
+
+    def run(self):
+        prev = self.clock()
+        not_before = 0.0
+        while not self._stop.is_set():
+            now = self.clock()
+            if now - prev > 300:
+                not_before = now + 90        # réveil du PC : laisser revenir le réseau
+            prev = now
+            go = self._now or (self.enabled and self.plan.due(now) and now >= not_before)
+            if go:
+                forced = self._now
+                self._now = False
+                self.plan.started(now)
+                self.running = True
+                self.on_event("debut", {"force": forced, "kind": "indicateurs"})
+                code = self.runner("indicateurs (manuel)" if forced else "indicateurs Forever AH")
+                self.running = False
+                self.last_code = code
+                self.plan.finished(code, self.clock())
+                self.on_event("fin", {"code": code, "kind": "indicateurs"})
+                prev = self.clock()
+            self._wake.wait(self.tick)
+            self._wake.clear()
+
+
+def stats_status(addons):
+    """{generated, markets: {A: {st, n}}} lu dans Indicateurs.lua, ou None."""
+    p = os.path.join(addons or "", E.MODULE, E.STATS_FILE)
+    out = {"generated": None, "markets": {}}
+    try:
+        with open(p, encoding="utf-8") as f:
+            for line in f:
+                g = re.search(r"ShadsunGoldLensExternalStats = \{ version = 1, generated = (\d+)", line)
+                if g:
+                    out["generated"] = int(g.group(1))
+                m = re.match(r"ShadsunGoldLensExternalStats\.markets\.(\w) = \{ house = (\d+), st = (\d+)", line)
+                if m:
+                    out["markets"][m.group(1)] = {"house": int(m.group(2)), "st": int(m.group(3))}
+    except OSError:
+        return None
+    return out if out["generated"] else None
 
 
 # -----------------------------------------------------------------------------

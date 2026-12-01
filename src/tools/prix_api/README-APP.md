@@ -70,7 +70,13 @@ No developer account, no Python, no folder to copy.
 | Simple (default) | Forever AH (forever-ah.com) | nothing | Free site that reads the Battle.net API. About one request per second at most, as the site asks. Credited "Prices: Forever AH (forever-ah.com)" in the app and the add-on. |
 | Advanced | Blizzard API | a developer account (free) | Does not depend on any third-party site. Each player creates their own key: a secret key is never shared. |
 
-The **indicators** (sales per day, market value) always come from Forever AH, even in Advanced mode: the Blizzard API does not provide them. Each failing page is retried (3 attempts). If Forever AH stays down, the app reuses the last successful read, whatever its age, so the columns are never empty. The age is written in the log and shown in game ("sales/day 3 h ago"; orange after one day, a sign of an outage). To skip them: `indicateurs = 0` in the `[outil]` section. In Advanced mode they are reread at most every 6 hours; the first read takes about 25 seconds per AH (pages of 200 rows, one request per second).
+The **indicators** (sales per day, market value) always come from Forever AH, even in Advanced mode: the Blizzard API does not provide them. In Advanced mode they are updated **separately from the prices**, in parallel, into their own file (`AddOns\ShadsunGoldLens_Prix\Indicateurs.lua`):
+- Blizzard prices are written as soon as they are downloaded, without waiting for Forever AH;
+- indicators are reread every **3 hours** (they are 14-day averages);
+- on failure, a new attempt **10 minutes** later, then every **30 minutes** if the outage lasts more than an hour; each failing page is retried (3 attempts);
+- the old indicators stay in place until a read succeeds, so the columns are never empty. Their age is shown in the window ("Forever AH indicators: read 2 h ago") and in game ("sales/day 2 h ago"; orange after one day, a sign of an outage).
+
+Their reads are logged in `journal_indicateurs.txt`; the "Log" window shows both logs together. To skip them: `indicateurs = 0` in the `[outil]` section. In Simple mode they come with the prices.
 
 ## Realm types and AHs
 

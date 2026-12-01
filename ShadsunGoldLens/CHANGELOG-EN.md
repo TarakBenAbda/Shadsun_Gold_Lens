@@ -2,6 +2,14 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.18.3 and app 1.8.3 — December 1, 2026
+
+Prices and Forever AH indicators are now updated separately: a Forever AH outage no longer delays Blizzard prices.
+
+- **App (Advanced mode, Blizzard key)**: two independent updates running in parallel, each with its own safety timeout. **Blizzard prices**: every hour (unchanged), written to `Prix.lua` as soon as they are downloaded. **Forever AH indicators**: every **3 hours**, written to their own file, `Indicateurs.lua`. On failure: new attempt after **10 minutes**, then every **30 minutes** if the outage lasts more than an hour; back to 3 hours after a successful read. The old indicators stay until a read succeeds. Files are written to a temporary name, then renamed. Main window: "Forever AH indicators: read … ago · next read around …"; "Update now" triggers both. Separate indicators log (`journal_indicateurs.txt`), shown with the prices log in the "Log" window; "PARTIAL" result when an AH keeps an old read.
+- **Simple mode (Forever AH)**: unchanged for you; indicators come with the prices, now in `Indicateurs.lua`.
+- **Add-on**: reads the indicators from `Indicateurs.lua` (older modules still work).
+
 ## 0.18.2 and app 1.8.2 — December 1, 2026
 
 Forever AH indicators (sales per day, market value) now survive site outages (HTTP 500 / 503 errors on November 30 and December 1).

@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.18.2 et application 1.8.2
+# Rapport de tests — Shadsun Gold Lens 0.18.3 et application 1.8.3
 
 Auteur : Tarak Ben Abda — 1er décembre 2026.
 
@@ -434,6 +434,18 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 | Application : 303 textes relevés (fenêtre, assistant, guide, moteur), tous traduits et passés par la traduction (`check_traductions_app.py`) | réussi |
 | Application en anglais : 4 étapes de l'assistant, guide de la clé, fenêtre principale sans texte français | réussi |
 | Journal en anglais : « RESULT: OK » reconnu, messages traduits | réussi |
+
+### Add-on 0.18.3 et application 1.8.3 (prix et indicateurs séparés)
+
+| Vérification | Résultat |
+|---|---|
+| Mise à jour des prix : aucune requête à Forever AH ; `.toc` avec `Prix.lua` puis `Indicateurs.lua` ; fichier d'indicateurs vide créé ; aucun fichier temporaire restant | réussi |
+| Commande `indicateurs`, Forever AH injoignable : code 1, journal des indicateurs à part, « anciennes données conservées », `Prix.lua` intact | réussi |
+| `Indicateurs.lua` : HDV, heure de lecture, valeurs ; lu en Lua 5.1 | réussi |
+| Rythme : 3 h ; échec → 10 min, puis 30 min après une heure de panne ; lecture partielle = échec ; réussite → 3 h | réussi |
+| Boucle de la tâche planifiée : indicateurs lancés en parallèle, une seule lecture à la fois | réussi |
+| Application : fil des indicateurs séparé ; « Mettre à jour maintenant » relance les deux ; ligne « Indicateurs Forever AH » (trois lignes au plus dans le cadre) | réussi |
+| Add-on : indicateurs et heure de lecture lus dans `Indicateurs.lua` ; HDV différent ignoré | réussi |
 
 ### Add-on 0.18.2 et application 1.8.2 (panne de Forever AH)
 

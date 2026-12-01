@@ -177,6 +177,8 @@ check("Fenêtre principale : prix à jour, 3 HDV avec leur numéro",
       a.lbl_state.cget("text"))
 check("Fenêtre principale : nombre d'annonces affiché", "196 937 annonces" in a.cards["A"][2].cget("text"), a.cards["A"][2].cget("text"))
 check("Fenêtre principale : prochaine mise à jour annoncée", "Prochaine mise à jour" in a.lbl_info.cget("text"), a.lbl_info.cget("text"))
+check("Fenêtre principale : ligne des indicateurs Forever AH (1.8.3), trois lignes au plus",
+      "Indicateurs Forever AH" in a.lbl_info.cget("text") and len(a.lbl_info.cget("text").split("\n")) <= 3, a.lbl_info.cget("text"))
 shot(root, "5_fenetre_principale")
 a._online = {"addon": {"version": "99.0.0", "url": "https://x/a.zip", "sha256": "0" * 64}, "app": None, "page": "https://x"}
 a.refresh_main()

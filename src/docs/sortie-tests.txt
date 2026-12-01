@@ -2,7 +2,7 @@
  Shadsun Gold Lens — tests hors jeu / offline tests
  Auteur : Tarak Ben Abda
 ======================================================================
-  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 38 ms · ≈ 554 Ko par HDV dans les SavedVariables
+  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 48 ms · ≈ 554 Ko par HDV dans les SavedVariables
 
   OK    Chargement complet de l'add-on (ordre du .toc, ADDON_LOADED, PLAYER_LOGIN)
   OK    Post-call d'infobulle enregistré une seule fois
@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.093 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.074 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -259,7 +259,7 @@
   OK    Autre serveur : aucun scan de « Forever » utilisé
   OK    Scans de plus de 30 jours supprimés au démarrage
   OK    Migrations v0.8.0 et v0.11.0 : infobulle portée de 9 à 12 lignes
-  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (38 ms)
+  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (48 ms)
   OK    Volume : mémoire des deux scans sous 3 Mo (1281 Ko)
   OK    Interface v0.8.0 : aucun caractère absent de la police du jeu
   OK    Aucune erreur interne (bloc v0.8.0)
@@ -275,6 +275,8 @@
   OK    Infobulle : « (1 en vente · Forever AH, il y a 1 h) »
   OK    Onglet Marchés : « Forever AH : 32 objets » et mention « Prix : Forever AH (forever-ah.com) »
   OK    Module sans source (ancien outil) : « API Blizzard » par défaut
+  OK    Indicateurs.lua : indicateurs et heure de lecture repris pour l'HDV Horde (0.18.3)
+  OK    Indicateurs.lua : HDV différent du module de prix ignoré
   OK    Client US, prix EU : prix API ignorés avec explication
   OK    Format inconnu : prix API ignorés
   OK    Module absent : aucune erreur, état « absent »
@@ -491,4 +493,4 @@
   OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
   OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 486 réussis, 0 échoués
+Résultat : 488 réussis, 0 échoués

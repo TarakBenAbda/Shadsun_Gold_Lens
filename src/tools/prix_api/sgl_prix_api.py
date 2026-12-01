@@ -116,11 +116,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-TOOL_VERSION = "0.17.2"
+TOOL_VERSION = "0.17.3"
 AUTHOR = "Tarak Ben Abda"
 HERE = os.path.dirname(os.path.abspath(__file__))
 JOURNAL = os.path.join(HERE, "journal_maj.txt")   # une ligne par étape de chaque mise à jour
 JOURNAL_MAX = 600                                  # lignes conservées
+# Indicateurs Forever AH : journal à part (1.8.3), car leur lecture peut tourner
+# en même temps qu'une mise à jour des prix / separate log for indicator reads
+JOURNAL_STATS = os.path.join(HERE, "journal_indicateurs.txt")
 NET_TIMEOUT = 45          # s sans aucune donnée reçue : connexion considérée comme bloquée
 REQ_DEADLINE = 240        # s au plus pour un téléchargement complet (sinon nouvelle tentative)
 ATTEMPTS = 3              # tentatives par téléchargement
@@ -146,7 +149,15 @@ FAH_BASE = "https://forever-ah.com"
 FAH_PAUSE = 1.1           # s entre deux requêtes à Forever AH (demande du site : ~1 par seconde)
 FAH_PAGE = 200            # lignes par page de /market (maximum accepté par le site ; 50 par défaut)
 FAH_CACHE_VERSION = 2     # cache 1.7.0 et avant : 50 premières lignes seulement → ignoré
-FAH_STATS_MINUTES = 360   # indicateurs (moyennes sur 14 jours) : relus au plus toutes les 6 h
+FAH_STATS_MINUTES = 170   # indicateurs (moyennes sur 14 jours) : cache un peu plus court que leur rythme
+# Indicateurs Forever AH : mise à jour séparée des prix (1.8.3), fichier à part.
+# Forever AH indicators: separate update and file (1.8.3).
+STATS_FILE = "Indicateurs.lua"
+STATS_INTERVAL = 3 * 3600   # s entre deux lectures réussies (moyennes sur 14 jours : inutile plus souvent)
+STATS_RETRY_FAST = 10 * 60  # s avant un nouvel essai après un échec, pendant la première heure de panne
+STATS_RETRY_SLOW = 30 * 60  # s ensuite (panne longue : rester correct envers le site)
+STATS_FAST_WINDOW = 3600    # s de panne avant d'espacer les essais
+STATS_PARTIAL = 3           # code de retour : indicateurs écrits, mais un HDV repris d'une lecture ancienne
 FAH_CREDIT = "Prix : Forever AH (forever-ah.com), données de l'API Battle.net de Blizzard"
 
 # Types de serveur et leurs HDV (Alliance, Horde, neutre). L'identifiant de
@@ -586,7 +597,7 @@ def fetch_market(cfg, hid, api=None, mode="total"):
             "items": items, "variants": variants}
 
 
-def fetch_stats(cfg, ids, fah=None, log=print, times=None):
+def fetch_stats(cfg, ids, fah=None, log=print, times=None, fresh=None):
     """Indicateurs de marché (valeur habituelle, ventes par jour) de Forever AH
     pour chaque HDV configuré, quelle que soit la source des prix. Facultatif :
     en cas d'échec, la dernière lecture réussie est reprise, quel que soit son
@@ -596,6 +607,7 @@ def fetch_stats(cfg, ids, fah=None, log=print, times=None):
     Market stats; on failure the last successful read is reused, whatever its age."""
     out = {}
     times = {} if times is None else times
+    fresh = set() if fresh is None else fresh
     try:
         fah = fah or ForeverAH(dict_cfg_for_fah(cfg))
         # Chaque page peut être redemandée (erreurs 500 / 503 passagères du site)
@@ -613,6 +625,7 @@ def fetch_stats(cfg, ids, fah=None, log=print, times=None):
                 m = fah.market(hid)
                 out[key] = m.get("stats") or {}
                 times[key] = int(m.get("fetched") or time.time())
+                fresh.add(key)
                 continue
             except Exception as e:
                 err = e
@@ -996,23 +1009,40 @@ def addon_interface(addons):
     return "16001"
 
 
-def write_module(outdir, interface, meta, markets):
+def write_atomic(path, text, newline="\n"):
+    """Écrit sous un nom temporaire puis renomme : le jeu ne lit jamais un
+    fichier à moitié écrit. / Write to a temp name, then rename."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline=newline) as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def write_toc(outdir, interface, src):
+    """Fichier .toc du module : Prix.lua (prix) puis Indicateurs.lua (Forever AH)."""
     os.makedirs(outdir, exist_ok=True)
-    src = meta.get("source", "API Blizzard")
     toc = ("## Interface: %s\n## Title: Shadsun Gold Lens - Prix (%s)\n"
            "## Notes: Prix des hôtels des ventes téléchargés hors du jeu par l'application Shadsun Gold Lens.\n"
-           "## Author: Shadsun\n## Version: %s\n## Dependencies: ShadsunGoldLens\n\nPrix.lua\n") % (interface, src, TOOL_VERSION)
-    with open(os.path.join(outdir, MODULE + ".toc"), "w", encoding="utf-8", newline="\r\n") as f:
-        f.write(toc)
-    has_stats = any((markets.get(k) or {}).get("stats") for k in FACTIONS)
+           "## Author: Shadsun\n## Version: %s\n## Dependencies: ShadsunGoldLens\n\nPrix.lua\n%s\n") % (
+        interface, src, TOOL_VERSION, STATS_FILE)
+    write_atomic(os.path.join(outdir, MODULE + ".toc"), toc, newline="\r\n")
+    # Indicateurs pas encore lus : fichier vide, pour que le .toc ne cite pas un fichier absent
+    sp = os.path.join(outdir, STATS_FILE)
+    if not os.path.exists(sp):
+        write_atomic(sp, "-- Shadsun Gold Lens — indicateurs Forever AH pas encore lus.\n")
+
+
+def write_module(outdir, interface, meta, markets):
+    """Prix.lua : prix des HDV (sans les indicateurs, écrits à part depuis 1.8.3)."""
+    src = meta.get("source", "API Blizzard")
+    write_toc(outdir, interface, src)
     lines = [
-        "-- Shadsun Gold Lens — prix des HDV (%s)" % src + (" — " + FAH_CREDIT if (src == SOURCES["foreverah"] or has_stats) else ""),
+        "-- Shadsun Gold Lens — prix des HDV (%s)" % src + (" — " + FAH_CREDIT if src == SOURCES["foreverah"] else ""),
         "-- Généré par sgl_prix_api.py %s le %s. Ne pas modifier : relancez l'outil." % (
             TOOL_VERSION, time.strftime("%Y-%m-%d %H:%M", time.localtime(meta["generated"]))),
         "-- Auteur de l'outil : Tarak Ben Abda – novembre 2026",
-        "ShadsunGoldLensExternal = { version = 1, generated = %d, source = %s, region = %s, rulesetName = %s, markets = {}%s }" % (
-            meta["generated"], lua_str(src), lua_str(meta["region"]), lua_str(meta["ruleset"]),
-            ", statsSource = \"Forever AH\"" if has_stats else ""),
+        "ShadsunGoldLensExternal = { version = 1, generated = %d, source = %s, region = %s, rulesetName = %s, markets = {} }" % (
+            meta["generated"], lua_str(src), lua_str(meta["region"]), lua_str(meta["ruleset"])),
         "local function S(t, s) for k, v in pairs(s) do t[k] = v end end",
     ]
     for key in FACTIONS:
@@ -1028,17 +1058,6 @@ def write_module(outdir, interface, meta, markets):
             body = ",".join("[%d]=%d" % (i, pack(*m["items"][i])) for i in part)
             # Une fonction par tranche : chaque fonction a sa propre table de constantes.
             lines.append("S(d, (function() return {%s} end)())" % body)
-        st = m.get("stats") or {}
-        if st:
-            # Indicateurs Forever AH : valeur = valeur habituelle × QBASE + ventes par jour × 10.
-            lines.append("local s = {}; ShadsunGoldLensExternal.markets.%s.s = s" % key)
-            if m.get("stats_time"):
-                # Heure de lecture des indicateurs (1.8.2) : ancienne si Forever AH était en panne
-                lines.append("ShadsunGoldLensExternal.markets.%s.st = %d" % (key, int(m["stats_time"])))
-            sids = sorted(st)
-            for start in range(0, len(sids), CHUNK):
-                body = ",".join("[%d]=%d" % (i, pack(*st[i])) for i in sids[start:start + CHUNK])
-                lines.append("S(s, (function() return {%s} end)())" % body)
         var = m.get("variants") or {}
         if var:
             # Objets vendus seulement en variantes (suffixe, bonus) : prix « dès ».
@@ -1048,8 +1067,34 @@ def write_module(outdir, interface, meta, markets):
                 body = ",".join("[%d]=%d" % (i, pack(*var[i])) for i in vids[start:start + CHUNK])
                 lines.append("S(v, (function() return {%s} end)())" % body)
         lines.append("end")
-    with open(os.path.join(outdir, "Prix.lua"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(lines) + "\n")
+    write_atomic(os.path.join(outdir, "Prix.lua"), "\n".join(lines) + "\n")
+
+
+def write_stats_module(outdir, meta, stats):
+    """Indicateurs.lua : indicateurs Forever AH (valeur habituelle, ventes par jour).
+    stats = {clé: {"house", "st" (heure de lecture), "s" {objet: (valeur, ventes×10)}}}.
+    valeur = valeur habituelle × QBASE + ventes par jour × 10 (même format que l'add-on)."""
+    lines = [
+        "-- Shadsun Gold Lens — indicateurs de marché — " + FAH_CREDIT,
+        "-- Généré par sgl_prix_api.py %s le %s. Ne pas modifier : relancez l'outil." % (
+            TOOL_VERSION, time.strftime("%Y-%m-%d %H:%M", time.localtime(meta["generated"]))),
+        "ShadsunGoldLensExternalStats = { version = 1, generated = %d, source = \"Forever AH\", region = %s, markets = {} }" % (
+            meta["generated"], lua_str(meta["region"])),
+        "local function S(t, s) for k, v in pairs(s) do t[k] = v end end",
+    ]
+    for key in FACTIONS:
+        m = stats.get(key)
+        if not m or not m.get("s"):
+            continue
+        lines.append("do local s = {}")
+        lines.append("ShadsunGoldLensExternalStats.markets.%s = { house = %d, st = %d, s = s }" % (key, int(m["house"]), int(m["st"])))
+        sids = sorted(m["s"])
+        for start in range(0, len(sids), CHUNK):
+            body = ",".join("[%d]=%d" % (i, pack(*m["s"][i])) for i in sids[start:start + CHUNK])
+            lines.append("S(s, (function() return {%s} end)())" % body)
+        lines.append("end")
+    os.makedirs(outdir, exist_ok=True)
+    write_atomic(os.path.join(outdir, STATS_FILE), "\n".join(lines) + "\n")
 
 
 def lua_str(s):
@@ -1165,6 +1210,20 @@ def money(c):
     return " ".join(parts)
 
 
+def module_dir(cfg, args):
+    """(dossier AddOns, dossier du module) ; erreur claire si AddOns est introuvable."""
+    sortie = getattr(args, "sortie", None)
+    addons = sortie and os.path.dirname(os.path.abspath(sortie)) or cfg["wow"].get("addons", "").strip()
+    outdir = sortie or os.path.join(addons, MODULE)
+    if not sortie and (not addons or not os.path.isdir(addons)):
+        raise Erreur(_t("Dossier AddOns introuvable : « %s » (paramètre « addons » de la section [wow]).") % addons)
+    return addons, outdir
+
+
+def stats_meta(cfg):
+    return {"generated": int(time.time()), "region": cfg["marche"].get("region", "eu").strip().lower() or "eu"}
+
+
 def cmd_update(cfg, args):
     src = source_of(cfg)
     m = cfg["marche"]
@@ -1175,10 +1234,7 @@ def cmd_update(cfg, args):
     mode = m.get("prix_annonce", "auto").strip()
     if mode not in ("total", "unite"):
         mode = "total"
-    addons = args.sortie and os.path.dirname(os.path.abspath(args.sortie)) or cfg["wow"].get("addons", "").strip()
-    outdir = args.sortie or os.path.join(addons, MODULE)
-    if not args.sortie and (not addons or not os.path.isdir(addons)):
-        raise Erreur(_t("Dossier AddOns introuvable : « %s » (paramètre « addons » de la section [wow]).") % addons)
+    addons, outdir = module_dir(cfg, args)
     api = ForeverAH(cfg) if src == "foreverah" else Api(cfg)
     print(_t("Source : %s") % _t(SOURCES[src]) + (" — " + _t(FAH_CREDIT) if src == "foreverah" else ""), flush=True)
     markets = {}
@@ -1193,29 +1249,22 @@ def cmd_update(cfg, args):
         print(_t("  %d annonces, %d objets, données du %s (%d s)") % (mk["total"], len(mk["items"]),
                                                                 time.strftime("%d/%m %H:%M", time.localtime(mk["time"])), time.time() - t0), flush=True)
         del mk   # libère la mémoire avant l'HDV suivant / free memory
-    # Indicateurs (ventes par jour, valeur habituelle) : Forever AH, même si les prix viennent de Blizzard
-    if cfg["outil"].get("indicateurs", "1").strip() != "0":
-        stats = {}
-        if src == "foreverah":
-            for key in markets:
-                stats[key] = api.market(markets[key]["house"]).get("stats") or {}
-        else:
-            print(_t("Indicateurs de marché (Forever AH)…"), flush=True)
-            stimes = {}
-            stats = fetch_stats(cfg, {k: markets[k]["house"] for k in markets}, times=stimes)
-            for key, t in stimes.items():
-                if key in markets:
-                    markets[key]["stats_time"] = t
-        for key, st in stats.items():
-            if key in markets and st:
-                markets[key]["stats"] = st
-        n = sum(len(markets[k].get("stats") or {}) for k in markets)
-        print(_t("  %d objets avec ventes par jour et valeur habituelle") % n if n else _t("  aucun indicateur reçu"), flush=True)
+    # Indicateurs (ventes par jour, valeur habituelle) : mise à jour séparée depuis
+    # 1.8.3 (commande « indicateurs »). Source Forever AH : déjà reçus avec les prix.
+    fah_stats = {}
+    if src == "foreverah" and cfg["outil"].get("indicateurs", "1").strip() != "0":
+        for key in markets:
+            m = api.market(markets[key]["house"])
+            if m.get("stats"):
+                fah_stats[key] = {"house": markets[key]["house"], "st": int(m.get("fetched") or time.time()), "s": m["stats"]}
     rs = ruleset_of(next(iter(ids.values())))
     meta = {"generated": int(time.time()), "region": m.get("region", "eu").strip().lower() or "eu",
             "ruleset": ruleset_label(rs, raw=True) if rs else m.get("type_serveur", ""), "source": SOURCES[src]}
     write_module(outdir, addon_interface(addons) if addons else "16001", meta, markets)
     print(_t("Module écrit : %s") % outdir)
+    if fah_stats:
+        write_stats_module(outdir, stats_meta(cfg), fah_stats)
+        print(_t("  %d objets avec ventes par jour et valeur habituelle") % sum(len(v["s"]) for v in fah_stats.values()), flush=True)
     # Historique local (pour les courbes et analyses futures) : jamais bloquant.
     if cfg["outil"].get("historique", "1").strip() != "0":
         try:
@@ -1225,6 +1274,53 @@ def cmd_update(cfg, args):
             print(_t("  (historique local non enregistré : %s)") % e)
     print(_t("En jeu : /reload (ou reconnectez-vous). Vérifiez le module « Shadsun Gold Lens - Prix » dans la liste des add-ons."))
     return 0
+
+
+def cmd_stats(cfg, args):
+    """Indicateurs Forever AH seuls (1.8.3) : écrit Indicateurs.lua, sans toucher
+    aux prix. Les anciens indicateurs restent en place tant qu'une lecture n'a
+    pas réussi ; un HDV en échec garde sa dernière lecture (avec son heure).
+    Code 0 : tout lu ; STATS_PARTIAL : écrit, mais un HDV repris d'une lecture
+    ancienne ; 1 : rien lu, fichier inchangé.
+    Forever AH indicators only; old data stays until a read succeeds."""
+    ids = configured_houses(cfg)
+    if not ids:
+        raise Erreur(_t("Aucun HDV configuré : choisissez votre type de serveur dans l'application "
+                     "(ou lancez « python sgl_prix_api.py identifier »)."))
+    if cfg["outil"].get("indicateurs", "1").strip() == "0":
+        print(_t("Indicateurs désactivés (indicateurs = 0)."))
+        return 0
+    if source_of(cfg) == "foreverah":
+        print(_t("Source Forever AH : indicateurs lus avec les prix, rien à faire."))
+        return 0
+    addons, outdir = module_dir(cfg, args)
+    print(_t("Indicateurs de marché (Forever AH)…"), flush=True)
+    times, fresh = {}, set()
+    stats = fetch_stats(cfg, ids, times=times, fresh=fresh)
+    data = {k: {"house": ids[k], "st": times[k], "s": st} for k, st in stats.items() if st and k in times}
+    if not data:
+        print(_t("  aucun indicateur reçu : fichier des indicateurs inchangé (anciennes données conservées)"), flush=True)
+        return 1
+    if not fresh:
+        print(_t("  aucune nouvelle lecture : fichier des indicateurs inchangé (anciennes données conservées)"), flush=True)
+        return 1
+    if not os.path.exists(os.path.join(outdir, MODULE + ".toc")):
+        write_toc(outdir, addon_interface(addons) if addons else "16001", _t(SOURCES[source_of(cfg)]))
+    write_stats_module(outdir, stats_meta(cfg), data)
+    n = sum(len(v["s"]) for v in data.values())
+    print(_t("  %d objets avec ventes par jour et valeur habituelle") % n, flush=True)
+    print(_t("Indicateurs écrits : %s") % os.path.join(outdir, STATS_FILE))
+    missing = [k for k in ids if k not in fresh]
+    if missing:
+        print(_t("  HDV sans nouvelle lecture : %s ; nouvel essai bientôt.") % ", ".join(str(ids[k]) for k in missing))
+        return STATS_PARTIAL
+    return 0
+
+
+def stats_retry_delay(fail_since, now):
+    """Délai avant un nouvel essai des indicateurs : 10 min pendant la première
+    heure de panne, puis 30 min. / Retry delay after a failed indicators read."""
+    return STATS_RETRY_FAST if now - fail_since < STATS_FAST_WINDOW else STATS_RETRY_SLOW
 
 
 # ---------------------------------------------------------------------------
@@ -1367,6 +1463,40 @@ def journal_trim(path=None, keep=None):
             f.writelines(lines[-keep:])
 
 
+STATS_ORIGINS = ("indicateurs", "indicators")   # libellés des lectures d'indicateurs (FR / EN)
+
+
+def run_kind(origin):
+    """« indicateurs » pour une lecture des indicateurs, sinon « prix »."""
+    return "indicateurs" if str(origin).lower().startswith(STATS_ORIGINS) else "prix"
+
+
+def journal_path(kind="prix"):
+    return JOURNAL_STATS if kind == "indicateurs" else JOURNAL
+
+
+def journal_lines_merged(limit=400):
+    """Lignes des deux journaux (prix, indicateurs), exécutions triées par heure
+    de début, pour la fenêtre « Journal ». / Both logs merged by run start."""
+    blocks = []
+    for kind in ("prix", "indicateurs"):
+        try:
+            with open(journal_path(kind), encoding="utf-8", errors="replace") as f:
+                lines = f.readlines()
+        except OSError:
+            continue
+        cur = None
+        for ln in lines:
+            m = re.match(r"^===== (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) · ", ln)
+            if m or cur is None:
+                cur = [m.group(1) if m else "", kind, []]
+                blocks.append(cur)
+            cur[2].append(ln if ln.endswith("\n") else ln + "\n")
+    blocks.sort(key=lambda b: (b[0], b[1]))
+    out = [ln for b in blocks for ln in b[2]]
+    return out[-limit:]
+
+
 def journal_runs(path=None):
     """Exécutions notées : [{start, origin, result, ok, lines}], plus récente en dernier."""
     path = path or JOURNAL
@@ -1379,7 +1509,8 @@ def journal_runs(path=None):
     for ln in lines:
         m = re.match(r"^===== (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) · (.+?) =====$", ln)
         if m:
-            cur = {"start": m.group(1), "origin": m.group(2), "result": None, "ok": None, "lines": []}
+            cur = {"start": m.group(1), "origin": m.group(2), "result": None, "ok": None, "lines": [],
+                   "kind": run_kind(m.group(2))}
             runs.append(cur)
             continue
         if cur is None:
@@ -1399,9 +1530,10 @@ RESULT_PREFIXES = ("RÉSULTAT : ", "RESULT: ")
 
 def run_logged(fn, origin):
     """Lance fn() en notant le déroulement et le résultat dans le journal."""
-    journal_trim()
+    jpath = journal_path(run_kind(origin))
+    journal_trim(jpath)
     try:
-        log = open(JOURNAL, "a", encoding="utf-8")
+        log = open(jpath, "a", encoding="utf-8")
     except OSError:
         log = None
     out, err = sys.stdout, sys.stderr
@@ -1421,7 +1553,10 @@ def run_logged(fn, origin):
     code = 1
     try:
         code = fn()
-        print(_t("RÉSULTAT : OK") if code == 0 else _t("RÉSULTAT : ERREUR (code %s)") % code)
+        if code == STATS_PARTIAL and run_kind(origin) == "indicateurs":
+            print(_t("RÉSULTAT : PARTIEL — un HDV garde sa dernière lecture, nouvel essai bientôt"))
+        else:
+            print(_t("RÉSULTAT : OK") if code == 0 else _t("RÉSULTAT : ERREUR (code %s)") % code)
     except Erreur as e:
         print(_t("\nERREUR : %s") % e)
         print(_t("RÉSULTAT : ERREUR — %s") % str(e).splitlines()[0])
@@ -1446,9 +1581,9 @@ def run_logged(fn, origin):
 # l'ouverture de session ; elle compte elle-même les heures (horloge réelle :
 # une heure dépassée pendant une veille est rattrapée au réveil) et lance
 # chaque mise à jour dans un processus séparé, avec son propre délai.
-def last_ok_time(path=None):
-    for r in reversed(journal_runs(path)):
-        if r["ok"]:
+def last_ok_time(path=None, kind="prix"):
+    for r in reversed(journal_runs(path or journal_path(kind))):
+        if r["ok"] and r.get("kind", "prix") == kind:
             try:
                 return time.mktime(time.strptime(r["start"], "%Y-%m-%d %H:%M:%S"))
             except ValueError:
@@ -1499,13 +1634,13 @@ def _lock():
     return fh
 
 
-def run_update_process(config):
+def run_update_process(config, command="maj", origin="mise à jour horaire"):
     """Une mise à jour dans un processus séparé (mémoire rendue ensuite)."""
     exe = sys.executable or "python"
     pyw = os.path.join(os.path.dirname(exe), "pythonw.exe")
     if os.name == "nt" and os.path.exists(pyw):
         exe = pyw
-    cmd = [exe, os.path.join(HERE, "sgl_prix_api.py"), "maj", "--journal", "--origine", "mise à jour horaire", "--config", config]
+    cmd = [exe, os.path.join(HERE, "sgl_prix_api.py"), command, "--journal", "--origine", origin, "--config", config]
     flags = 0x08000000 if os.name == "nt" else 0   # CREATE_NO_WINDOW
     try:
         return subprocess.run(cmd, cwd=HERE, timeout=WATCHDOG + 120, creationflags=flags,
@@ -1516,16 +1651,60 @@ def run_update_process(config):
         return 1
 
 
-def cmd_loop(config, interval_min=60, ticks=None, sleep=time.sleep, runner=None, clock=time.time):
+def run_stats_process(config):
+    return run_update_process(config, "indicateurs", "indicateurs Forever AH")
+
+
+class StatsPlanner:
+    """Rythme des indicateurs (1.8.3) : toutes les 3 h après une lecture réussie ;
+    après un échec, 10 min puis 30 min si la panne dure plus d'une heure.
+    Code STATS_PARTIAL (un HDV repris d'une lecture ancienne) = échec pour le rythme.
+    Indicators schedule: every 3 h; on failure 10 min, then 30 min."""
+
+    def __init__(self, last_ok=0.0):
+        self.last_ok, self.last_try, self.fail_since = float(last_ok or 0), 0.0, 0.0
+
+    def failed(self):
+        return self.last_try > self.last_ok
+
+    def next_due(self):
+        if self.failed():
+            return self.last_try + stats_retry_delay(self.fail_since, self.last_try)
+        return self.last_ok + STATS_INTERVAL
+
+    def due(self, now):
+        return now >= self.next_due()
+
+    def started(self, now):
+        if not self.failed():
+            self.fail_since = now
+        self.last_try = now
+
+    def finished(self, code, now):
+        if code == 0:
+            self.last_ok = now
+            self.fail_since = 0.0
+
+
+def cmd_loop(config, interval_min=60, ticks=None, sleep=time.sleep, runner=None, clock=time.time, stats_runner=None):
     """Boucle : vérifie toutes les 30 s s'il faut mettre à jour.
     ticks / sleep / runner / clock : pour les tests."""
     lock = _lock()
     if lock is None:
         return 0                       # une boucle tourne déjà
     runner = runner or run_update_process
+    stats_runner = stats_runner or run_stats_process
     interval = max(30, int(interval_min)) * 60
     started = clock()
     last_ok, last_try, prev, not_before = last_ok_time(), 0.0, started, 0.0
+    # Indicateurs Forever AH : en parallèle des prix, dans leur propre fil (1.8.3)
+    sp = StatsPlanner(last_ok_time(kind="indicateurs"))
+    stats_thread = [None]
+
+    def stats_job(t0):
+        code = stats_runner(config)
+        sp.finished(code, clock())
+
     n = 0
     try:
         while ticks is None or n < ticks:
@@ -1535,6 +1714,12 @@ def cmd_loop(config, interval_min=60, ticks=None, sleep=time.sleep, runner=None,
                 not_before = now + 90  # réveil du PC : laisser le réseau revenir
             prev = now
             asked = os.path.exists(DEMANDE_MAJ)
+            th = stats_thread[0]
+            if (th is None or not th.is_alive()) and (asked or sp.due(now)) and (asked or now >= not_before):
+                sp.started(now)
+                th = threading.Thread(target=stats_job, args=(now,), daemon=True)
+                stats_thread[0] = th
+                th.start()
             due = asked or (now - last_ok >= interval and now - last_try >= RETRY)
             if due and (asked or now >= not_before):
                 if asked:
@@ -1549,9 +1734,13 @@ def cmd_loop(config, interval_min=60, ticks=None, sleep=time.sleep, runner=None,
                 prev = now
             nxt = max(last_ok + interval, last_try + RETRY if last_try > last_ok else 0, not_before)
             _write_state({"pid": os.getpid(), "started": int(started), "check": int(now),
-                          "last_ok": int(last_ok), "next": int(nxt), "interval": interval // 60})
+                          "last_ok": int(last_ok), "next": int(nxt), "interval": interval // 60,
+                          "stats_last_ok": int(sp.last_ok), "stats_next": int(sp.next_due())})
             sleep(TICK)
     finally:
+        th = stats_thread[0]
+        if th is not None:
+            th.join(timeout=1 if ticks is not None else WATCHDOG + 120)
         try:
             lock.close()
         except OSError:
@@ -1763,7 +1952,7 @@ def main(argv=None):
         except (AttributeError, ValueError):
             pass
     ap = argparse.ArgumentParser(description=_t("Prix des HDV de WoW Forever via l'API Blizzard, pour Shadsun Gold Lens."))
-    ap.add_argument("commande", nargs="?", default="maj", choices=["maj", "test", "identifier", "verifier", "planifier", "deplanifier", "etat", "boucle"])
+    ap.add_argument("commande", nargs="?", default="maj", choices=["maj", "indicateurs", "test", "identifier", "verifier", "planifier", "deplanifier", "etat", "boucle"])
     ap.add_argument("objet", nargs="?", help=_t("ID d'objet (commande verifier)"))
     ap.add_argument("--config", default=os.path.join(HERE, "sgl_prix_api.ini"))
     ap.add_argument("--sortie", help=_t("dossier du module à écrire (par défaut : <addons>/ShadsunGoldLens_Prix)"))
@@ -1779,6 +1968,14 @@ def main(argv=None):
             banner()
             return cmd_update(load_config(args.config), args)
         return run_logged(job, origin)
+    if args.commande == "indicateurs":
+        origin = args.origine or "indicateurs Forever AH"
+        if run_kind(origin) != "indicateurs":
+            origin = "indicateurs " + origin
+        def sjob():
+            banner()
+            return cmd_stats(load_config(args.config), args)
+        return run_logged(sjob, origin)
     if args.commande == "boucle":
         try:
             minutes = float(load_config(args.config)["outil"].get("intervalle_minutes", "60") or 60)

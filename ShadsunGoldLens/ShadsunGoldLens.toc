@@ -3,7 +3,7 @@
 ## Notes: Vendor prices, scanned AH prices, vendor/AH and AH-to-AH arbitrage (WoW Forever).
 ## Notes-frFR: Prix PNJ, prix des HDV scannés, arbitrage PNJ/HDV et entre HDV (WoW Forever).
 ## Author: Shadsun
-## Version: 0.18.2
+## Version: 0.18.3
 ## X-Code-Author: Tarak Ben Abda
 ## X-License: GPLv3
 ## IconTexture: Interface\AddOns\ShadsunGoldLens\Media\icon

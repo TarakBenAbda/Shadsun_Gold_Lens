@@ -226,6 +226,20 @@ function MK.LoadExternal()
                          st = type(m.st) == "number" and m.st or nil }   -- heure de lecture des indicateurs (app 1.8.2)
         end
     end
+    -- Indicateurs Forever AH dans un fichier à part (app 1.8.3, Indicateurs.lua) :
+    -- ils remplacent ceux de Prix.lua (applications plus anciennes).
+    -- Forever AH indicators from their own file (app 1.8.3).
+    local xs = rawget(_G, "ShadsunGoldLensExternalStats")
+    if type(xs) == "table" and xs.version == 1 and type(xs.markets) == "table"
+        and not (region and type(xs.region) == "string" and xs.region:upper() ~= region) then
+        for _, key in ipairs(MK.KEYS) do
+            local m, o = xs.markets[key], out[key]
+            if o and type(m) == "table" and type(m.s) == "table" and (not m.house or not o.house or m.house == o.house) then
+                o.s = m.s
+                o.st = type(m.st) == "number" and m.st or nil
+            end
+        end
+    end
     MK.ext = out
     MK.extStatus = "ok"
     MK.extInfo = { generated = x.generated, region = x.region, ruleset = x.rulesetName, source = srcName }

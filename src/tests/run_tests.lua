@@ -1353,6 +1353,17 @@ do
         ShadsunGoldLensExternal.source = nil
         MK.LoadExternal()
         check("Module sans source (ancien outil) : « API Blizzard » par défaut", MK.ExternalName() == "API Blizzard")
+        -- Indicateurs dans leur propre fichier (Indicateurs.lua, app 1.8.3)
+        _G.ShadsunGoldLensExternalStats = { version = 1, generated = LAST, source = "Forever AH", region = "eu", markets = {
+            H = { house = 114, st = LAST - 7200, s = { [7005] = MK.Pack(80, 25) } },
+            A = { house = 999, st = LAST, s = { [50001] = MK.Pack(1, 1) } } } }
+        MK.LoadExternal()
+        local eh, ea = MK.External("H"), MK.External("A")
+        check("Indicateurs.lua : indicateurs et heure de lecture repris pour l'HDV Horde (0.18.3)",
+            eh and eh.s and eh.s[7005] == MK.Pack(80, 25) and eh.st == LAST - 7200 and MK.StatsAge("H") == LAST - 7200)
+        check("Indicateurs.lua : HDV différent du module de prix ignoré", ea and (ea.s == nil or ea.s[50001] == nil))
+        _G.ShadsunGoldLensExternalStats = nil
+        MK.LoadExternal()
         -- Région différente : prix ignorés
         M.region = "US"
         MK.LoadExternal()

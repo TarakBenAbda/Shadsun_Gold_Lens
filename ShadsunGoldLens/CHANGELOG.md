@@ -1,5 +1,21 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.18.3 et application 1.8.3 — 1er décembre 2026
+
+Prix et indicateurs de Forever AH mis à jour séparément : une panne de Forever AH ne retarde plus les prix Blizzard.
+
+- **Application (mode Avancé, clé Blizzard)** :
+  - deux mises à jour indépendantes, lancées en parallèle, chacune avec son délai de sécurité :
+    - **prix Blizzard** : toutes les heures (inchangé), écrits dans `Prix.lua` dès qu'ils sont téléchargés ;
+    - **indicateurs Forever AH** : toutes les **3 heures**, écrits dans un fichier à part, `Indicateurs.lua` ;
+  - indicateurs en échec : nouvel essai **10 minutes** plus tard, puis toutes les **30 minutes** si la panne dure plus d'une heure ; retour aux 3 heures dès qu'une lecture réussit ;
+  - les anciens indicateurs restent en place jusqu'à ce qu'une lecture réussisse (un HDV en échec garde sa dernière lecture) ;
+  - fichiers écrits sous un nom temporaire puis renommés : le jeu ne lit jamais un fichier à moitié écrit ;
+  - fenêtre principale : ligne « Indicateurs Forever AH : lus il y a … · prochaine lecture vers … » ; « Mettre à jour maintenant » relance les deux ;
+  - journal des indicateurs à part (`journal_indicateurs.txt`), affiché avec celui des prix dans la fenêtre « Journal » ; résultat « PARTIEL » si un HDV garde une lecture ancienne.
+- **Mode Simple (Forever AH)** : inchangé pour vous ; les indicateurs arrivent avec les prix, désormais dans `Indicateurs.lua`.
+- **Add-on** : lit les indicateurs dans `Indicateurs.lua` (les anciens modules restent lus).
+
 ## 0.18.2 et application 1.8.2 — 1er décembre 2026
 
 Indicateurs de Forever AH (ventes par jour, valeur habituelle) plus robustes quand le site est en panne (erreurs HTTP 500 / 503 du 30 novembre et du 1er décembre).
