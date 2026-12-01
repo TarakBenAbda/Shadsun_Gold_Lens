@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.18.3 et application 1.8.3
+# Rapport de tests — Shadsun Gold Lens 0.18.3 et application 1.8.4
 
 Auteur : Tarak Ben Abda — 1er décembre 2026.
 
@@ -446,6 +446,7 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 | Boucle de la tâche planifiée : indicateurs lancés en parallèle, une seule lecture à la fois | réussi |
 | Application : fil des indicateurs séparé ; « Mettre à jour maintenant » relance les deux ; ligne « Indicateurs Forever AH » (trois lignes au plus dans le cadre) | réussi |
 | Add-on : indicateurs et heure de lecture lus dans `Indicateurs.lua` ; HDV différent ignoré | réussi |
+| Application 1.8.4 : bandeau d'état, indicateurs à droite (en cours : or ; Forever AH en panne : rouge et pastille d'avertissement) ; capture vérifiée, texte dans le cadre | réussi |
 
 ### Add-on 0.18.2 et application 1.8.2 (panne de Forever AH)
 

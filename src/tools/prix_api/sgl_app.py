@@ -612,6 +612,9 @@ class App:
         self.state_icon = c.create_image(circ_x, state_y, anchor="center", image=self._state_imgs["check"])
         self.lbl_state = CanvasText(c, c.create_text(text_x, state_y, text="", anchor="w", fill=GREEN,
                                                      font=(SANS, -int(19 * k), "bold")))
+        # État des indicateurs Forever AH, à droite du bandeau (1.8.3)
+        self.lbl_stats_state = CanvasText(c, c.create_text(X(470 + 780 - 40), state_y, text="", anchor="e", fill=DIM,
+                                                           font=(SANS, -int(15 * k), "bold")))
         # Cartes : textes
         self.cards = {}
         for i, fac in enumerate(E.FACTIONS):
@@ -1103,14 +1106,18 @@ class App:
                 l3.configure(text="")
         sch = self.scheduler
         if self.busy_update or sch.running:
-            state, col, ic = t("Mise à jour en cours…"), GOLD, "warn"
+            state, col, ic = t("Prix : mise à jour en cours…"), GOLD, "warn"
         elif self.last_code not in (None, 0):
-            state, col, ic = t("Dernière mise à jour en échec : voir le journal."), RED, "error"
+            state, col, ic = t("Prix : échec, voir le journal."), RED, "error"
         elif st:
             state, col, ic = t("Prix à jour (%s).") % core.ago(st["generated"], now), GREEN, "check"
         else:
             state, col, ic = t("Aucun prix : « Mettre à jour maintenant »."), GOLD, "warn"
+        stext, scol, sbad = self._stats_banner(now)
+        if sbad and ic == "check":
+            ic = "warn"                      # prix à jour, mais indicateurs en panne
         self.lbl_state.configure(text=state, fg=col)
+        self.lbl_stats_state.configure(text=stext, fg=scol)
         self.canvas.itemconfigure(self.state_icon, image=self._state_imgs[ic])
         src = t("Forever AH") if c["source"].get("type") == "foreverah" else t("API Blizzard")
         lines = [t("Source : %s  ·  Type de serveur : %s (%s)") % (src, E.ruleset_label(c["marche"].get("type_marche", "")),
@@ -1133,6 +1140,29 @@ class App:
         self._draw_versions()
         self.banner_btn.set_visible(action is not None)
         self.btn_update.configure(state="disabled" if (self.busy_update or sch.running) else "normal")
+
+    def _stats_banner(self, now):
+        """(texte, couleur, en panne) de l'état des indicateurs dans le bandeau (1.8.3)."""
+        c = self.cfg
+        if c["outil"].get("indicateurs", "1").strip() == "0":
+            return t("Indicateurs : désactivés"), DIM, False
+        if c["source"].get("type") == "foreverah":
+            return t("Indicateurs : avec les prix"), GREEN, False
+        st = self.stats_scheduler
+        ss = core.stats_status(c["wow"].get("addons", ""))
+        sts = [m["st"] for m in (ss or {}).get("markets", {}).values()]
+        oldest = min(sts) if sts else None
+        if st.running:
+            return t("Indicateurs : mise à jour en cours…"), GOLD, False
+        if st.last_code not in (None, 0):
+            if oldest:
+                return t("Indicateurs : Forever AH en panne, données %s") % core.ago(oldest, now), RED, True
+            return t("Indicateurs : Forever AH en panne"), RED, True
+        if oldest is None:
+            return t("Indicateurs : pas encore lus"), DIM, False
+        if now - oldest >= 86400:
+            return t("Indicateurs : anciens (%s)") % core.ago(oldest, now), GOLD, True
+        return t("Indicateurs : à jour (%s)") % core.ago(oldest, now), GREEN, False
 
     def _stats_line(self, now):
         """« Indicateurs Forever AH : lus il y a 2 h 05 · prochaine lecture vers 14:10 » (1.8.3)."""

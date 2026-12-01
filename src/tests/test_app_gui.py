@@ -177,6 +177,24 @@ check("Fenêtre principale : prix à jour, 3 HDV avec leur numéro",
       a.lbl_state.cget("text"))
 check("Fenêtre principale : nombre d'annonces affiché", "196 937 annonces" in a.cards["A"][2].cget("text"), a.cards["A"][2].cget("text"))
 check("Fenêtre principale : prochaine mise à jour annoncée", "Prochaine mise à jour" in a.lbl_info.cget("text"), a.lbl_info.cget("text"))
+st_txt = a.lbl_stats_state.cget("text")
+check("Bandeau : état des indicateurs à droite (« Indicateurs : … »), à côté de l'état des prix", st_txt.startswith("Indicateurs : "), st_txt)
+_src_type = a.cfg["source"].get("type")
+a.cfg["source"]["type"] = "blizzard"          # indicateurs séparés : mode Avancé
+a.stats_scheduler.running = True
+a.refresh_main()
+check("Bandeau : indicateurs en cours de lecture signalés en or", a.lbl_stats_state.cget("text") == "Indicateurs : mise à jour en cours…"
+      and a.lbl_stats_state.cget("fg") == appmod.GOLD, a.lbl_stats_state.cget("text"))
+a.stats_scheduler.running = False
+a.stats_scheduler.last_code = 1
+a.refresh_main()
+check("Bandeau : Forever AH en panne signalé en rouge, pastille d'avertissement",
+      a.lbl_stats_state.cget("text").startswith("Indicateurs : Forever AH en panne") and a.lbl_stats_state.cget("fg") == appmod.RED,
+      a.lbl_stats_state.cget("text"))
+shot(root, "5b_indicateurs_en_panne")
+a.stats_scheduler.last_code = None
+a.cfg["source"]["type"] = _src_type
+a.refresh_main()
 check("Fenêtre principale : ligne des indicateurs Forever AH (1.8.3), trois lignes au plus",
       "Indicateurs Forever AH" in a.lbl_info.cget("text") and len(a.lbl_info.cget("text").split("\n")) <= 3, a.lbl_info.cget("text"))
 shot(root, "5_fenetre_principale")

@@ -1,5 +1,16 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## Application 1.8.4 — 1er décembre 2026
+
+Add-on inchangé (0.18.3).
+
+- **Bandeau d'état** de la fenêtre principale : l'état des indicateurs Forever AH s'affiche à droite, à côté de celui des prix :
+  - « Indicateurs : à jour (il y a 2 h) » en vert ;
+  - « Indicateurs : mise à jour en cours… » en or ;
+  - « Indicateurs : anciens (il y a 2 jours) » en or, au-delà d'un jour ;
+  - « Indicateurs : Forever AH en panne, données il y a … » en rouge, avec la pastille d'avertissement même si les prix sont à jour.
+- Textes de l'état des prix précisés : « Prix : mise à jour en cours… », « Prix : échec, voir le journal. ».
+
 ## 0.18.3 et application 1.8.3 — 1er décembre 2026
 
 Prix et indicateurs de Forever AH mis à jour séparément : une panne de Forever AH ne retarde plus les prix Blizzard.

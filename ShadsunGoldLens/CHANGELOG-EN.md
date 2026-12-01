@@ -2,6 +2,10 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## App 1.8.4 — December 1, 2026
+
+- Status banner: the Forever AH indicators state now shows on the right, next to the prices state: "Indicators: up to date (2 h ago)" in green, "Indicators: updating…" in gold, "Indicators: old (2 days ago)" in gold after one day, "Indicators: Forever AH down, data … ago" in red (with the warning badge even when prices are up to date). Price state texts clarified: "Prices: updating…", "Prices: failed, see the log."
+
 ## 0.18.3 and app 1.8.3 — December 1, 2026
 
 Prices and Forever AH indicators are now updated separately: a Forever AH outage no longer delays Blizzard prices.
