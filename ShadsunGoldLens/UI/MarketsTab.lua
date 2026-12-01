@@ -193,7 +193,16 @@ ns.UI.RegisterTab("markets", "Marchés", function(page)
         if MK.extStatus == "ok" and MK.extInfo then
             apiTxt = string.format(TR("Prix %s : %s %s, générés %s."), MK.ExternalName(), tostring(MK.extInfo.region or "?"):upper(), tostring(MK.extInfo.ruleset or ""),
                 MK.extInfo.generated and U.Ago(MK.extInfo.generated) or "?")
-            if MK.ExternalName() == "Forever AH" then apiTxt = apiTxt .. "\n" .. MK.FAH_CREDIT end
+            -- Âge des indicateurs (ventes/j, valeur habituelle) par HDV (app 1.8.2)
+            local ages = {}
+            for _, key in ipairs(MK.KEYS) do
+                local st = MK.StatsAge(key)
+                if st then
+                    ages[#ages + 1] = MK.ColorLabel(key, true) .. " " .. U.Color((time() - st) >= 86400 and U.colors.warn or U.colors.dim, U.Ago(st))
+                end
+            end
+            if #ages > 0 then apiTxt = apiTxt .. "\n" .. TR("Indicateurs Forever AH lus : ") .. table.concat(ages, " · ") end
+            if MK.ExternalName() == "Forever AH" or #ages > 0 then apiTxt = apiTxt .. "\n" .. MK.FAH_CREDIT end
         elseif MK.extStatus == "absent" then
             apiTxt = TR("Prix des trois HDV : module ShadsunGoldLens_Prix absent (lancez l'application Shadsun Gold Lens).")
         else

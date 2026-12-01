@@ -2188,6 +2188,15 @@ do
         ccs.ApplyPreset("std")
     end
     check("Indicateurs présents : pas d'avertissement dans le résumé", MK.StatsNote("N") == "")
+    -- Âge des indicateurs (app 1.8.2) : normal en heures, orange au-delà d'un jour
+    MK.ext.N.st = time() - 3 * 3600
+    local n1 = strip(MK.StatsNote("N"))
+    MK.ext.N.st = time() - 2 * 86400
+    local n2raw = MK.StatsNote("N")
+    MK.ext.N.st = nil
+    check("Âge des indicateurs dans le résumé : « ventes/j il y a 3 h », puis « il y a 2 j » en orange (0.18.2)",
+        n1:find("ventes/j il y a 3 h", 1, true) ~= nil and strip(n2raw):find("ventes/j il y a 2 j", 1, true) ~= nil
+        and n2raw:find(U.colors.warn, 1, true) ~= nil, n1 .. " | " .. strip(n2raw))
     check("HDV » HDV : choix des colonnes séparé (cross_window)", cp.columns and cp.columns.key == "cross_window" and ns.settings.columns.cross_window ~= nil)
     -- Listes : couleurs selon l'écart
     ns.Lists.Add(2589, 1)

@@ -222,7 +222,8 @@ function MK.LoadExternal()
         local m = x.markets[key]
         if type(m) == "table" and type(m.d) == "table" and type(m.time) == "number" and m.time >= limit then
             out[key] = { time = m.time, total = m.total or 0, char = srcName, d = m.d, source = "api", house = m.house,
-                         v = type(m.v) == "table" and m.v or nil, s = type(m.s) == "table" and m.s or nil }
+                         v = type(m.v) == "table" and m.v or nil, s = type(m.s) == "table" and m.s or nil,
+                         st = type(m.st) == "number" and m.st or nil }   -- heure de lecture des indicateurs (app 1.8.2)
         end
     end
     MK.ext = out
@@ -284,9 +285,22 @@ function MK.KeyStats(key, itemID) return MK.Stats(MK.Snap(key), itemID) end
 -- Avertissement quand l'HDV n'a aucun indicateur (prix produits avant
 -- l'application 1.7, ou Forever AH injoignable) : sinon les colonnes « Ventes/j »
 -- restent vides sans explication. "" si les indicateurs sont présents.
+-- Âge des indicateurs Forever AH (app 1.8.2) : quelques minutes ou heures =
+-- normal ; plus d'un jour (orange) = Forever AH en panne, dernière lecture reprise.
+-- Age of the Forever AH indicators; orange after one day (site down, last read reused).
+function MK.StatsAge(key)
+    local e = MK.External(key)
+    return e and e.st or nil
+end
+
 function MK.StatsNote(key)
     local s = MK.Snap(key)
-    if s and s.s and next(s.s) then return "" end
+    if s and s.s and next(s.s) then
+        local st = MK.StatsAge(key)
+        if not st then return "" end
+        local old = (time() - st) >= 86400
+        return U.Color(old and U.colors.warn or U.colors.dim, TR("ventes/j %s", U.Ago(st))) .. " · "
+    end
     return U.Color(U.colors.warn, TR("ventes/j indisponibles (mettez à jour les prix avec l'application 1.7)")) .. " · "
 end
 

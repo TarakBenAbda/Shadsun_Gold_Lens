@@ -100,6 +100,10 @@ class FakeFAH(BaseHTTPRequestHandler):
             return self.send_json(rows)
         path, _, query = self.path.partition("?")
         if path.startswith("/v1/houses/") and path.endswith("/market"):
+            # Panne simulée (1.8.2) : erreurs 503 passagères ou permanentes
+            if SEEN.get("fail_always") or SEEN.get("fail_n", 0) > 0:
+                SEEN["fail_n"] = max(0, SEEN.get("fail_n", 0) - 1)
+                return self.send_json({"error": "Service Unavailable"}, 503)
             # Comme le site réel : table paginée (limit, 50 par défaut, plafonnée ; offset)
             qs = dict(kv.split("=", 1) for kv in query.split("&") if "=" in kv)
             limit = min(int(qs.get("limit", 50)), FAH_MAX_PAGE)
@@ -217,6 +221,45 @@ check("Module : historique local enregistré dans le dossier de données", os.pa
 st_ind = E.fetch_stats(ecfg, {"A": 110, "N": 116}, log=lambda *a: None)
 check("Indicateurs Forever AH récupérés pour chaque HDV, même avec une autre source de prix",
       st_ind.get("A", {}).get(2589) == (E.ForeverAH(ecfg).market(110)["items"][2589][0] + 4, 125) and 2589 in st_ind.get("N", {}), st_ind.get("A", {}).get(2589))
+# --- 1.8.2 : panne de Forever AH (erreurs 500 / 503) -------------------------------
+_cdir = os.path.join(E.CACHE_ROOT, ecfg["outil"].get("dossier_cache", "cache"))
+_c110 = os.path.join(_cdir, "fah_eu_110.json.gz")
+_att = E.ATTEMPTS
+E.ATTEMPTS = 2
+os.remove(_c110)
+SEEN["fail_n"] = 1
+_times, _logs = {}, []
+st_r = E.fetch_stats(ecfg, {"A": 110}, log=_logs.append, times=_times)
+check("Erreur 503 passagère : page redemandée, indicateurs reçus (1.8.2)",
+      2589 in st_r.get("A", {}) and abs(_times.get("A", 0) - time.time()) < 60 and not _logs, _logs)
+# Lecture vieille de 2 jours, puis site en panne : dernière lecture reprise, âge indiqué
+with gzip.open(_c110, "rt", encoding="utf-8") as f:
+    _o = json.load(f)
+_o["fetched"] = int(time.time()) - 2 * 86400 - 60
+with gzip.open(_c110, "wt", encoding="utf-8") as f:
+    json.dump(_o, f)
+os.utime(_c110, (time.time() - 2 * 86400, time.time() - 2 * 86400))
+SEEN["fail_always"] = True
+_times, _logs = {}, []
+st_f = E.fetch_stats(ecfg, {"A": 110}, log=_logs.append, times=_times)
+check("Forever AH en panne : indicateurs de la dernière lecture réussie repris, jamais vides (1.8.2)",
+      st_f.get("A", {}).get(2589) == st_r["A"][2589] and _times.get("A") == _o["fetched"], (_logs, _times))
+check("Journal : erreur notée, puis « repris (01/12 hh:mm, il y a 2 j) »",
+      any("indisponibles pour l'HDV 110" in l for l in _logs) and any("dernière lecture réussie repris" in l and "il y a 2 j" in l for l in _logs), _logs)
+os.remove(_c110)
+_times, _logs = {}, []
+st_n = E.fetch_stats(ecfg, {"A": 110}, log=_logs.append, times=_times)
+check("Panne sans lecture précédente : pas d'indicateurs, pas d'erreur", st_n == {} and _times == {}, st_n)
+SEEN["fail_always"] = False
+E.ATTEMPTS = _att
+# Module : heure de lecture des indicateurs (st) pour l'add-on
+_outd = os.path.join(TMP, "module_st")
+E.write_module(_outd, "16001", {"generated": int(time.time()), "region": "eu", "ruleset": "PvP", "source": "API Blizzard"},
+               {"A": {"house": 110, "time": int(time.time()), "total": 1, "items": {2589: (95, 3)},
+                      "stats": {2589: (99, 125)}, "stats_time": 1764500000}})
+with open(os.path.join(_outd, "Prix.lua"), encoding="utf-8") as f:
+    _txt = f.read()
+check("Module : « markets.A.st = » heure de lecture des indicateurs", "ShadsunGoldLensExternal.markets.A.st = 1764500000" in _txt)
 st = core.prices_status(addons)
 check("État des prix lu dans le module (source, 3 HDV, annonces)", st and st["source"] == "Forever AH"
       and sorted(st["markets"]) == ["A", "H", "N"] and st["markets"]["A"]["house"] == 110, st)

@@ -116,7 +116,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-TOOL_VERSION = "0.17.1"
+TOOL_VERSION = "0.17.2"
 AUTHOR = "Tarak Ben Abda"
 HERE = os.path.dirname(os.path.abspath(__file__))
 JOURNAL = os.path.join(HERE, "journal_maj.txt")   # une ligne par étape de chaque mise à jour
@@ -463,15 +463,37 @@ class ForeverAH(Http):
             self._houses = out
         return self._houses
 
-    def market(self, hid):
-        """Table du marché d'un HDV : {time, total, items {id: (prix unitaire min, quantité)}}."""
-        cache = os.path.join(self.cache_dir, "fah_%s_%d.json.gz" % (self.region, hid))
-        if self.cache_minutes > 0 and os.path.exists(cache) and time.time() - os.path.getmtime(cache) < self.cache_minutes * 60:
+    def cache_path(self, hid):
+        return os.path.join(self.cache_dir, "fah_%s_%d.json.gz" % (self.region, hid))
+
+    def cached_market(self, hid, max_minutes=None):
+        """Dernière table lue (cache), quel que soit son âge si max_minutes est None.
+        Ajoute « fetched » : heure de lecture sur Forever AH (1.8.2).
+        Last table read from the cache, whatever its age when max_minutes is None."""
+        cache = self.cache_path(hid)
+        if not os.path.exists(cache):
+            return None
+        mtime = os.path.getmtime(cache)
+        if max_minutes is not None and time.time() - mtime >= max_minutes * 60:
+            return None
+        try:
             with gzip.open(cache, "rt", encoding="utf-8") as f:
                 out = json.load(f)
-            if out.get("v") == FAH_CACHE_VERSION:
-                out["items"] = {int(k): tuple(v) for k, v in out["items"].items()}
-                out["stats"] = {int(k): tuple(v) for k, v in (out.get("stats") or {}).items()}
+        except (OSError, ValueError, EOFError):
+            return None
+        if out.get("v") != FAH_CACHE_VERSION:
+            return None
+        out["items"] = {int(k): tuple(v) for k, v in out["items"].items()}
+        out["stats"] = {int(k): tuple(v) for k, v in (out.get("stats") or {}).items()}
+        out["fetched"] = int(out.get("fetched") or mtime)
+        return out
+
+    def market(self, hid):
+        """Table du marché d'un HDV : {time, total, items {id: (prix unitaire min, quantité)}}."""
+        cache = self.cache_path(hid)
+        if self.cache_minutes > 0:
+            out = self.cached_market(hid, self.cache_minutes)
+            if out:
                 return out
         key = None
         for h in self.houses():
@@ -516,11 +538,12 @@ class ForeverAH(Http):
         if announced > len(rows):
             print(_t("  (Forever AH : %d lignes reçues sur %d annoncées)") % (len(rows), announced))
         when = iso_time(obj.get("as_of")) or newest or int(time.time())
-        out = {"time": when, "total": total, "items": items, "stats": stats}
+        fetched = int(time.time())
+        out = {"time": when, "total": total, "items": items, "stats": stats, "fetched": fetched}
         os.makedirs(self.cache_dir, exist_ok=True)
         with gzip.open(cache, "wt", encoding="utf-8") as f:
             json.dump({"v": FAH_CACHE_VERSION, "time": when, "total": total, "items": {str(k): v for k, v in items.items()},
-                       "stats": {str(k): v for k, v in stats.items()}}, f)
+                       "stats": {str(k): v for k, v in stats.items()}, "fetched": fetched}, f)
         return out
 
 
@@ -563,28 +586,58 @@ def fetch_market(cfg, hid, api=None, mode="total"):
             "items": items, "variants": variants}
 
 
-def fetch_stats(cfg, ids, fah=None, log=print):
+def fetch_stats(cfg, ids, fah=None, log=print, times=None):
     """Indicateurs de marché (valeur habituelle, ventes par jour) de Forever AH
-    pour chaque HDV configuré, quelle que soit la source des prix : 1 requête
-    par HDV, gratuite. Facultatif : en cas d'échec, les prix restent publiés
-    sans indicateurs. Retourne {clé: {objet: (valeur habituelle, ventes×10)}}."""
+    pour chaque HDV configuré, quelle que soit la source des prix. Facultatif :
+    en cas d'échec, la dernière lecture réussie est reprise, quel que soit son
+    âge (1.8.2), pour ne jamais laisser les colonnes vides ; l'âge est noté au
+    journal et dans le module. Retourne {clé: {objet: (valeur habituelle, ventes×10)}} ;
+    times (facultatif) reçoit {clé: heure de lecture sur Forever AH}.
+    Market stats; on failure the last successful read is reused, whatever its age."""
     out = {}
+    times = {} if times is None else times
     try:
         fah = fah or ForeverAH(dict_cfg_for_fah(cfg))
-        fah.attempts = 1
+        # Chaque page peut être redemandée (erreurs 500 / 503 passagères du site)
+        fah.attempts = ATTEMPTS
         # Moyennes sur 14 jours : inutile de relire toute la table chaque heure
         fah.cache_minutes = max(fah.cache_minutes, FAH_STATS_MINUTES)
     except Exception as e:
         log(_t("  (indicateurs Forever AH indisponibles : %s)") % e)
         return out
+    down = False
     for key, hid in ids.items():
-        try:
-            out[key] = fah.market(hid).get("stats") or {}
-        except Exception as e:
-            log(_t("  (indicateurs Forever AH indisponibles pour l'HDV %d : %s)") % (hid, e))
-            if "connexion" in str(e):
-                break    # site injoignable : inutile d'essayer les autres HDV
+        err = None
+        if not down:
+            try:
+                m = fah.market(hid)
+                out[key] = m.get("stats") or {}
+                times[key] = int(m.get("fetched") or time.time())
+                continue
+            except Exception as e:
+                err = e
+                log(_t("  (indicateurs Forever AH indisponibles pour l'HDV %d : %s)") % (hid, e))
+                if "connexion" in str(e):
+                    down = True    # site injoignable : inutile d'essayer les autres HDV
+        old = fah.cached_market(hid)
+        if old and old.get("stats"):
+            out[key] = old["stats"]
+            times[key] = old["fetched"]
+            log(_t("  HDV %d : indicateurs de la dernière lecture réussie repris (%s, %s)") % (
+                hid, time.strftime("%d/%m %H:%M", time.localtime(old["fetched"])), age_text(old["fetched"])))
+        elif err is None:
+            log(_t("  (indicateurs Forever AH indisponibles pour l'HDV %d : site injoignable)") % hid)
     return out
+
+
+def age_text(ts, now=None):
+    """« il y a 12 min », « il y a 5 h », « il y a 2 j » / readable age."""
+    d = max(0, int((now or time.time()) - ts))
+    if d < 3600:
+        return _t("il y a %d min") % (d // 60)
+    if d < 86400:
+        return _t("il y a %d h") % (d // 3600)
+    return _t("il y a %d j") % (d // 86400)
 
 
 def dict_cfg_for_fah(cfg):
@@ -979,6 +1032,9 @@ def write_module(outdir, interface, meta, markets):
         if st:
             # Indicateurs Forever AH : valeur = valeur habituelle × QBASE + ventes par jour × 10.
             lines.append("local s = {}; ShadsunGoldLensExternal.markets.%s.s = s" % key)
+            if m.get("stats_time"):
+                # Heure de lecture des indicateurs (1.8.2) : ancienne si Forever AH était en panne
+                lines.append("ShadsunGoldLensExternal.markets.%s.st = %d" % (key, int(m["stats_time"])))
             sids = sorted(st)
             for start in range(0, len(sids), CHUNK):
                 body = ",".join("[%d]=%d" % (i, pack(*st[i])) for i in sids[start:start + CHUNK])
@@ -1145,7 +1201,11 @@ def cmd_update(cfg, args):
                 stats[key] = api.market(markets[key]["house"]).get("stats") or {}
         else:
             print(_t("Indicateurs de marché (Forever AH)…"), flush=True)
-            stats = fetch_stats(cfg, {k: markets[k]["house"] for k in markets})
+            stimes = {}
+            stats = fetch_stats(cfg, {k: markets[k]["house"] for k in markets}, times=stimes)
+            for key, t in stimes.items():
+                if key in markets:
+                    markets[key]["stats_time"] = t
         for key, st in stats.items():
             if key in markets and st:
                 markets[key]["stats"] = st

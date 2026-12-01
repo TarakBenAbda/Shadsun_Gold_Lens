@@ -692,3 +692,7 @@ E["Revente : %s, commission %s %%"] = "Resale: %s, %s%% cut"
 E["Neutre / u."] = "Neutral / u."
 E["Prix HDV neutre"] = "Neutral AH price"
 E["Prix le plus bas à l'HDV neutre (scan). Utile pour les objets de l'autre faction : impossibles à acheter chez son marchand, mais disponibles au neutre."] = "Lowest neutral AH price (scan). Useful for other-faction items: you cannot buy them from their vendor, but they may be listed at the neutral AH."
+
+-- 0.18.2 : âge des indicateurs Forever AH
+E["ventes/j %s"] = "sales/day %s"
+E["Indicateurs Forever AH lus : "] = "Forever AH indicators read: "

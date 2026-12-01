@@ -2,7 +2,7 @@
  Shadsun Gold Lens — tests hors jeu / offline tests
  Auteur : Tarak Ben Abda
 ======================================================================
-  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 24 ms · ≈ 554 Ko par HDV dans les SavedVariables
+  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 38 ms · ≈ 554 Ko par HDV dans les SavedVariables
 
   OK    Chargement complet de l'add-on (ordre du .toc, ADDON_LOADED, PLAYER_LOGIN)
   OK    Post-call d'infobulle enregistré une seule fois
@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.051 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.093 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -259,7 +259,7 @@
   OK    Autre serveur : aucun scan de « Forever » utilisé
   OK    Scans de plus de 30 jours supprimés au démarrage
   OK    Migrations v0.8.0 et v0.11.0 : infobulle portée de 9 à 12 lignes
-  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (24 ms)
+  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (38 ms)
   OK    Volume : mémoire des deux scans sous 3 Mo (1281 Ko)
   OK    Interface v0.8.0 : aucun caractère absent de la police du jeu
   OK    Aucune erreur interne (bloc v0.8.0)
@@ -462,6 +462,7 @@
   OK    Modèle « Standard » enregistré en 0.16.0 : mis à jour (« Vente » réaffichée)
   OK    Choix personnalisé : conservé tel quel
   OK    Indicateurs présents : pas d'avertissement dans le résumé
+  OK    Âge des indicateurs dans le résumé : « ventes/j il y a 3 h », puis « il y a 2 j » en orange (0.18.2)
   OK    HDV » HDV : choix des colonnes séparé (cross_window)
   OK    Listes : prix de l'étoffe au neutre (40 pc pour 40 habituels) sans couleur d'écart ; Alliance la moins chère en vert
   OK    Listes : choix des colonnes (lists_window)
@@ -490,4 +491,4 @@
   OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
   OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 485 réussis, 0 échoués
+Résultat : 486 réussis, 0 échoués

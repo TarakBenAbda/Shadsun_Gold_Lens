@@ -1,5 +1,17 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.18.2 et application 1.8.2 — 1er décembre 2026
+
+Indicateurs de Forever AH (ventes par jour, valeur habituelle) plus robustes quand le site est en panne (erreurs HTTP 500 / 503 du 30 novembre et du 1er décembre).
+
+- **Application** :
+  - chaque page de Forever AH en erreur est redemandée (3 essais, avec une courte pause), au lieu d'abandonner tout l'HDV ;
+  - si le site reste en panne, l'application reprend la **dernière lecture réussie**, quel que soit son âge : les colonnes Ventes/j, Gain/j, Conseil et Valeur ne restent plus vides. Le journal indique « indicateurs de la dernière lecture réussie repris (date, il y a …) » ;
+  - l'heure de lecture des indicateurs est écrite dans le module de prix.
+- **Add-on** :
+  - âge des indicateurs dans la ligne de résumé des tableaux : « ventes/j il y a 3 h ». Quelques minutes ou heures : normal. Plus d'un jour : en orange, Forever AH est probablement en panne ;
+  - onglet Marchés : « Indicateurs Forever AH lus : » avec l'âge pour chaque HDV.
+
 ## 0.18.1 — 30 novembre 2026
 
 Application inchangée (1.8.1).

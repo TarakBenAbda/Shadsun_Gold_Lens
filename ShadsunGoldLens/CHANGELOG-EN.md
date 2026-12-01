@@ -2,6 +2,13 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.18.2 and app 1.8.2 — December 1, 2026
+
+Forever AH indicators (sales per day, market value) now survive site outages (HTTP 500 / 503 errors on November 30 and December 1).
+
+- **App**: each failing Forever AH page is retried (3 attempts) instead of dropping the whole AH; if the site stays down, the app reuses the **last successful read**, whatever its age, so the Sales/day, Profit/day, Advice and Value columns are no longer empty. The log says "indicators reused from the last successful read (date, … ago)". The read time is written into the price module.
+- **Add-on**: indicator age in the table summary line ("sales/day 3 h ago"). Minutes or hours: normal. More than a day: orange, Forever AH is probably down. Markets tab: "Forever AH indicators read:" with the age for each AH.
+
 ## 0.18.1 — November 30, 2026
 
 App unchanged (1.8.1).

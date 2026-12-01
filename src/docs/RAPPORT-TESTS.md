@@ -1,6 +1,6 @@
-# Rapport de tests — Shadsun Gold Lens 0.18.1 et application 1.8.1
+# Rapport de tests — Shadsun Gold Lens 0.18.2 et application 1.8.2
 
-Auteur : Tarak Ben Abda — 30 novembre 2026.
+Auteur : Tarak Ben Abda — 1er décembre 2026.
 
 **L'add-on n'a pas été exécuté dans World of Warcraft.** Tous les tests ci-dessous ont été exécutés hors jeu, avec Lua 5.1 (même version de langage que le client) et un client simulé strict (`tests/wowmock.lua`) : toute méthode de widget absente de l'API réelle provoque une erreur. Une simulation réussie ne prouve pas le fonctionnement dans le client ; elle prouve la logique, l'absence d'erreurs Lua et l'absence de récursion ou de doublons dans le modèle de cycle de vie reproduit. Sortie brute : `sortie-tests.txt`.
 
@@ -434,6 +434,16 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 | Application : 303 textes relevés (fenêtre, assistant, guide, moteur), tous traduits et passés par la traduction (`check_traductions_app.py`) | réussi |
 | Application en anglais : 4 étapes de l'assistant, guide de la clé, fenêtre principale sans texte français | réussi |
 | Journal en anglais : « RESULT: OK » reconnu, messages traduits | réussi |
+
+### Add-on 0.18.2 et application 1.8.2 (panne de Forever AH)
+
+| Vérification | Résultat |
+|---|---|
+| Faux Forever AH : une erreur 503 passagère → page redemandée, indicateurs reçus | réussi |
+| Site en panne, lecture précédente vieille de 2 jours → indicateurs repris, heure de lecture conservée, journal « repris (…, il y a 2 j) » | réussi |
+| Site en panne sans lecture précédente → pas d'indicateurs, pas d'erreur, prix publiés | réussi |
+| Module : heure de lecture des indicateurs (`markets.A.st`) | réussi |
+| Add-on : « ventes/j il y a 3 h » dans le résumé ; au-delà d'un jour, en orange | réussi |
 
 ### Add-on 0.18.0 (onglet Objet, total HDV » PNJ, sous-onglets PNJ » HDV)
 

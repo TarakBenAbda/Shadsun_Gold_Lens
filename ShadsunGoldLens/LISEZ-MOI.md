@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.18.1 — WoW Forever
+# Shadsun Gold Lens 0.18.2 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -12,9 +12,9 @@ Documentation en anglais / English documentation : [README.md](README.md).
 
 1. Fermez complètement le jeu.
 2. Supprimez l'ancien dossier `World of Warcraft\_forever_\Interface\AddOns\ShadsunGoldLens` (vos données sont conservées dans `WTF`, elles seront migrées).
-3. Décompressez `Shadsun_Gold_Lens_v0.18.1_WoW_Forever.zip` dans `Interface\AddOns\`. Le fichier `ShadsunGoldLens.toc` doit se trouver directement dans `Interface\AddOns\ShadsunGoldLens\`.
+3. Décompressez `Shadsun_Gold_Lens_v0.18.2_WoW_Forever.zip` dans `Interface\AddOns\`. Le fichier `ShadsunGoldLens.toc` doit se trouver directement dans `Interface\AddOns\ShadsunGoldLens\`.
 4. Relancez le jeu, activez **Shadsun Gold Lens** (et Auctionator) dans la liste des add-ons.
-5. Le chat doit afficher : `Shadsun Gold Lens v0.18.1 · Créé par Shadsun · /sgl`.
+5. Le chat doit afficher : `Shadsun Gold Lens v0.18.2 · Créé par Shadsun · /sgl`.
 
 Dépendances :
 

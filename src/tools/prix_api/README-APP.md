@@ -70,7 +70,7 @@ No developer account, no Python, no folder to copy.
 | Simple (default) | Forever AH (forever-ah.com) | nothing | Free site that reads the Battle.net API. About one request per second at most, as the site asks. Credited "Prices: Forever AH (forever-ah.com)" in the app and the add-on. |
 | Advanced | Blizzard API | a developer account (free) | Does not depend on any third-party site. Each player creates their own key: a secret key is never shared. |
 
-The **indicators** (sales per day, market value) always come from Forever AH, even in Advanced mode: the Blizzard API does not provide them. If Forever AH does not respond, prices are written without indicators. To skip them: `indicateurs = 0` in the `[outil]` section. In Advanced mode they are reread at most every 6 hours; the first read takes about 25 seconds per AH (pages of 200 rows, one request per second).
+The **indicators** (sales per day, market value) always come from Forever AH, even in Advanced mode: the Blizzard API does not provide them. Each failing page is retried (3 attempts). If Forever AH stays down, the app reuses the last successful read, whatever its age, so the columns are never empty. The age is written in the log and shown in game ("sales/day 3 h ago"; orange after one day, a sign of an outage). To skip them: `indicateurs = 0` in the `[outil]` section. In Advanced mode they are reread at most every 6 hours; the first read takes about 25 seconds per AH (pages of 200 rows, one request per second).
 
 ## Realm types and AHs
 
