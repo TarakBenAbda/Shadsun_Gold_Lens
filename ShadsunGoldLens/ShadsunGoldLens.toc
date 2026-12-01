@@ -3,7 +3,7 @@
 ## Notes: Vendor prices, scanned AH prices, vendor/AH and AH-to-AH arbitrage (WoW Forever).
 ## Notes-frFR: Prix PNJ, prix des HDV scannés, arbitrage PNJ/HDV et entre HDV (WoW Forever).
 ## Author: Shadsun
-## Version: 0.18.3
+## Version: 0.19.0
 ## X-Code-Author: Tarak Ben Abda
 ## X-License: GPLv3
 ## IconTexture: Interface\AddOns\ShadsunGoldLens\Media\icon
@@ -44,8 +44,10 @@ Core\Tooltip.lua
 
 # Interface / UI
 UI\Widgets.lua
+UI\TableKit.lua
 UI\Filters.lua
 UI\MainFrame.lua
+UI\QuickSearch.lua
 UI\ScanBar.lua
 UI\ArbitragePanel.lua
 UI\OpportunityList.lua

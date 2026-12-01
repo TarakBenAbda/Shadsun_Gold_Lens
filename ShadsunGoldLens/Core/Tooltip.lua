@@ -164,7 +164,7 @@ local function marketLines(add, itemID)
             -- Indicateurs (0.16) : ventes par jour et écart à la valeur habituelle
             local spd, usual = MK.Stats(snap, itemID)
             local ind = ""
-            if spd or usual then
+            if (spd or usual) and ns.settings.tooltip.showSales ~= false then
                 ind = "  " .. U.Color(U.colors.dim, MK.SalesText(spd))
                 local dt = prefix == "" and MK.DeltaText(MK.ValueDelta(unit, usual), true) or ""
                 if dt ~= "" then ind = ind .. U.Color(U.colors.dim, " · ") .. dt .. U.Color(U.colors.dim, TR(" vs habituel")) end
@@ -279,7 +279,7 @@ function T.BuildLines(itemID, shift)
         if best.unavailable then notes[#notes + 1] = L.UNAVAILABLE
         elseif best.limited then notes[#notes + 1] = L.LIMITED end
         if best.moves then notes[#notes + 1] = L.MOVES end
-        if #notes > 0 then add(U.Color(U.colors.warn, table.concat(notes, " · "))) end
+        if #notes > 0 and s.showNotes ~= false then add(U.Color(U.colors.warn, table.concat(notes, " · "))) end
 
         if shift then
             add(U.Color(U.colors.dim, C.SourceText(best)))

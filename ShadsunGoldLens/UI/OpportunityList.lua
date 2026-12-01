@@ -35,7 +35,7 @@ local LAYOUTS = {
             { key = "sale", label = "Vente", x = 724, w = 32, right = true, tip = W.TIP_SALE },
             -- 0.16 : indicateurs de marché (colonnes au choix)
             { key = "where", label = "Où", w = 40, menuLabel = "Revendre à", tip = "HDV de revente, choisi par le sous-onglet PNJ » Faction ou PNJ » Neutre." },
-            { key = "sales", label = "Ventes/j", w = 44, right = true, tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
+            { key = "sales", label = "Ventes/j", w = 44, right = true, menuLabel = "HDV de revente : ventes par jour", tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
             { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = "Gain par jour estimé : bénéfice par unité × ventes par jour." },
             { key = "advice", label = "Conseil", w = 46, right = true, menuLabel = "Quantité conseillée", tip = "Quantité conseillée : environ 3 jours de ventes, pour ne pas inonder le marché (paramètre « jours de ventes »)." },
             { key = "ahN", label = "Neutre / u.", w = 60, right = true, menuLabel = "Prix HDV neutre", tip = "Prix le plus bas à l'HDV neutre (scan). Utile pour les objets de l'autre faction : impossibles à acheter chez son marchand, mais disponibles au neutre." },
@@ -58,7 +58,7 @@ local LAYOUTS = {
             { key = "bags", label = "Sacs", x = 582, w = 34, right = true, tip = W.TIP_BAGS },
             { key = "sale", label = "Vente", x = 618, w = 34, right = true, tip = W.TIP_SALE },
             { key = "where", label = "Où", w = 40, menuLabel = "Revendre à", tip = "HDV de revente, choisi par le sous-onglet PNJ » Faction ou PNJ » Neutre." },
-            { key = "sales", label = "Ventes/j", w = 44, right = true, tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
+            { key = "sales", label = "Ventes/j", w = 44, right = true, menuLabel = "HDV de revente : ventes par jour", tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
             { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = "Gain par jour estimé : bénéfice par unité × ventes par jour." },
             { key = "advice", label = "Conseil", w = 44, right = true, menuLabel = "Quantité conseillée", tip = "Quantité conseillée : environ 3 jours de ventes, pour ne pas inonder le marché (paramètre « jours de ventes »)." },
             { key = "ahN", label = "Neutre / u.", w = 58, right = true, menuLabel = "Prix HDV neutre", tip = "Prix le plus bas à l'HDV neutre (scan). Utile pour les objets de l'autre faction : impossibles à acheter chez son marchand, mais disponibles au neutre." },
@@ -67,9 +67,20 @@ local LAYOUTS = {
     },
 }
 
--- Ordre d'affichage (les nouvelles colonnes s'insèrent à leur place logique)
-local ORDER = { name = 1, prof = 2, vendor = 3, zone = 4, side = 5, cost = 6, where = 7, ah = 8, ahN = 8.5, profit = 9, roi = 10,
-    sales = 11, gainDay = 12, advice = 13, value = 14, bags = 15, sale = 16 }
+
+-- 0.19 : quantité et ventes par jour de chaque HDV de prix, niveaux et métier
+for _, l in pairs(LAYOUTS) do
+    local function append(list) for _, c in ipairs(list) do l.cols[#l.cols + 1] = c end end
+    append({ ns.TK.QtySalesCols("ah", "HDV de revente", 38, 44)[1] })
+    local nq = ns.TK.QtySalesCols("ahN", "HDV neutre", 38, 44)
+    append(nq)
+    append(ns.TK.ItemCols())
+end
+
+-- Ordre d'affichage : pour chaque HDV, prix puis quantité puis ventes par jour (0.19)
+local ORDER = { name = 1, prof = 2, vendor = 3, zone = 4, side = 5, cost = 6, where = 7, ah = 8, ahQty = 8.1, sales = 8.2,
+    ahN = 8.5, ahNQty = 8.6, ahNSales = 8.7, profit = 9, roi = 10,
+    gainDay = 12, advice = 13, value = 14, bags = 15, sale = 16, reqLevel = 17, ilvl = 18, profReq = 19 }
 for _, l in pairs(LAYOUTS) do
     for _, c in ipairs(l.cols) do
         c.order = ORDER[c.key]
@@ -139,8 +150,10 @@ function OUI.Build(parent, mode)
     local C, P, E = ns.Catalog, ns.Prices, ns.Economy
     local page = CreateFrame("Frame", nil, parent)
     page:SetSize(layout.width, 148 + layout.rows * 20)
-    local f = { side = "all", excl = "all", ah = "with", zone = "all", status = "all",
+    -- side, excl : sélection multiple (nil = tout, sinon {valeur=true}) (0.19)
+    local f = { side = nil, excl = nil, ah = "with", zone = "all", status = "all",
         maxCost = nil, minProfit = nil, minROI = nil, onlyProfit = true }
+    local extra = ns.TK.NewExtra(true)   -- niveau requis, métier, objets liés (masqués par défaut)
     local filt = ns.Filters.New()
     local rows = {}
     local list, header
@@ -158,7 +171,7 @@ function OUI.Build(parent, mode)
     dests:SetPoint("TOPLEFT", 0, 0)
     page.destinations = dests
     page.DestKey = destKey
-    local destHint = W.Text(page, "GameFontDisableSmall", "", "LEFT", layout.width - 540)
+    local destHint = W.Text(page, "GameFontDisableSmall", "", "LEFT", layout.width - 574)   -- jusqu'au bouton « Filtres »
     destHint:SetPoint("LEFT", dests, "RIGHT", 12, 0)
     destHint:SetWordWrap(false)
 
@@ -169,11 +182,16 @@ function OUI.Build(parent, mode)
     local fbar = ns.Filters.Bar(page, filt, function() page.Compute() end, layout.bar)
     fbar:SetPoint("TOPLEFT", 0, -28)
     page.filters = fbar
-    local side = cycle(TR("Vendeur : "), mode == "ah" and 196 or 200, { { "all", TR("Toutes factions") }, { "mine", TR("Accessible pour moi") },
-        { "A", "Alliance", U.colors.alliance }, { "H", "Horde", U.colors.horde }, { "N", "Neutre", U.colors.neutral } }, "side")
+    local function multi(prefix, w, opts, key, allText, tip)
+        return W.MultiDropdown(page, w, prefix, opts, function() return f[key] end, function(set) f[key] = set; page.Compute() end, tip, allText)
+    end
+    local side = multi(TR("Vendeur : "), mode == "ah" and 196 or 200, { { "mine", TR("Accessible pour moi") },
+        { "A", "Alliance", U.colors.alliance }, { "H", "Horde", U.colors.horde }, { "N", "Neutre", U.colors.neutral } }, "side",
+        TR("Toutes factions"), TR("Faction du marchand : plusieurs choix possibles."))
     side:SetPoint("TOPRIGHT", -14, -28)
     local y2 = -56
-    local excl = cycle(TR("Exclusivité : "), mode == "ah" and 180 or 200, { { "all", "Toutes" }, { "A", TR("Alliance seule") }, { "H", TR("Horde seule") }, { "BOTH", TR("Deux factions") } }, "excl")
+    local excl = multi(TR("Exclusivité : "), mode == "ah" and 180 or 200, { { "A", TR("Alliance seule") }, { "H", TR("Horde seule") }, { "BOTH", TR("Deux factions") } }, "excl",
+        TR("Toutes"), TR("Factions qui peuvent acheter l'objet chez un marchand : plusieurs choix possibles."))
     excl:SetPoint("TOPLEFT", 0, y2)
     local ahc = cycle(TR("HDV : "), mode == "ah" and 140 or 150, { { "with", TR("Avec prix") }, { "all", "Tous" }, { "without", TR("Sans prix") } }, "ah")
     ahc:SetPoint("LEFT", excl, "RIGHT", 6, 0)
@@ -182,6 +200,7 @@ function OUI.Build(parent, mode)
     local status = cycle(TR("Données : "), mode == "ah" and 170 or 180, { { "all", "Toutes" }, { "CONFIRMED", TR("Confirmées") }, { "REFERENCE", TR("À vérifier") } }, "status")
     status:SetPoint("LEFT", zone, "RIGHT", 6, 0)
 
+    page.sideFilter, page.exclFilter = side, excl
     local y3 = -84
     local function numEdit(label, key, anchor, w)
         local fs = W.Text(page, "GameFontNormalSmall", label)
@@ -199,37 +218,32 @@ function OUI.Build(parent, mode)
     summary:SetPoint("TOPLEFT", 0, -110)
     summary:SetWordWrap(false)
 
-    -- --- Tri / sorting ---------------------------------------------------------
-    local sortKey = ns.settings.opportunities.sortKey or "profit"
-    local sortDesc = ns.settings.opportunities.sortDesc ~= false
-    local TEXT_KEYS = { name = true, vendor = true, zone = true, prof = true }
+    -- --- Tri sur trois niveaux (0.19) / three-level sort ------------------------------
+    local TEXT_KEYS = { name = true, vendor = true, zone = true, prof = true, where = true, profReq = true }
+    if not (ns.settings.sorts and ns.settings.sorts.opp) then
+        ns.settings.sorts = ns.settings.sorts or {}
+        ns.settings.sorts.opp = { { ns.settings.opportunities.sortKey or "profit", ns.settings.opportunities.sortDesc ~= false } }
+    end
+    local sorter = ns.TK.Sorter("opp", { default = { "profit", true }, text = TEXT_KEYS })
+    page.sorter = sorter
     local function sortRows()
-        table.sort(rows, function(a, b)
-            local va, vb = a[sortKey], b[sortKey]
-            if TEXT_KEYS[sortKey] then va, vb = va and U.Fold(va), vb and U.Fold(vb) end
-            if va == nil and vb == nil then return a.id < b.id end
-            if va == nil then return false end
-            if vb == nil then return true end
-            if va == vb then return a.id < b.id end
-            if sortDesc then return va > vb end
-            return va < vb
-        end)
-        header:Update(sortKey, sortDesc)
+        sorter.Sort(rows)
+        header:Update(sorter.Keys())
     end
     -- Colonnes au choix (mémorisées séparément pour la fenêtre et le panneau de l'HDV)
     local cs = W.ColumnSet("opp_" .. (mode == "ah" and "ah" or "window"), cols, { width = layout.width - 14,
         locked = { name = true, profit = true }, presets = OUI.PRESETS, default = "std", iconPad = 20 })
     page.columns = cs
-    TEXT_KEYS.where = true
-    header = W.Header(page, cols, -128, layout.width - 14, function(key)
-        if sortKey == key then sortDesc = not sortDesc
-        else sortKey, sortDesc = key, not TEXT_KEYS[key] end
-        ns.settings.opportunities.sortKey, ns.settings.opportunities.sortDesc = sortKey, sortDesc
+    cs.sorter = sorter
+    cs.onSort = function() sortRows(); list:SetData(rows, true) end
+    header = W.Header(page, cols, -128, layout.width - 14, function(key, shift)
+        sorter.Click(key, shift)
+        ns.settings.opportunities.sortKey, ns.settings.opportunities.sortDesc = sorter.Primary()
         sortRows()
         list:SetData(rows, true)
     end, function(anchor) cs.Menu(anchor) end)
     page.header = header
-    page.SortBy = function(key, desc) sortKey, sortDesc = key, desc; sortRows(); list:SetData(rows, true) end
+    page.SortBy = function(key, desc) sorter.Set(key, desc); sortRows(); list:SetData(rows, true) end
 
     -- --- Tableau / table ---------------------------------------------------------
     list = W.List(page, layout.width, {
@@ -272,14 +286,14 @@ function OUI.Build(parent, mode)
                 end, 18)
                 row.copy:SetPoint("LEFT", 20, 0)
             end
-            row:SetScript("OnClick", function(self) ns.UI.ShowItem(self.data.id) end)
-            row:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            -- Clic : fiche ; clic droit : menu. Infobulle de l'objet sur l'icône seulement (0.19).
+            ns.TK.RowClick(row, function(self) ns.UI.ShowItem(self.data.id) end)
+            ns.TK.IconTip(row, function(self)
+                GameTooltip:SetOwner(self.tipOwner, "ANCHOR_RIGHT")
                 GameTooltip:SetItemByID(self.data.id)
                 OUI.AddResaleLines(self.data)
                 GameTooltip:Show()
             end)
-            row:SetScript("OnLeave", function() GameTooltip:Hide() end)
         end,
         update = function(row, d)
             local info = U.ItemInfo(d.id)
@@ -316,7 +330,9 @@ function OUI.Build(parent, mode)
             cells[15]:SetText(d.advice and tostring(d.advice) or U.Color(U.colors.dim, "-"))
             cells[16]:SetText(d.value and MK.DeltaText(d.value, true) or U.Color(U.colors.dim, "-"))
             cells[17]:SetText(d.ahN and U.MoneyShort(d.ahN) or U.Color(U.colors.dim, "-"))
-            if row.search then row.search:SetUsable(ns.Arbitrage.ahOpen) end
+            for i, c in ipairs(cols) do if c.fmt and not c.hidden then cells[i]:SetText(c.fmt(d)) end end
+            -- Loupe : seulement quand l'HDV est ouvert (0.19)
+            if row.search then row.search:SetShown(ns.Arbitrage.ahOpen and true or false) end
             if row.go then
                 local valid = ns.Navigation.Validate(d.offer) and true or false
                 row.go:SetUsable(valid)
@@ -338,20 +354,19 @@ function OUI.Build(parent, mode)
         local INV = ns.Inventory
         local dk = destKey()
         local _, destPct = ns.Market.Rate(dk)
-        destHint:SetText(TR("Revente : %s, commission %s %%", ns.Market.Label(dk), tostring(destPct)))
+        destHint:SetText(TR("Revente : %s (%s %%)", ns.Market.Label(dk), tostring(destPct)))
         for _, id in ipairs(C.AllItemIDs()) do
             local view = C.GetView(id)
             local best = view.best
             if best then
-                local ok = true
-                if f.side ~= "all" then
-                    if f.side == "mine" then ok = best.accessible
-                    else
-                        ok = false
-                        for _, o in ipairs(view.offers) do if o.side == f.side then ok = true; break end end
+                local ok = not ns.TK.IsIgnored(id)
+                if ok and f.side then
+                    ok = (f.side.mine and best.accessible) and true or false
+                    if not ok then
+                        for _, o in ipairs(view.offers) do if f.side[o.side] then ok = true; break end end
                     end
                 end
-                if ok and f.excl ~= "all" and view.excl.code ~= f.excl then ok = false end
+                if ok and f.excl and not f.excl[view.excl.code] then ok = false end
                 if ok and f.zone == "here" and best.map ~= playerMap then ok = false end
                 if ok and f.status ~= "all" and view.status ~= f.status then ok = false end
                 if ok and not ns.Filters.Match(filt, id) then ok = false end
@@ -368,6 +383,19 @@ function OUI.Build(parent, mode)
                     local rs
                     for _, c in ipairs(cands or {}) do if c.key == dk then rs = c end end
                     local where, rate = dk, ns.Market.Rate(dk)
+                    -- Quantité et ventes par jour des HDV de revente et neutre (0.19)
+                    local MKt = ns.Market
+                    local dSnap, nSnap = MKt.Snap(dk), MKt.Snap("N")
+                    local _, dQty = MKt.Item(dSnap, id)
+                    local _, nQty = MKt.Item(nSnap, id)
+                    local nSpd = MKt.Stats(nSnap, id)
+                    -- Prix de revente isolé (0.19) : porté par trop peu d'annonces, il est ignoré
+                    -- (historique Auctionator à la place, s'il existe).
+                    local minRq = ns.DB.Num("economy", "minResaleQty") or 0
+                    if rs and minRq > 0 and (dQty or 0) < minRq then
+                        rs = nil
+                        price, age, pstate = P.Best(id, info and info.link)
+                    end
                     if rs then
                         price, age, pstate = rs.unit, rs.age, "LIVE"
                     elseif pstate == "LIVE" or dk == "N" then
@@ -383,7 +411,9 @@ function OUI.Build(parent, mode)
                         cost = unit, ah = price, age = age, source = pstate,
                         profit = r and r.profit, roi = r and r.roi, status = view.status,
                         where = where, cands = cands, ahN = OUI.NeutralUnit(id),
+                        ahQty = dQty, ahNQty = nQty, ahNSales = nSpd,
                     }
+                    ns.TK.FillItem(d)
                     if rs then
                         d.sales = rs.spd
                         d.gainDay = (rs.spd and r) and (r.profit / (best.qty or 1)) * rs.spd or nil
@@ -392,7 +422,7 @@ function OUI.Build(parent, mode)
                         d.value = ns.Market.ValueDelta(rs.unit, usual)
                     end
                     INV.Stock(d)
-                    local keep = true
+                    local keep = ns.TK.MatchExtra(extra, d)
                     if f.ah == "with" and not price then keep = false end
                     if f.ah == "without" and price then keep = false end
                     if keep and f.onlyProfit and not (r and r.profit > 0) then keep = false end
@@ -427,12 +457,16 @@ function OUI.Build(parent, mode)
     local colBtn = cs.Button(page)
     colBtn:SetPoint("RIGHT", refreshBtn, "LEFT", -6, 0)
     page.columnsButton = colBtn
+    local extraBtn = ns.TK.ExtraButton(page, extra, function() if computed then page.Compute() end end)
+    extraBtn:SetPoint("RIGHT", colBtn, "LEFT", -6, 0)
+    page.extraButton = extraBtn
+    page.extra = extra
 
     -- Possédé : mis à jour quand les sacs changent (tri par « Poss. » exact).
     local function updateOwned()
         if not page:IsVisible() or #rows == 0 then return end
         ns.Inventory.StockAll(rows)
-        if sortKey == "bags" or sortKey == "sale" then sortRows() end
+        if sorter.Has("bags") or sorter.Has("sale") then sortRows() end
         list:SetData(rows, true)
     end
     ns.RegisterEvent("BAG_UPDATE_DELAYED", updateOwned)
@@ -450,6 +484,8 @@ function OUI.Build(parent, mode)
         if reason == nil and computed and page:IsVisible() and not ns.Arbitrage.processing then page.Compute() end
     end)
     ns.On("SETTINGS_CHANGED", function() if computed and page:IsVisible() then page.Compute() end end)
+    -- Objets ignorés ou rétablis (rare) : recalcul, même si la liste est cachée.
+    ns.On("IGNORED_CHANGED", function() if computed then page.Compute() end end)
     page.Rows = function() return rows end
     sortRows()
     return page

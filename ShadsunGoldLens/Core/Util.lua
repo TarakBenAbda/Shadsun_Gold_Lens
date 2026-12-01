@@ -181,12 +181,60 @@ local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfo
 -- Retourne une table normalisée ou nil si l'objet n'est pas en cache.
 function U.ItemInfo(id)
     if not id or not GetItemInfo then return nil end
-    local ok, name, link, quality, _, _, _, _, stack, _, icon, sellPrice, classID, subClassID, bindType = pcall(GetItemInfo, id)
+    local ok, name, link, quality, ilvl, minLevel, _, _, stack, _, icon, sellPrice, classID, subClassID, bindType = pcall(GetItemInfo, id)
     if not ok or not name then return nil end
     return {
         name = name, link = link, quality = quality, stack = stack, icon = icon,
         sellPrice = sellPrice, classID = classID, subClassID = subClassID, bindType = bindType,
+        ilvl = type(ilvl) == "number" and ilvl or nil, minLevel = type(minLevel) == "number" and minLevel or nil,
     }
+end
+
+-- Métier requis pour apprendre une recette (0.19) : lu dans l'infobulle de
+-- l'objet (« Alchimie (275) requis » / "Requires Alchemy (275)"), le jeu ne le
+-- donnant pas autrement. Recettes seulement ; résultat gardé en mémoire.
+-- Required profession and skill of a recipe, read from its tooltip (cached).
+local function RECIPE_CLASS_ID() return U.RECIPE_CLASS or 9 end
+local profCache = {}
+U.profCache = profCache
+local function minSkillPattern()
+    local g = rawget(_G, "ITEM_MIN_SKILL")
+    if type(g) ~= "string" or g == "" then g = "%s (%d) requis" end
+    g = g:gsub("%%%d%$", "%%")                                    -- %1$s → %s
+    local pat = g:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")     -- caractères magiques
+    pat = pat:gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
+    return "^" .. pat .. "$"
+end
+local function tooltipLines(id)
+    local out = {}
+    local TI = rawget(_G, "C_TooltipInfo")
+    if TI and TI.GetItemByID then
+        local ok, data = pcall(TI.GetItemByID, id)
+        if ok and type(data) == "table" and type(data.lines) == "table" then
+            for _, l in ipairs(data.lines) do if type(l.leftText) == "string" then out[#out + 1] = l.leftText end end
+        end
+    end
+    return out
+end
+function U.ItemProfession(id)
+    if not id then return nil end
+    local c = profCache[id]
+    if c ~= nil then return c or nil end
+    local inst = U.ItemInstant(id)
+    if not inst or inst.classID ~= RECIPE_CLASS_ID() then profCache[id] = false; return nil end
+    local lines = tooltipLines(id)
+    if #lines == 0 then return nil end                               -- pas encore chargé : réessayer plus tard
+    local pat = minSkillPattern()
+    for _, t in ipairs(lines) do
+        local name, skill = t:match(pat)
+        if name and skill then
+            local r = { name = name, skill = tonumber(skill), text = name .. " " .. skill }
+            profCache[id] = r
+            return r
+        end
+    end
+    profCache[id] = false
+    return nil
 end
 
 -- Informations instantanées (sans cache serveur) / instant info (no server cache)

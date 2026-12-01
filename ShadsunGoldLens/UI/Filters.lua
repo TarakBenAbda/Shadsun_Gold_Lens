@@ -18,7 +18,8 @@ F.QUALITIES = {
     { 0, "Médiocre" }, { 1, "Classique" }, { 2, "Inhabituelle" }, { 3, "Rare" }, { 4, "Épique" }, { 5, "Légendaire" },
 }
 
-function F.New() return { cat = nil, quality = nil, text = "" } end
+-- cats : catégories choisies (sélection multiple, 0.19) ; nil = toutes.
+function F.New() return { cats = nil, quality = nil, text = "" } end
 
 local function qualityName(q)
     local v = _G["ITEM_QUALITY" .. q .. "_DESC"]
@@ -30,13 +31,17 @@ F.QualityName = qualityName
 
 -- Filtre actif ? / any filter set?
 function F.Active(st)
-    return st.cat ~= nil or st.quality ~= nil or (st.text or "") ~= ""
+    return (st.cats ~= nil and #st.cats > 0) or st.quality ~= nil or (st.text or "") ~= ""
 end
 
 -- L'objet passe-t-il les filtres ? Objet non chargé : exclu si un filtre de
 -- qualité est actif (chargement demandé), le nom vient alors de la base.
 function F.Match(st, id, name)
-    if st.cat and not ns.Categories.Match(st.cat, id) then return false end
+    if st.cats and #st.cats > 0 then
+        local any = false
+        for _, c in ipairs(st.cats) do if ns.Categories.Match(c, id) then any = true; break end end
+        if not any then return false end
+    end
     local info
     if st.quality then
         info = U.ItemInfo(id)
@@ -56,23 +61,49 @@ local function sameCat(a, b)
     if a == nil or b == nil then return a == b end
     return a.class == b.class and a.sub == b.sub and a.slot == b.slot
 end
+local function inCats(st, v)
+    for _, c in ipairs(st.cats or {}) do if sameCat(c, v) then return true end end
+    return false
+end
+F.InCats = inCats
+
+-- Ajoute ou retire une catégorie de la sélection / toggle a category
+function F.ToggleCat(st, v)
+    st.cats = st.cats or {}
+    for i, c in ipairs(st.cats) do
+        if sameCat(c, v) then table.remove(st.cats, i); if #st.cats == 0 then st.cats = nil end; return end
+    end
+    st.cats[#st.cats + 1] = v
+end
+
+-- Libellé : une catégorie, plusieurs si elles tiennent, sinon « N catégories »
+function F.CatLabel(st, maxChars)
+    local cats = st.cats
+    if not cats or #cats == 0 then return ns.Categories.Label(nil) end
+    if #cats == 1 then return ns.Categories.Label(cats[1]) end
+    local names = {}
+    for _, c in ipairs(cats) do names[#names + 1] = ns.Categories.Label(c) end
+    local txt = table.concat(names, ", ")
+    if #txt > (maxChars or 22) then return string.format(TR("%d catégories"), #cats) end
+    return txt
+end
 
 -- Menu de catégories / category menu items
 function F.CategoryItems(st)
-    local items = { { text = TR("Toutes les catégories"), value = "ALL", checked = st.cat == nil } }
+    local items = { { text = TR("Toutes les catégories"), value = "ALL", checked = not st.cats or #st.cats == 0 } }
     for _, c in ipairs(ns.Categories.Tree()) do
         local cv = { class = c.class }
-        local node = { text = c.name, value = cv, checked = sameCat(st.cat, cv) }
+        local node = { text = c.name, value = cv, checked = inCats(st, cv), keepOpen = true }
         if #c.subs > 0 then
-            node.children = { { text = TR("Tout : ") .. c.name, value = cv, checked = sameCat(st.cat, cv) } }
+            node.children = { { text = TR("Tout : ") .. c.name, value = cv, checked = inCats(st, cv), keepOpen = true } }
             for _, s in ipairs(c.subs) do
                 local sv = { class = c.class, sub = s.sub }
-                local sn = { text = s.name, value = sv, checked = sameCat(st.cat, sv) }
+                local sn = { text = s.name, value = sv, checked = inCats(st, sv), keepOpen = true }
                 if #s.slots > 0 then
-                    sn.children = { { text = TR("Tout : ") .. s.name, value = sv, checked = sameCat(st.cat, sv) } }
+                    sn.children = { { text = TR("Tout : ") .. s.name, value = sv, checked = inCats(st, sv), keepOpen = true } }
                     for _, sl in ipairs(s.slots) do
                         local lv = { class = c.class, sub = s.sub, slot = sl.slot }
-                        sn.children[#sn.children + 1] = { text = sl.name, value = lv, checked = sameCat(st.cat, lv) }
+                        sn.children[#sn.children + 1] = { text = sl.name, value = lv, checked = inCats(st, lv), keepOpen = true }
                     end
                 end
                 node.children[#node.children + 1] = sn
@@ -88,12 +119,13 @@ function F.Bar(parent, st, onChange, widths)
     widths = widths or { 230, 160, 160 }
     local holder = CreateFrame("Frame", nil, parent)
     holder:SetSize(widths[1] + widths[2] + widths[3] + 12, 22)
-    local cat = W.Dropdown(holder, widths[1], TR("Catégorie : "), function() return ns.Categories.Label(st.cat) end,
+    local maxChars = math.max(8, math.floor((widths[1] - 30) / 6) - 11)
+    local cat = W.Dropdown(holder, widths[1], TR("Catégorie : "), function() return F.CatLabel(st, maxChars) end,
         function() return F.CategoryItems(st) end,
         function(v)
-            st.cat = (v ~= "ALL") and v or nil
+            if v == "ALL" then st.cats = nil else F.ToggleCat(st, v) end
             onChange()
-        end, TR("Catégories de l'hôtel des ventes. Survolez une catégorie pour choisir une sous-catégorie."))
+        end, TR("Catégories de l'hôtel des ventes : plusieurs choix possibles (cochez-les). Survolez une catégorie pour ses sous-catégories."))
     cat:SetPoint("TOPLEFT", 0, 0)
     local qOpts = { { "ALL", "Toutes" } }
     for _, o in ipairs(F.QUALITIES) do qOpts[#qOpts + 1] = { o[1], qualityName(o[1]), U.QualityHex(o[1]) } end
@@ -115,7 +147,7 @@ function F.Bar(parent, st, onChange, widths)
     holder.cat, holder.quality, holder.search = cat, quality, search
     function holder:Refresh() cat:Refresh(); quality:Refresh() end
     function holder:Reset()
-        st.cat, st.quality, st.text = nil, nil, ""
+        st.cats, st.quality, st.text = nil, nil, ""
         search:SetText("")
         search.Changed(true)
         self:Refresh()

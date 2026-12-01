@@ -2,6 +2,17 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.19.0 — December 1, 2026
+
+App unchanged (1.8.4).
+
+- **Tables** (Vendor » AH, AH » Vendor, AH » AH, Lists): item tooltip only when hovering the item **icon**; in AH » AH, verdict details when hovering the **Verdict** cell. **Three-level sort**: Shift+click a header adds a secondary then tertiary sort (ranks 1, 2, 3 shown); **Sort order** section in the Columns window. **Right-click** a row: open the sheet, add to the active list, search at the AH, **ignore this item** (removed from every table, restore it in Settings). Magnifier only while the AH is open. Optional columns: **quantity** and **sales per day** right after each AH price, **required level**, **item level**, **profession** (recipes). Columns window on three columns with fixed-width labels; Full preset tightened without overlap.
+- **Filters**: **multi-select** for Category, Vendor, Faction access and Verdict; **Filters** button: required level range, recipe profession, hide **bind-on-pickup** items (default in Vendor » AH and AH » AH).
+- **Isolated resale price** (setting, 2 listings by default, 0 = never): Vendor » AH uses Auctionator history instead; AH » AH hides the row unless the other faction's benchmark corrects the profit.
+- **Quick search**: **Ctrl+Alt+click** an item (bags, bank, loot, AH, chat, add-ons that handle modified clicks) opens the Item tab; shortcut configurable. New **key binding** "Search the hovered item" (game Options » Keybindings » AddOns), works with any item tooltip.
+- **Settings** in three sub-tabs: **Tooltip** (every line configurable), **Calculations**, **Interface and search** (shortcut, ignored items).
+- **Markets**: bank item count per character; the logout snapshot no longer records empty bags when the game has already unloaded them; new snapshot 5 s after login.
+
 ## App 1.8.4 — December 1, 2026
 
 - Status banner: the Forever AH indicators state now shows on the right, next to the prices state: "Indicators: up to date (2 h ago)" in green, "Indicators: updating…" in gold, "Indicators: old (2 days ago)" in gold after one day, "Indicators: Forever AH down, data … ago" in red (with the warning badge even when prices are up to date). Price state texts clarified: "Prices: updating…", "Prices: failed, see the log."

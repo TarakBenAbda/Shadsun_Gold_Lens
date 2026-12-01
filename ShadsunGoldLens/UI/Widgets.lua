@@ -124,8 +124,10 @@ function W.Edit(parent, w, onCommit)
 end
 
 -- Champ numérique lié à un paramètre (saisie « 5,5 » acceptée)
-function W.NumberSetting(parent, label, section, key, minV, maxV, width)
+function W.NumberSetting(parent, label, section, key, minV, maxV, width, labelW)
     local fs = W.Text(parent, "GameFontHighlight", label)
+    -- labelW : largeur fixe du libellé (champs alignés, jamais de chevauchement)
+    if labelW then fs:SetWidth(labelW); fs:SetWordWrap(false) end
     local e = W.Edit(parent, width or 60, function(self)
         local v = U.ParseNumber(self:GetText())
         if v then
@@ -392,6 +394,13 @@ local function menuRow(f, i)
         if not it or it.disabled then return end
         if it.value == nil and it.children then return end
         local cb = f.onSelect
+        if it.keepOpen then
+            -- Sélection multiple (0.19) : la case change, le menu reste ouvert.
+            it.checked = not it.checked
+            self.check:SetShown(it.checked and true or false)
+            if cb then cb(it.value, it) end
+            return
+        end
         Menu.CloseAll()
         if cb then cb(it.value, it) end
     end)
@@ -532,6 +541,44 @@ function W.Cycle(parent, w, prefix, options, get, set, tipText)
 end
 
 -- -----------------------------------------------------------------------------
+-- Liste à sélection multiple (0.19) / multi-select dropdown
+-- options() = { {valeur, libellé, couleur}, ... } ; getSet() = {valeur=true} ou
+-- nil (= tout) ; setSet(set|nil). Les cases restent ouvertes pendant le choix ;
+-- « Tous » efface la sélection. Libellé : les choix, ou « N choisis » si trop long.
+-- -----------------------------------------------------------------------------
+function W.MultiText(set, opts, maxChars, allText)
+    if not set or not next(set) then return allText or ns.T("Tous") end
+    local names = {}
+    for _, o in ipairs(opts) do if set[o[1]] then names[#names + 1] = ns.T(o[2]) end end
+    local txt = table.concat(names, ", ")
+    if #names == 0 then return allText or ns.T("Tous") end
+    if #names > 1 and #txt > (maxChars or 20) then return string.format(ns.T("%d choisis"), #names) end
+    return txt
+end
+
+function W.MultiDropdown(parent, w, prefix, options, getSet, setSet, tipText, allText)
+    local function opts() return type(options) == "function" and options() or options end
+    local maxChars = math.max(6, math.floor((w - 30) / 6) - #(ns.T(prefix)))
+    local b = W.Dropdown(parent, w, prefix, function() return W.MultiText(getSet(), opts(), maxChars, allText) end, function()
+        local set = getSet()
+        local items = { { text = allText or ns.T("Tous"), value = "ALL", checked = not set or not next(set) } }
+        for _, o in ipairs(opts()) do
+            items[#items + 1] = { text = ns.T(o[2]), value = o[1], checked = set and set[o[1]] or false, color = o[3], keepOpen = true }
+        end
+        return items
+    end, function(v)
+        if v == "ALL" then setSet(nil); W.Menu.CloseAll(); return end
+        local cur = getSet()
+        local set = {}
+        if cur then for k, on in pairs(cur) do set[k] = on end end
+        set[v] = (not set[v]) or nil
+        setSet(next(set) and set or nil)
+    end, tipText)
+    b.multi = true
+    return b
+end
+
+-- -----------------------------------------------------------------------------
 -- Commutateur à segments (sens d'arbitrage, sources…) / segmented control
 -- options = { {value, label, tip}, ... } ; widths facultatif.
 -- -----------------------------------------------------------------------------
@@ -667,17 +714,27 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
         if c.right then arrow:SetPoint("RIGHT", 2, 0) else arrow:SetPoint("LEFT", fs, "LEFT", math.min(c.w - 12, (fs:GetStringWidth() or 30) + 2), 0) end
         arrow:Hide()
         h.arrow = arrow
+        -- Rang dans le tri sur plusieurs niveaux (0.19) / multi-sort rank
+        local idx = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        idx:SetTextColor(1, 0.82, 0)
+        idx:SetJustifyH("CENTER")
+        idx:SetWidth(8)
+        idx:SetWordWrap(false)
+        if c.right then idx:SetPoint("RIGHT", arrow, "LEFT", 0, 0) else idx:SetPoint("LEFT", arrow, "RIGHT", 0, 0) end
+        idx:Hide()
+        h.idx = idx
         h.key = c.key
         h.col = c
         if c.key and onSort then
             h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
             h:SetScript("OnClick", function(self, button)
-                if button == "RightButton" and onMenu then onMenu(self) else onSort(c.key) end
+                if button == "RightButton" and onMenu then onMenu(self)
+                else onSort(c.key, IsShiftKeyDown and IsShiftKeyDown() and true or false) end
             end)
             h:SetScript("OnEnter", function(self)
                 fs:SetTextColor(1, 1, 1)
-                tip(self, c.label, (c.tip and (ns.T(c.tip) .. "\n") or "") .. ns.T("Cliquez pour trier.")
-                    .. (onMenu and ("\n" .. ns.T("Clic droit : choisir les colonnes.")) or ""))
+                tip(self, c.menuLabel or c.label, (c.tip and (ns.T(c.tip) .. "\n") or "") .. ns.T("Cliquez pour trier ; Maj+clic : tri secondaire (3 niveaux au plus).")
+                    .. (onMenu and ("\n" .. ns.T("Clic droit : choisir les colonnes et l'ordre de tri.")) or ""))
             end)
             h:SetScript("OnLeave", function() fs:SetTextColor(1, 0.82, 0); GameTooltip:Hide() end)
         end
@@ -698,17 +755,31 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
                 h:SetWidth(c.vw)
                 h:ClearAllPoints()
                 h:SetPoint("LEFT", c.vx, 0)
-                h.text:SetWidth(c.right and (c.vw - 10) or c.vw)
+                h.text:SetWidth(c.right and (c.vw - (h.idx:IsShown() and 18 or 10)) or c.vw)
             end
         end
     end
+    -- Indicateurs de tri : flèche, et rang (1, 2, 3) si plusieurs niveaux.
+    -- keys = { {clé, desc}, ... } (tri sur plusieurs niveaux) ou clé, desc.
     function bar:Update(sortKey, desc)
+        local keys = type(sortKey) == "table" and sortKey or { { sortKey, desc } }
         for _, h in ipairs(self.cells) do
-            if h.key and h.key == sortKey then
-                W.SetArrow(h.arrow, desc and "down" or "up")
+            local rank, d
+            for i, e in ipairs(keys) do if h.key and e[1] == h.key then rank, d = i, e[2] end end
+            if rank then
+                W.SetArrow(h.arrow, d and "down" or "up")
                 h.arrow:Show()
+                h.idx:SetText(tostring(rank))
+                h.idx:SetShown(#keys > 1)
             else
                 h.arrow:Hide()
+                h.idx:Hide()
+            end
+            if h.col.right then
+                h.text:ClearAllPoints()
+                local pad = h.idx:IsShown() and 18 or 10
+                h.text:SetPoint("RIGHT", -pad, 0)
+                h.text:SetWidth(math.max(10, (h.col.vw or h.col.w) - pad))
             end
         end
     end
@@ -725,7 +796,7 @@ end
 --            default = id, iconPad = décalage du texte de la 1re colonne }
 -- -----------------------------------------------------------------------------
 local COL_GAP = 2
-W.COLSET_VERSION = 3   -- 0.18 : « Où » retiré des modèles (sous-onglets PNJ » Faction / Neutre)
+W.COLSET_VERSION = 4   -- 0.19 : colonnes par HDV (quantité, ventes/j), niveaux et métier
 W.FLEX_MIN = 100
 
 function W.ColumnSet(tableKey, cols, opts)
@@ -806,7 +877,8 @@ function W.ColumnSet(tableKey, cols, opts)
             flexCut = give
         end
         if extra < 0 then
-            scale = math.max(0.75, (avail - COL_GAP * #vis) / math.max(1, sum - COL_GAP * #vis))
+            -- Modèle « Complet » : colonnes resserrées (texte tronqué, jamais de chevauchement)
+            scale = math.max(0.5, (avail - COL_GAP * #vis) / math.max(1, sum - COL_GAP * #vis))
             extra = 0
         end
         local x = start
@@ -880,22 +952,51 @@ function W.ColumnSet(tableKey, cols, opts)
             end
             y = y - 30
             m.checks = {}
-            local half = math.ceil(#cols / 2)
+            -- Deux ou trois colonnes de cases selon le nombre de colonnes du tableau ;
+            -- libellés à largeur fixe, sans retour à la ligne (jamais de chevauchement).
+            local ncol = (#cols > 18) and 3 or 2
+            local colW = 176
+            local per = math.ceil(#cols / ncol)
             for i, c in ipairs(cols) do
-                local col = (i <= half) and 0 or 1
-                local rowY = y - ((col == 0) and (i - 1) or (i - half - 1)) * 22
+                local col = math.floor((i - 1) / per)
+                local rowY = y - ((i - 1) % per) * 22
                 local ck = W.Check(m, (c.menuLabel or c.label), function() return cs.IsShown(c.key) end,
                     function(v) cs.Set(c.key, v) end, c.tip)
-                ck:SetPoint("TOPLEFT", 12 + col * 170, rowY)
+                ck:SetPoint("TOPLEFT", 12 + col * colW, rowY)
+                ck.label:SetWidth(colW - 30)
+                ck.label:SetWordWrap(false)
                 if opts.locked and opts.locked[c.key] then ck:SetEnabled(false) end
                 ck.key = c.key
                 m.checks[#m.checks + 1] = ck
             end
-            m:SetSize(math.max(360, px + 12), -y + half * 22 + 30)
-            local hint = W.Text(m, "GameFontDisableSmall", TR("Une colonne masquée reste visible dans l'infobulle de la ligne."), "LEFT", 330)
+            y = y - per * 22 - 8
+            -- Ordre de tri sur trois niveaux (0.19) / three-level sort order
+            m.sortDrops = {}
+            if cs.sorter then
+                local sl = W.Text(m, "GameFontNormal", TR("Ordre de tri"))
+                sl:SetPoint("TOPLEFT", 12, y - 2)
+                y = y - 22
+                local dw = math.floor((ncol * colW - 12) / 3)
+                for n = 1, ns.TK.MAX_SORT do
+                    local dd = W.Dropdown(m, dw - 6, string.format(TR("%d : "), n), function() return ns.TK.SortText(cols, cs.sorter, n) end,
+                        function() return ns.TK.SortItems(cols, cs.sorter, n) end,
+                        function(v)
+                            if v == "NONE" then cs.sorter.SetLevel(n, nil) else cs.sorter.SetLevel(n, v[1], v[2]) end
+                            if cs.onSort then cs.onSort() end
+                            m.Sync()
+                        end, TR("Tri principal, puis secondaire et tertiaire. Aussi : clic sur un en-tête, Maj+clic pour ajouter un niveau."))
+                    dd:SetPoint("TOPLEFT", 12 + (n - 1) * dw, y)
+                    m.sortDrops[n] = dd
+                end
+                y = y - 30
+            end
+            m:SetSize(math.max(360, px + 12, ncol * colW + 24), -y + 30)
+            local hint = W.Text(m, "GameFontDisableSmall", TR("Une colonne masquée reste visible dans l'infobulle de la ligne."), "LEFT", ncol * colW)
             hint:SetPoint("BOTTOMLEFT", 12, 10)
+            hint:SetWordWrap(false)
             function m.Sync()
                 for _, ck in ipairs(m.checks) do ck:SetChecked(cs.IsShown(ck.key)) end
+                for _, dd in ipairs(m.sortDrops) do dd:Refresh() end
                 local cur = cs.Preset()
                 for _, b in ipairs(m.presetButtons) do
                     -- Modèle en cours : bouton en surbrillance / current preset highlighted

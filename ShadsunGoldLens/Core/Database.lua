@@ -19,7 +19,11 @@ DB.defaults = {
         showVendor = true, showFaction = true, showStatus = true, showProfession = true,
         showNoVendorLine = true, showReverse = true, showOwned = true, showMarkets = true, showOtherFaction = true, showLists = true, showAuctions = true,
         maxLines = 12, shiftOnly = false, hideInCombat = false,
+        showSales = true, showNotes = true,   -- 0.19 : ventes/j et valeur habituelle ; alertes du marchand
     },
+    search = { clickMod = "CTRLALT" },        -- 0.19 : raccourci + clic → onglet Objet ("OFF" = désactivé)
+    ignored = {},              -- 0.19 : objets retirés des tableaux [id] = true
+    sorts = {},                -- 0.19 : tri sur plusieurs niveaux par tableau
     economy = {
         market = "faction",        -- "faction" | "neutral"
         commissionFaction = 5.0,   -- % (règle Classic, à vérifier sur Forever)
@@ -32,6 +36,7 @@ DB.defaults = {
         avisMinQty = 3,            -- HDV » HDV : quantité en vente minimale pour un avis « Favorable »
         avisMinSales = 0.3,        -- ventes par jour sous lesquelles l'avis devient « À vérifier » (0.16)
         adviceDays = 3,            -- quantité conseillée : jours de ventes (0.16)
+        minResaleQty = 2,          -- prix de revente porté par moins d'annonces : ignoré (0 = jamais) (0.19)
     },
     ah = { autoShow = true, speed = "normal", direction = "reverse", merchantBorder = true, borderColor = { 0.2, 1, 0.3 }, listBorder = true, listBorderColor = { 0.35, 0.65, 1 } },
     minimap = { hide = false, minimapPos = 205 },
@@ -142,8 +147,10 @@ end)
 
 function DB.ResetSettings()
     local keepMinimap = DB.settings.minimap
+    local keepIgnored = DB.settings.ignored   -- objets ignorés conservés (0.19)
     for k in pairs(DB.settings) do DB.settings[k] = nil end
     applyDefaults(DB.settings, DB.defaults)
+    if type(keepIgnored) == "table" then DB.settings.ignored = keepIgnored end
     DB.settings.minimap.minimapPos = keepMinimap and keepMinimap.minimapPos or DB.defaults.minimap.minimapPos
     ns.Fire("SETTINGS_CHANGED")
 end

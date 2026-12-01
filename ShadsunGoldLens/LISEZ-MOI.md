@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.18.3 — WoW Forever
+# Shadsun Gold Lens 0.19.0 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -12,9 +12,9 @@ Documentation en anglais / English documentation : [README.md](README.md).
 
 1. Fermez complètement le jeu.
 2. Supprimez l'ancien dossier `World of Warcraft\_forever_\Interface\AddOns\ShadsunGoldLens` (vos données sont conservées dans `WTF`, elles seront migrées).
-3. Décompressez `Shadsun_Gold_Lens_v0.18.3_WoW_Forever.zip` dans `Interface\AddOns\`. Le fichier `ShadsunGoldLens.toc` doit se trouver directement dans `Interface\AddOns\ShadsunGoldLens\`.
+3. Décompressez `Shadsun_Gold_Lens_v0.19.0_WoW_Forever.zip` dans `Interface\AddOns\`. Le fichier `ShadsunGoldLens.toc` doit se trouver directement dans `Interface\AddOns\ShadsunGoldLens\`.
 4. Relancez le jeu, activez **Shadsun Gold Lens** (et Auctionator) dans la liste des add-ons.
-5. Le chat doit afficher : `Shadsun Gold Lens v0.18.3 · Créé par Shadsun · /sgl`.
+5. Le chat doit afficher : `Shadsun Gold Lens v0.19.0 · Créé par Shadsun · /sgl`.
 
 Dépendances :
 
@@ -77,7 +77,9 @@ Sous la barre, quatre onglets : **HDV » PNJ** (en haut à droite : **« Tout r�
 
 **Filtres communs à toutes les listes** :
 
-- **Catégorie** : même arbre que l'onglet « Acheter » de l'HDV — catégorie (Armes, Armure, Conteneur, Consommable, Artisanat, Recette…) » sous-catégorie » emplacement pour les armures (Tête, Torse…). Survolez une catégorie pour ouvrir ses sous-catégories ; cliquez pour choisir. Les noms viennent du jeu. Seules les catégories présentes dans vos données sont proposées. Les recettes par profession se trouvent dans **Recette » Couture**, **Recette » Cuisine**…
+- **Catégorie** : même arbre que l'onglet « Acheter » de l'HDV — catégorie (Armes, Armure, Conteneur, Consommable, Artisanat, Recette…) » sous-catégorie » emplacement pour les armures (Tête, Torse…). Survolez une catégorie pour ouvrir ses sous-catégories. **Plusieurs choix possibles** : cochez autant de catégories que vous voulez (par exemple Armes et Armure), le menu reste ouvert ; **Toutes les catégories** efface la sélection. Les noms viennent du jeu. Seules les catégories présentes dans vos données sont proposées. Les recettes par profession se trouvent dans **Recette » Couture**, **Recette » Cuisine**…
+- **Vendeur**, **Exclusivité** (PNJ » HDV) et **Avis** (HDV » HDV) : sélection multiple, de la même façon. **Zone**, **Données** et **HDV** restent à choix unique (deux ou trois options qui s'excluent).
+- **Filtres** (bouton à côté de « Colonnes ») : **niveau requis** de … à …, **métier** des recettes (sélection multiple) et **Masquer les objets liés quand ramassés** (coché par défaut dans PNJ » HDV et HDV » HDV : ces objets ne peuvent pas être revendus à l'HDV). Le bouton indique le nombre de filtres actifs : « Filtres (2) ».
 - **Qualité min.** : Médiocre à Légendaire, en couleur.
 - **Nom de l'objet** : recherche pendant la frappe, sans tenir compte des majuscules ni des accents (« epee » trouve « Épée »).
 
@@ -90,8 +92,30 @@ La **loupe** lance une recherche **non exacte** : toutes les variantes d'un obje
 Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes) a son propre choix de colonnes :
 
 1. Faites un **clic droit sur l'en-tête** du tableau, ou cliquez sur le bouton **« Colonnes »**.
-2. Cochez ou décochez les colonnes, ou cliquez sur un modèle : **Essentiel**, **Standard** (par défaut), **Revente rapide**, **Complet**.
+2. Cochez ou décochez les colonnes, ou cliquez sur un modèle : **Essentiel**, **Standard** (par défaut), **Revente rapide**, **Complet**. Avec le modèle Complet, les colonnes sont resserrées pour tenir dans le tableau (texte tronqué, jamais de chevauchement).
 3. Le choix est mémorisé pour ce tableau, séparément dans la fenêtre principale et dans le panneau de l'HDV.
+
+**Tri sur trois niveaux** :
+
+1. Cliquez sur un en-tête : tri principal (un second clic inverse le sens).
+2. **Maj+clic** sur un autre en-tête : tri secondaire, puis tertiaire. Les rangs **1**, **2**, **3** s'affichent à côté des flèches.
+3. Ou, dans la fenêtre « Colonnes », rubrique **Ordre de tri** : trois listes (niveau 1, 2, 3), chaque colonne en ordre croissant ou décroissant.
+
+**Survol et clic sur une ligne** :
+
+- l'**infobulle de l'objet** n'apparaît qu'au survol de son **icône** (plus au survol de toute la ligne) ;
+- en HDV » HDV, le détail de l'avis s'affiche aussi au survol de la cellule **Avis** ;
+- **clic** : fiche de l'objet ; **clic droit** : menu — ouvrir la fiche, ajouter à la liste active, rechercher dans l'HDV (HDV ouvert), **ignorer cet objet** (retiré de tous les tableaux ; à rétablir dans Paramètres › Interface et recherche) ;
+- la **loupe** n'apparaît que lorsque l'HDV est ouvert.
+
+Colonnes facultatives (0.19), masquées par défaut :
+
+| Colonne | Sens |
+|---|---|
+| Qté, Ventes/j | après **chaque prix d'HDV** : quantité en vente sur cet HDV, puis ventes estimées par jour (PNJ » HDV : HDV de revente et neutre ; HDV » HDV : achat, revente, repère ; HDV » PNJ : HDV analysé ; Listes : les trois HDV) |
+| Niv. req. | niveau requis pour porter ou utiliser l'objet |
+| Niv. obj. | niveau de l'objet |
+| Métier requis | recettes, patrons, plans, formules : métier et niveau pour l'apprendre (« Alchimie 275 »), lu dans l'infobulle de l'objet |
 
 Colonnes issues des indicateurs (prix importés par l'application) :
 
@@ -115,7 +139,7 @@ Onglet **Marchés** de la fenêtre principale (`/sgl marches`) :
 - une fiche par HDV du serveur : nombre d'annonces et d'objets, personnage, date et âge du scan, bouton **Effacer** (deux clics) ;
 - **Marché de revente** (calculs PNJ » HDV) et **Scans de ce personnage** (selon la zone, HDV de ma faction, HDV neutre) ;
 - options de l'infobulle (prix des HDV scannés, HDV de l'autre faction) ;
-- **vos personnages du serveur** : or, nombre d'objets en sac, fraîcheur des relevés des sacs et de la banque, bouton **Oublier** (personnage supprimé).
+- **vos personnages du serveur** : or, nombre d'objets en sac et en banque, âge du relevé, bouton **Oublier** (personnage supprimé). Le relevé de déconnexion n'écrase plus un relevé précédent si le jeu a déjà vidé les sacs.
 
 Une photo n'est valable qu'au moment du scan ; elle est supprimée au bout de 30 jours. Stockage compact : un nombre par objet (environ 550 Ko de données sauvegardées et 640 Ko de mémoire pour un HDV de 25 000 objets, mesuré hors jeu).
 
@@ -196,8 +220,8 @@ Dans l'onglet **Opportunités** (sens PNJ » HDV), deux petites icônes devant c
 
 Boutons **Taille** « - » / « + » (de 70 % à 150 %, par pas de 10 %) et « 100 % » en haut à droite ; la taille est mémorisée. Les noms d'objets des tableaux sont colorés selon leur qualité ; une colonne « Poss. » indique le nombre possédé.
 
-- **Objet** : recherche par ID, lien (Maj+clic sur un objet quand le champ est actif) ou nom ; boutons **-** et **+** de la liste active (Maj+clic : ±5), avec la quantité déjà présente ; bandeau du bénéfice net et de la rentabilité ; quatre cartes (Marchand, HDV de votre faction, HDV neutre, HDV de l'autre faction) avec prix, quantité en vente, ventes par jour et bénéfice si vous y revendez ; nombre possédé par personnage, **tous les marchands** (faction, zone, coordonnées, prix, stock, conditions, source), boutons **TomTom** et **Carte**, commande `/tway` à copier.
-- **Opportunités** : tableaux triables (clic sur un en-tête) et filtrables — catégorie, qualité, nom, faction du vendeur, exclusivité, données HDV, zone, statut, prix d'achat maximal, bénéfice minimal, rentabilité minimale. Les filtres s'appliquent dès qu'ils changent ; **Actualiser** recalcule avec les derniers prix. Jamais de calcul pendant le survol.
+- **Objet** : recherche par ID, lien (Maj+clic sur un objet quand le champ est actif) ou nom ; **Ctrl+Alt+clic** sur un objet n'importe où (sacs, banque, butin, HDV, discussion, add-ons qui gèrent le clic modifié) ou **touche « Rechercher l'objet survolé »** (Options du jeu » Raccourcis » Add-ons) pour ouvrir directement sa fiche ; boutons **-** et **+** de la liste active (Maj+clic : ±5), avec la quantité déjà présente ; bandeau du bénéfice net et de la rentabilité ; quatre cartes (Marchand, HDV de votre faction, HDV neutre, HDV de l'autre faction) avec prix, quantité en vente, ventes par jour et bénéfice si vous y revendez ; nombre possédé par personnage, **tous les marchands** (faction, zone, coordonnées, prix, stock, conditions, source), boutons **TomTom** et **Carte**, commande `/tway` à copier.
+- **Opportunités** : tableaux triables (clic sur un en-tête, Maj+clic pour un tri secondaire) et filtrables — catégorie, qualité, nom, faction du vendeur, exclusivité, données HDV, zone, statut, prix d'achat maximal, bénéfice minimal, rentabilité minimale. Les filtres s'appliquent dès qu'ils changent ; **Actualiser** recalcule avec les derniers prix. Jamais de calcul pendant le survol.
 - **Marchés** : voir ci-dessus.
 - **Paramètres** : voir § 3.
 - **Base & diagnostic** : statistiques recalculées sur la base chargée, sources, vos observations, rapport de diagnostic copiable.
@@ -231,7 +255,7 @@ Clic gauche : fenêtre principale · Clic droit : paramètres · Glisser : dépl
 
 ## 3. Paramètres
 
-Sauvegardés pour tout le compte dans `WTF\Account\<compte>\SavedVariables\ShadsunGoldLens.lua`.
+Sauvegardés pour tout le compte dans `WTF\Account\<compte>\SavedVariables\ShadsunGoldLens.lua`. L'onglet Paramètres a trois sous-onglets : **Infobulle** (chaque ligne ajoutée par l'add-on s'active ou non), **Calculs** et **Interface et recherche**.
 
 | Paramètre | Défaut | Effet |
 |---|---|---|
@@ -258,6 +282,10 @@ Sauvegardés pour tout le compte dans `WTF\Account\<compte>\SavedVariables\Shads
 | Rentabilité « intéressante » | 20 % | en dessous : « Marge faible » |
 | Prix HDV ancien après | 7 jours | signalé « ancien » |
 | Risque de dépôt (estimation) | désactivé | % paramétrable du prix de vente PNJ, affiché avec Maj |
+| Infobulle : listes, ventes par jour, alertes du marchand | oui | lignes affichées (sous-onglet Infobulle) |
+| Ignorer un prix de revente sous N annonces | 2 | prix de revente isolé ignoré : PNJ » HDV, historique Auctionator à la place ; HDV » HDV, ligne masquée sauf si le repère de l'autre faction corrige le gain. 0 = jamais |
+| Clic sur un objet | Ctrl+Alt+clic | ouvre l'onglet Objet ; aussi Alt+Maj, Ctrl+Maj ou désactivé. Alt+clic seul reste l'ajout à la liste active |
+| Objets ignorés | aucun | retirés de tous les tableaux par le clic droit ; liste pour les rétablir. Conservés par « Paramètres par défaut » |
 
 ---
 

@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.18.3 — WoW Forever
+# Shadsun Gold Lens 0.19.0 — WoW Forever
 
 Created by Shadsun. A trading helper between vendors and auction houses (AH) for **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`), in three directions: buy from a vendor and resell at the AH, buy at the AH and sell to a vendor, and buy at one AH to resell at another (Alliance, Horde, neutral).
 
@@ -12,9 +12,9 @@ French documentation: [LISEZ-MOI.md](LISEZ-MOI.md).
 
 1. Close the game completely.
 2. Delete the old `World of Warcraft\_forever_\Interface\AddOns\ShadsunGoldLens` folder, if any (your data is kept in `WTF`).
-3. Unzip `Shadsun_Gold_Lens_v0.18.3_WoW_Forever.zip` into `Interface\AddOns\`. The `ShadsunGoldLens.toc` file must sit directly in `Interface\AddOns\ShadsunGoldLens\`.
+3. Unzip `Shadsun_Gold_Lens_v0.19.0_WoW_Forever.zip` into `Interface\AddOns\`. The `ShadsunGoldLens.toc` file must sit directly in `Interface\AddOns\ShadsunGoldLens\`.
 4. Start the game and enable **Shadsun Gold Lens** (and Auctionator, if you use it) in the add-on list.
-5. The chat shows: `Shadsun Gold Lens v0.18.3 · Created by Shadsun · /sgl`.
+5. The chat shows: `Shadsun Gold Lens v0.19.0 · Created by Shadsun · /sgl`.
 
 The easiest way is the desktop app `ShadsunGoldLens.exe`: it installs the add-on and keeps the three AH prices up to date (see [the app guide](../src/tools/prix_api/README-APP.md)).
 
@@ -60,8 +60,8 @@ Available to both factions (medium confidence)
 
 Tabs: **Item**, **Lists**, **Opportunities** (Vendor » AH, AH » Vendor, AH » AH), **Markets**, **Settings**, **Database & diagnostics**. Window size: "-" / "+" / "100%" buttons at the top right (saved).
 
-- **Item**: search by ID, link (Shift+click) or name; "-" / "+" buttons for the active list; net profit banner; four cards (Vendor, your faction AH, neutral AH, other faction AH) with price, quantity listed, sales per day and profit if you resell there; owned count, **every vendor** (faction, zone, coordinates, price, stock, conditions, source), TomTom and Map buttons.
-- **Opportunities**: sortable, filterable tables (category, quality, name, vendor faction, faction access, AH data, zone, max buy, min profit, min ROI). **Refresh** recomputes with the latest prices.
+- **Item**: search by ID, link (Shift+click) or name; **Ctrl+Alt+click** an item anywhere (bags, bank, loot, AH, chat, add-ons that handle modified clicks) or press the **"Search the hovered item"** key (game Options » Keybindings » AddOns) to open its sheet directly; "-" / "+" buttons for the active list; net profit banner; four cards (Vendor, your faction AH, neutral AH, other faction AH) with price, quantity listed, sales per day and profit if you resell there; owned count, **every vendor** (faction, zone, coordinates, price, stock, conditions, source), TomTom and Map buttons.
+- **Opportunities**: sortable, filterable tables (category, quality, name, vendor faction, faction access, AH data, zone, max buy, min profit, min ROI). **Refresh** recomputes with the latest prices. Category, Vendor, Faction access and Verdict accept **several choices** (tick them; the menu stays open). The **Filters** button adds required level, recipe profession and **Hide bind-on-pickup items** (on by default in Vendor » AH and AH » AH).
 - **Markets**: one card per AH of the realm (listings, items, character, scan age, **Delete**), resale market, which AH this character's scans go to, your characters on the realm.
 
 ### Table columns and market indicators
@@ -70,7 +70,13 @@ Each table (Vendor » AH, AH » AH, AH » Vendor, Lists) has its own column choi
 
 1. **Right-click the table header**, or click the **Columns** button.
 2. Tick or untick columns, or pick a preset: **Essential**, **Standard** (default), **Quick flip**, **Full**.
-3. The choice is saved per table, separately in the main window and in the AH panel.
+3. The choice is saved per table, separately in the main window and in the AH panel. With the Full preset, columns are tightened to fit (text truncated, never overlapping).
+
+**Three-level sort**: click a header (click again to reverse); **Shift+click** another header for a secondary, then tertiary sort (ranks 1, 2, 3 next to the arrows); or use **Sort order** in the Columns window.
+
+**Hover and click a row**: the item tooltip only appears when hovering the item **icon**; in AH » AH, the verdict details also appear when hovering the **Verdict** cell. **Click**: item sheet; **right-click**: menu (open the sheet, add to the active list, search at the AH, **ignore this item** — removed from every table, restore it in Settings › Interface and search). The magnifier only shows while the AH is open.
+
+Optional columns (0.19), hidden by default: **Qty** and **Sales/d** after **each AH price** (quantity listed and estimated sales per day at that AH), **Req. lvl**, **iLvl**, **Profession** (skill required to learn a recipe, e.g. "Alchemy 275").
 
 | Column | Meaning |
 |---|---|
@@ -146,6 +152,10 @@ Saved for the whole account in `WTF\Account\<account>\SavedVariables\ShadsunGold
 | AH price considered old after | 7 days | flagged "old" |
 | Amounts with coin icons | on | icons instead of "g / s / c" |
 | AH analysis speed | Normal | Slow / Normal / Fast (pace only, never the volume) |
+| Tooltip lines | on | every line added by the add-on can be turned off (Settings › Tooltip) |
+| Ignore a resale price below N listings | 2 | isolated resale price ignored: Vendor » AH uses Auctionator history instead; AH » AH hides the row unless the other faction's benchmark corrects the profit. 0 = never |
+| Click on an item | Ctrl+Alt+click | opens the Item tab; also Alt+Shift, Ctrl+Shift or off. Alt+click alone still adds to the active list |
+| Ignored items | none | removed from every table with the right-click; list to restore them |
 
 ## 5. Vendor data
 

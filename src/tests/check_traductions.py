@@ -118,7 +118,7 @@ def main():
     ok = not missing and not badfmt
     print("  %s  Traductions : %d textes affichés, %d sans anglais, %d avec des paramètres différents"
           % ("OK  " if ok else "ÉCHEC", len(req), len(missing), len(badfmt)))
-    for s in (missing + badfmt)[:40]:
+    for s in (missing + badfmt)[:400]:
         print("        %s : %s" % (req[s], s.replace("\n", "\\n")[:110]))
     print("\nRésultat traductions : %s" % ("réussi" if ok else "échoué"))
     return 0 if ok else 1

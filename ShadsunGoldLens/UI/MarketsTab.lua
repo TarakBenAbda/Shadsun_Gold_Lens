@@ -104,6 +104,7 @@ ns.UI.RegisterTab("markets", "Marchés", function(page)
             row.money:SetPoint("TOPRIGHT", -96, -4)
             row.sub = W.Text(row, "GameFontDisableSmall", "", "LEFT", 290)
             row.sub:SetPoint("TOPLEFT", 6, -19)
+            row.sub:SetWordWrap(false)   -- une seule ligne : jamais sous la ligne suivante (0.19)
             row.forget = confirmButton(row, "Oublier", 76, function()
                 if row.data then INV.Forget(row.data.name); page.OnActivate() end
             end)
@@ -116,10 +117,12 @@ ns.UI.RegisterTab("markets", "Marchés", function(page)
             local col = rec.side == "H" and U.colors.horde or U.colors.alliance
             row.name:SetText(U.Color(col, d.name) .. (d.me and U.Color(U.colors.dim, TR("  (connecté)")) or ""))
             row.money:SetText(rec.money and U.Money(rec.money) or "")
-            local items = 0
+            local items, inBank = 0, 0
             for _ in pairs(rec.bags or {}) do items = items + 1 end
-            local bank = rec.bankTime and (TR("banque vue ") .. U.Ago(rec.bankTime)) or TR("banque jamais ouverte")
-            row.sub:SetText(string.format(TR("%d objets en sac · sacs %s · %s"), items, rec.time and U.Ago(rec.time) or "?", bank))
+            for _ in pairs(rec.bank or {}) do inBank = inBank + 1 end
+            -- Banque comptée aussi (0.19) : « 6 en sac · 42 en banque · relevé il y a 1 h »
+            local bank = rec.bankTime and string.format(TR("%d en banque"), inBank) or TR("banque non vue")
+            row.sub:SetText(string.format(TR("%d en sac · %s · relevé %s"), items, bank, rec.time and U.Ago(rec.time) or "?"))
             row.forget:SetShown(not d.me)
         end,
     })

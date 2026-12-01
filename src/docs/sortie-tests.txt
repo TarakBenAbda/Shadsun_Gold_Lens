@@ -2,7 +2,7 @@
  Shadsun Gold Lens — tests hors jeu / offline tests
  Auteur : Tarak Ben Abda
 ======================================================================
-  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 38 ms · ≈ 554 Ko par HDV dans les SavedVariables
+  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 33 ms · ≈ 554 Ko par HDV dans les SavedVariables
 
   OK    Chargement complet de l'add-on (ordre du .toc, ADDON_LOADED, PLAYER_LOGIN)
   OK    Post-call d'infobulle enregistré une seule fois
@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.071 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.059 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -232,11 +232,13 @@
   OK    Qualité min. Rare : objet bleu accepté, objet blanc refusé
   OK    Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV et Listes
   OK    Menu Catégorie ouvert : « Recette » proposé
-  OK    Filtre « Recette » appliqué à la liste PNJ » HDV
+  OK    Filtre « Recette » appliqué ; le menu reste ouvert (sélection multiple, 0.19)
   OK    Libellé du filtre : « Catégorie : Recette »
   OK    Survol : sous-menu des sous-catégories (niveau 2)
   OK    Survol : sous-menu des emplacements (niveau 3)
-  OK    Sélection d'un emplacement : « Armure » Tissu » Tête »
+  OK    Deux catégories cochées (Recette + Armure » Tissu » Tête) : « 2 catégories »
+  OK    Décocher l'emplacement : de nouveau « Catégorie : Recette »
+  OK    « Toutes les catégories » : sélection effacée, menu fermé
   OK    Qualité choisie dans le menu : « Rare »
   OK    Molette : qualité suivante (Épique)
   OK    Clic droit : qualité précédente (Inhabituelle)
@@ -248,7 +250,9 @@
   OK    HDV » HDV : en-têtes « Achat alliance », « Revente neutre », « Repère Horde »
   OK    HDV » HDV : repère Horde du couteau (75 pc), moins cher que la revente au neutre
   OK    HDV » HDV : sens « Neutre » Faction »
-  OK    HDV » HDV : infobulle de ligne (achat, revente, commission, gain)
+  OK    Infobulle : plus sur toute la ligne (0.19), seulement sur l'icône
+  OK    HDV » HDV : infobulle de l'icône (objet, achat, revente, commission, gain)
+  OK    HDV » HDV : détail de l'avis au survol de la cellule « Avis »
   OK    Onglet « Marchés » présent dans la fenêtre principale
   OK    Marchés : HDV Alliance scanné par Aurelia, annonces comptées
   OK    Marchés : personnages du serveur (Aurelia, Kael), pas ceux des autres serveurs
@@ -259,7 +263,7 @@
   OK    Autre serveur : aucun scan de « Forever » utilisé
   OK    Scans de plus de 30 jours supprimés au démarrage
   OK    Migrations v0.8.0 et v0.11.0 : infobulle portée de 9 à 12 lignes
-  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (38 ms)
+  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (33 ms)
   OK    Volume : mémoire des deux scans sous 3 Mo (1281 Ko)
   OK    Interface v0.8.0 : aucun caractère absent de la police du jeu
   OK    Aucune erreur interne (bloc v0.8.0)
@@ -321,9 +325,11 @@
   OK    Avis Faction » Neutre : revente au repère sans gain (55 - 9 - 50 = -4 pc) = Défavorable
   OK    Avis Faction » Neutre : sans repère = À vérifier ; 1 seul en vente = À vérifier
   OK    Avis Neutre » Faction : 4 en vente = Favorable ; 2 en vente = À vérifier
+  OK    Prix de revente isolé : étoffe (1 annonce, sans repère) masquée ; couteau gardé (repère Horde)
   OK    HDV » HDV : avis calculés (eau Favorable, couteau Défavorable, étoffe À vérifier)
   OK    Colonne Avis : « Favorable » en vert
   OK    Filtre Avis « Favorable »
+  OK    Filtre Avis à sélection multiple : Favorable + À vérifier (0.19)
   OK    Qté min. (avis) portée à 7 : l'eau (6 en vente au neutre) passe « À vérifier »
   OK    Onglets : Objet, Listes, Opportunités, Marchés, Paramètres, Base & diagnostic
   OK    Montant compact : 490 po 99 pa 12 pc -> 490 po ; 15 po 90 pa 12 pc -> 15 po 90 pa ; 99 pc inchangé
@@ -473,6 +479,47 @@
   OK    Prix sans indicateurs (application d'avant 1.7) : avertissement « ventes/j indisponibles »
   OK    HDV » HDV : l'avertissement apparaît dans le résumé
   OK    Aucune erreur interne (bloc v0.16.0)
+  OK    Métier requis lu dans l'infobulle : « Cuisine (50) requis » → Cuisine 50
+  OK    Objet qui n'est pas une recette : pas de métier requis
+  OK    Niveau requis et niveau d'objet lus (5, 10)
+  OK    PNJ » HDV : colonnes Niveau requis 5, Niveau d'objet 10, Métier requis « Cuisine 50 »
+  OK    PNJ » HDV : quantité (4) et ventes/j de l'HDV de revente, quantité (6) et ventes/j (2,5) du neutre
+  OK    Colonnes par HDV : prix, quantité, ventes/j à la suite (HDV de revente, puis neutre)
+  OK    Colonnes facultatives masquées par défaut (modèle Standard)
+  OK    Fenêtre « Colonnes » : trois colonnes de cases à largeur fixe, fenêtre assez large
+  OK    Fenêtre « Colonnes » : section « Ordre de tri » à 3 niveaux
+  OK    Tri : clic sur « Vendeur », Maj+clic sur « Bénéfice » → 2 niveaux
+  OK    En-tête : rangs « 1 » et « 2 » affichés
+  OK    Lignes triées par vendeur, puis par bénéfice décroissant
+  OK    Liste « Ordre de tri » niveau 3 : Rentab. croissant
+  OK    Clic simple : retour à un seul niveau (vendeur inversé), rangs masqués
+  OK    PNJ » HDV : pas d'infobulle sur la ligne, seulement sur l'icône
+  OK    Infobulle de l'icône : propriétaire = icône
+  OK    Clic droit : menu (fiche, liste, HDV, ignorer)
+  OK    Ignorer : objet retiré du tableau, mémorisé
+  OK    Paramètres : trois sous-onglets (Infobulle, Calculs, Interface et recherche)
+  OK    Sous-onglet « Interface et recherche » affiché seul
+  OK    Objets ignorés : « 1 (cliquez pour en rétablir un) »
+  OK    Rétablir un objet ignoré depuis les Paramètres
+  OK    Objet rétabli : de nouveau dans le tableau
+  OK    Filtre « objets liés quand ramassés » : masqué par défaut dans PNJ » HDV
+  OK    Correspondance des filtres : lié ramassé refusé, niveau 5 hors de 10-20, métier
+  OK    Niveau requis min. 6 : la recette (niveau 5) disparaît ; bouton « Filtres (2) »
+  OK    Filtre Métier « Cuisine » (sélection multiple) : seules les recettes de cuisine
+  OK    Vendeur : Alliance + Neutre cochés (libellé « Alliance, Neutre » ou « 2 choisis »)
+  OK    HDV » HDV hors de l'HDV : loupe masquée
+  OK    HDV » HDV à l'HDV : loupe affichée
+  OK    HDV » HDV : quantité et ventes/j de l'HDV d'achat, de revente et repère
+  OK    Ctrl+Alt+clic sur un objet : onglet Objet ouvert sur cet objet
+  OK    Alt+clic seul : pas de recherche (réservé à la liste active)
+  OK    Raccourci désactivé : rien ne se passe
+  OK    Touche « Rechercher l'objet survolé » : onglet Objet sur le dernier objet survolé
+  OK    Raccourcis déclarés (Bindings.xml) : nom affiché
+  OK    Bindings.xml : deux raccourcis, fonctions existantes
+  OK    Infobulle : ligne « ventes/j » masquable (réglage « Ventes par jour… »)
+  OK    Déconnexion, sacs déjà vidés par le jeu : relevé précédent conservé
+  OK    Marchés : « N en sac · M en banque · relevé … » sur une seule ligne
+  OK    Aucune erreur interne (bloc v0.19.0)
   OK    Langue : client français → français ; réglage « auto » par défaut
   OK    Français : onglets et sous-onglets inchangés
   OK    Traductions : toutes les clés de Locale/frFR.lua ont leur anglais
@@ -493,4 +540,4 @@
   OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
   OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 488 réussis, 0 échoués
+Résultat : 535 réussis, 0 échoués

@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="SHADSUNGOLDLENS_SEARCH_HOVER" header="SHADSUNGOLDLENS" category="ADDONS">
+		ShadsunGoldLens_SearchHover()
+	</Binding>
+	<Binding name="SHADSUNGOLDLENS_TOGGLE" category="ADDONS">
+		ShadsunGoldLens_Toggle()
+	</Binding>
+</Bindings>

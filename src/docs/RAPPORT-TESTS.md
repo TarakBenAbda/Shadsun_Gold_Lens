@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.18.3 et application 1.8.4
+# Rapport de tests — Shadsun Gold Lens 0.19.0 et application 1.8.4
 
 Auteur : Tarak Ben Abda — 1er décembre 2026.
 
@@ -434,6 +434,25 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 | Application : 303 textes relevés (fenêtre, assistant, guide, moteur), tous traduits et passés par la traduction (`check_traductions_app.py`) | réussi |
 | Application en anglais : 4 étapes de l'assistant, guide de la clé, fenêtre principale sans texte français | réussi |
 | Journal en anglais : « RESULT: OK » reconnu, messages traduits | réussi |
+
+### Add-on 0.19.0 (tableaux, filtres, recherche rapide, paramètres)
+
+| Vérification | Résultat |
+|---|---|
+| Métier requis lu dans l'infobulle (« Cuisine (50) requis » → Cuisine 50) ; niveau requis et niveau d'objet | réussi |
+| Colonnes par HDV : prix, quantité, ventes/j à la suite ; valeurs PNJ » HDV, HDV » HDV, HDV » PNJ ; masquées par défaut | réussi |
+| Tri sur 3 niveaux : clic, Maj+clic, rangs 1-2 affichés, liste « Ordre de tri », retour à un niveau | réussi |
+| Infobulle sur l'icône seulement (plus sur la ligne) ; détail de l'avis sur la cellule Avis | réussi |
+| Clic droit : menu ; « Ignorer cet objet » retire la ligne ; rétablissement depuis les Paramètres | réussi |
+| Filtres à sélection multiple (catégorie, vendeur, avis) ; « Toutes » efface ; bouton Filtres (niveau, métier, objets liés) | réussi |
+| Prix de revente isolé : ligne sans repère masquée, ligne avec repère gardée | réussi |
+| Loupe masquée hors de l'HDV, affichée à l'HDV | réussi |
+| Ctrl+Alt+clic : onglet Objet ; Alt+clic seul et raccourci désactivé : rien ; touche de l'objet survolé ; Bindings.xml | réussi |
+| Paramètres en trois sous-onglets ; ligne « ventes/j » de l'infobulle masquable | réussi |
+| Relevé de déconnexion : sacs vidés par le jeu → relevé précédent gardé ; Marchés : « N en sac · M en banque » sur une ligne | réussi |
+| Anglais : nouveaux textes traduits (check_traductions) ; balayage anglais sans texte français | réussi |
+
+Disposition vérifiée par calcul (largeurs fixes, pas de retour à la ligne), pas à l'écran : à contrôler en jeu.
 
 ### Add-on 0.18.3 et application 1.8.3 (prix et indicateurs séparés)
 

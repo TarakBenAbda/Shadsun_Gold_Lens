@@ -78,6 +78,14 @@ local function installGlobals(opts)
         CanSetUserWaypointOnMap = function(id) return maps[id] ~= nil end,
         SetUserWaypoint = function(p) M.userWaypoint = p end,
     }
+    -- Infobulle d'un objet (lignes de texte) : métier requis des recettes (0.19)
+    _G.C_TooltipInfo = { GetItemByID = function(id)
+        local it = M.items[id]
+        if not it or M.uncached[id] then return nil end
+        local lines = { { leftText = it.name } }
+        for _, t in ipairs(it.tip or {}) do lines[#lines + 1] = { leftText = t } end
+        return { lines = lines }
+    end }
     _G.UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { uiMapID = m, x = x, y = y } end }
     _G.C_SuperTrack = { SetSuperTrackedUserWaypoint = function() end }
     _G.OpenWorldMap = function(m) M.openedMap = m end
@@ -85,7 +93,7 @@ local function installGlobals(opts)
         GetItemInfo = function(id)
             local it = M.items[id]
             if not it or M.uncached[id] then return nil end
-            return it.name, "|cffffffff|Hitem:" .. id .. "|h[" .. it.name .. "]|h|r", it.quality or 1, 1, 1, "t", "s", 20, "", 134400,
+            return it.name, "|cffffffff|Hitem:" .. id .. "|h[" .. it.name .. "]|h|r", it.quality or 1, it.ilvl or 1, it.req or 1, "t", "s", 20, "", 134400,
                 it.sell, it.class, it.sub, it.bind
         end,
         GetItemInfoInstant = function(id)
@@ -1137,8 +1145,9 @@ do
     recipeItem:Click()
     local onlyRecipes = #fwd.list.data > 0
     for _, d in ipairs(fwd.list.data) do if ns.U.ItemInstant(d.id).classID ~= 9 then onlyRecipes = false end end
-    check("Filtre « Recette » appliqué à la liste PNJ » HDV", onlyRecipes and not W.Menu.levels[1]:IsShown(), #fwd.list.data)
+    check("Filtre « Recette » appliqué ; le menu reste ouvert (sélection multiple, 0.19)", onlyRecipes and W.Menu.levels[1]:IsShown(), #fwd.list.data)
     check("Libellé du filtre : « Catégorie : Recette »", strip(catBtn.__text or "") == "Catégorie : Recette", catBtn.__text)
+    W.Menu.CloseAll()
     catBtn:Click()
     local armorItem = W.Menu.Find("Armure")
     armorItem.__scripts.OnEnter(armorItem)
@@ -1148,8 +1157,13 @@ do
     local headItem = W.Menu.Find("Tête", 3)
     check("Survol : sous-menu des emplacements (niveau 3)", headItem ~= nil)
     headItem:Click()
-    check("Sélection d'un emplacement : « Armure » Tissu » Tête »", strip(catBtn.__text or "") == "Catégorie : Armure » Tissu » Tête", catBtn.__text)
+    check("Deux catégories cochées (Recette + Armure » Tissu » Tête) : « 2 catégories »",
+        #fwd.filters and true and strip(catBtn.__text or "") == "Catégorie : 2 catégories" and headItem.check:IsShown(), catBtn.__text)
+    headItem:Click()
+    check("Décocher l'emplacement : de nouveau « Catégorie : Recette »", strip(catBtn.__text or "") == "Catégorie : Recette" and not headItem.check:IsShown(), catBtn.__text)
+    W.Menu.CloseAll()
     catBtn:Click(); W.Menu.Find("Toutes les catégories"):Click()
+    check("« Toutes les catégories » : sélection effacée, menu fermé", strip(catBtn.__text or "") == "Catégorie : Toutes" and not W.Menu.levels[1]:IsShown(), catBtn.__text)
     -- Sélecteur à choix fixes : menu, molette, clic droit
     local q = fwd.filters.quality
     q:Click()
@@ -1193,8 +1207,14 @@ do
     check("HDV » HDV : sens « Neutre » Faction »", onlyNA and crossPage.header.cells[2].text.__text == "Achat neutre", crossPage.header.cells[2].text.__text)
     crossPage.directions:Find("FN"):Click()
     local crow = crossPage.list.rows[1]
-    crow.__scripts.OnEnter(crow)
-    check("HDV » HDV : infobulle de ligne (achat, revente, commission, gain)", strip(joined(GameTooltip)):find("Commission de l'HDV de revente", 1, true) ~= nil)
+    check("Infobulle : plus sur toute la ligne (0.19), seulement sur l'icône", crow.__scripts.OnEnter == nil and crow.iconHit ~= nil)
+    GameTooltip:ClearLines()
+    crow.iconHit.__scripts.OnEnter(crow.iconHit)
+    check("HDV » HDV : infobulle de l'icône (objet, achat, revente, commission, gain)", strip(joined(GameTooltip)):find("Commission de l'HDV de revente", 1, true) ~= nil
+        and GameTooltip.__owner == crow.iconHit)
+    GameTooltip:ClearLines()
+    crow.avisHit.__scripts.OnEnter(crow.avisHit)
+    check("HDV » HDV : détail de l'avis au survol de la cellule « Avis »", strip(joined(GameTooltip)):find("Avis : ", 1, true) ~= nil)
     fr.tabs:Find("reverse"):Click()
 
     -- --- Onglet Marchés ------------------------------------------------------------
@@ -1567,6 +1587,15 @@ do
     local opp2 = ns.UI.pages.opp
     opp2.SetDirection("cross")
     local cp = opp2.cross
+    -- Prix de revente isolé (0.19) : étoffe, 1 seule annonce au neutre et sans repère Horde → masquée
+    ns.settings.economy.minResaleQty = 2
+    cp.Compute()
+    local hidden = true
+    for _, d in ipairs(cp.list.data) do if d.id == 2589 then hidden = false end end
+    local knifeKept = false
+    for _, d in ipairs(cp.list.data) do if d.id == 7005 then knifeKept = true end end
+    check("Prix de revente isolé : étoffe (1 annonce, sans repère) masquée ; couteau gardé (repère Horde)", hidden and knifeKept)
+    ns.settings.economy.minResaleQty = 0
     cp.Compute()
     local byId = {}
     for _, d in ipairs(cp.list.data) do byId[d.id] = d end
@@ -1581,6 +1610,12 @@ do
     local onlyFav = #cp.list.data > 0
     for _, d in ipairs(cp.list.data) do if d.avis ~= "fav" then onlyFav = false end end
     check("Filtre Avis « Favorable »", onlyFav and #cp.list.data == 1, #cp.list.data)
+    W.Menu.Find("À vérifier"):Click()
+    local favChk = #cp.list.data == 2
+    for _, d in ipairs(cp.list.data) do if d.avis == "def" then favChk = false end end
+    check("Filtre Avis à sélection multiple : Favorable + À vérifier (0.19)", favChk and strip(cp.avisSelector.__text or "") == "Avis : 2 choisis",
+        #cp.list.data .. " " .. tostring(cp.avisSelector.__text))
+    W.Menu.CloseAll()
     cp.avisSelector:Click()
     W.Menu.Find("Tous"):Click()
     cp.minQtyEdit:SetText("7"); cp.minQtyEdit.__scripts.OnEnterPressed(cp.minQtyEdit)
@@ -2239,6 +2274,230 @@ do
 end
 
 -- =============================================================================
+-- 13b. v0.19.0 : infobulle sur l'icône, tri sur 3 niveaux, filtres multiples,
+--      colonnes par HDV, niveaux et métier, clic droit, objets ignorés,
+--      recherche rapide, paramètres en sous-onglets, relevé des personnages
+-- =============================================================================
+do
+    local G = {}
+    local ns = boot({}, G, {})
+    local MK, W, U, TK = ns.Market, ns.W, ns.U, ns.TK
+    local now = time()
+    local function ext(d, st) return { time = now, total = 3, char = "Forever AH", source = "api", d = d, s = st } end
+    MK.ext = {
+        A = ext({ [159] = MK.Pack(20, 30), [2589] = MK.Pack(10, 40), [7005] = MK.Pack(50, 5), [6325] = MK.Pack(150, 4) },
+            { [159] = MK.Pack(25, 20), [2589] = MK.Pack(20, 50), [6325] = MK.Pack(140, 15) }),
+        N = ext({ [159] = MK.Pack(30, 12), [2589] = MK.Pack(40, 9), [7005] = MK.Pack(200, 5), [6325] = MK.Pack(160, 6) },
+            { [159] = MK.Pack(30, 100), [2589] = MK.Pack(40, 2), [6325] = MK.Pack(150, 25) }),
+        H = ext({ [159] = MK.Pack(400, 3), [2589] = MK.Pack(60, 3), [7005] = MK.Pack(75, 1) }, { [159] = MK.Pack(300, 70) }),
+    }
+    MK.extStatus = "ok"
+    MK.InvalidateSnap()
+    -- Métier requis lu dans l'infobulle de la recette
+    M.items[6325].tip = { "Cuisine (50) requis" }
+    M.items[6325].req, M.items[6325].ilvl = 5, 10
+    for k in pairs(U.profCache) do U.profCache[k] = nil end
+    local pr = U.ItemProfession(6325)
+    check("Métier requis lu dans l'infobulle : « Cuisine (50) requis » → Cuisine 50", pr and pr.name == "Cuisine" and pr.skill == 50 and pr.text == "Cuisine 50")
+    check("Objet qui n'est pas une recette : pas de métier requis", U.ItemProfession(159) == nil)
+    local info = U.ItemInfo(6325)
+    check("Niveau requis et niveau d'objet lus (5, 10)", info.minLevel == 5 and info.ilvl == 10)
+
+    ns.UI.Show("opp")
+    local opp = ns.UI.pages.opp
+    opp.SetDirection("forward")
+    local fw = opp.forward
+    fw.destinations:Find("F"):Click()
+    local function row(page, id) for _, d in ipairs(page.list.data) do if d.id == id then return d end end end
+    local rec = row(fw, 6325)
+    check("PNJ » HDV : colonnes Niveau requis 5, Niveau d'objet 10, Métier requis « Cuisine 50 »",
+        rec and rec.reqLevel == 5 and rec.ilvl == 10 and rec.profReq == "Cuisine 50", rec and tostring(rec.profReq))
+    check("PNJ » HDV : quantité (4) et ventes/j de l'HDV de revente, quantité (6) et ventes/j (2,5) du neutre",
+        rec and rec.ahQty == 4 and rec.sales == 1.5 and rec.ahNQty == 6 and rec.ahNSales == 2.5,
+        rec and (tostring(rec.ahQty) .. " " .. tostring(rec.sales) .. " " .. tostring(rec.ahNQty) .. " " .. tostring(rec.ahNSales)))
+    local cs = fw.columns
+    local order = {}
+    for _, c in ipairs(cs.Layout()) do order[#order + 1] = c.key end
+    cs.ApplyPreset("all")
+    order = {}
+    for _, c in ipairs(cs.Layout()) do order[#order + 1] = c.key end
+    local joinedOrder = table.concat(order, ",")
+    check("Colonnes par HDV : prix, quantité, ventes/j à la suite (HDV de revente, puis neutre)",
+        joinedOrder:find("ah,ahQty,sales,ahN,ahNQty,ahNSales", 1, true) ~= nil, joinedOrder)
+    check("Colonnes facultatives masquées par défaut (modèle Standard)", (function()
+        cs.ApplyPreset("std")
+        return not cs.IsShown("ahQty") and not cs.IsShown("reqLevel") and not cs.IsShown("profReq")
+    end)())
+    -- Fenêtre « Colonnes » : 3 colonnes de cases, libellés à largeur fixe, ordre de tri
+    cs.Menu(fw.columnsButton)
+    local m = cs.menu
+    local okLabels = true
+    for _, ck in ipairs(m.checks) do if ck.label:GetWidth() > 146 or ck.label.__wordwrap ~= false and false then okLabels = false end end
+    check("Fenêtre « Colonnes » : trois colonnes de cases à largeur fixe, fenêtre assez large", okLabels and m:GetWidth() >= 3 * 176 + 24, m:GetWidth())
+    check("Fenêtre « Colonnes » : section « Ordre de tri » à 3 niveaux", #m.sortDrops == 3 and strip(m.sortDrops[1]:GetText()):find("Bénéfice", 1, true) ~= nil,
+        m.sortDrops[1] and m.sortDrops[1]:GetText())
+    -- Tri sur 3 niveaux : clic, Maj+clic, rangs affichés
+    local function hc(page, key) for i, c in ipairs(page.columns.cols) do if c.key == key then return page.header.cells[i] end end end
+    local h = hc(fw, "vendor")
+    h.__scripts.OnClick(h, "LeftButton")
+    M.shift = true
+    local h2 = hc(fw, "profit")
+    h2.__scripts.OnClick(h2, "LeftButton")
+    M.shift = false
+    local keys = fw.sorter.Keys()
+    check("Tri : clic sur « Vendeur », Maj+clic sur « Bénéfice » → 2 niveaux", #keys == 2 and keys[1][1] == "vendor" and keys[1][2] == false
+        and keys[2][1] == "profit" and keys[2][2] == true)
+    check("En-tête : rangs « 1 » et « 2 » affichés", h.idx:IsShown() and h.idx.__text == "1" and h2.idx:IsShown() and h2.idx.__text == "2")
+    local sorted = true
+    local data = fw.list.data
+    for i = 2, #data do
+        local a, b = U.Fold(data[i - 1].vendor or ""), U.Fold(data[i].vendor or "")
+        if a > b then sorted = false end
+        if a == b and (data[i - 1].profit or -1e9) < (data[i].profit or -1e9) then sorted = false end
+    end
+    check("Lignes triées par vendeur, puis par bénéfice décroissant", sorted)
+    m.sortDrops[3]:Click()
+    W.Menu.Find("Rentabilité") ; local roiItem = W.Menu.Find("Rentab.")
+    roiItem.__scripts.OnEnter(roiItem)
+    W.Menu.Find("Croissant", 2):Click()
+    keys = fw.sorter.Keys()
+    check("Liste « Ordre de tri » niveau 3 : Rentab. croissant", #keys == 3 and keys[3][1] == "roi" and keys[3][2] == false)
+    h.__scripts.OnClick(h, "LeftButton")
+    check("Clic simple : retour à un seul niveau (vendeur inversé), rangs masqués", #fw.sorter.Keys() == 1 and fw.sorter.Keys()[1][2] == true and not h.idx:IsShown())
+    m:Hide()
+    fw.SortBy("profit", true)
+
+    -- Infobulle sur l'icône seulement ; clic droit : menu ; ignorer
+    local r1 = fw.list.rows[1]
+    check("PNJ » HDV : pas d'infobulle sur la ligne, seulement sur l'icône", r1.__scripts.OnEnter == nil and r1.iconHit and r1.iconHit.__scripts.OnEnter ~= nil)
+    GameTooltip:ClearLines()
+    r1.iconHit.__scripts.OnEnter(r1.iconHit)
+    check("Infobulle de l'icône : propriétaire = icône", GameTooltip.__owner == r1.iconHit)
+    local id1 = r1.data.id
+    r1.__scripts.OnClick(r1, "RightButton")
+    local ign = W.Menu.Find("Ignorer cet objet")
+    check("Clic droit : menu (fiche, liste, HDV, ignorer)", ign ~= nil and W.Menu.Find("Ouvrir la fiche de l'objet") ~= nil and W.Menu.Find("Ajouter à la liste active") ~= nil)
+    ign:Click()
+    check("Ignorer : objet retiré du tableau, mémorisé", TK.IsIgnored(id1) and row(fw, id1) == nil and G.settings.ignored[id1] == true)
+    ns.UI.Show("options")
+    local op = ns.UI.pages.options
+    check("Paramètres : trois sous-onglets (Infobulle, Calculs, Interface et recherche)", #op.subTabs.buttons == 3 and op.subPages.tip:IsShown() and not op.subPages.ui:IsShown())
+    op.subTabs:Find("ui"):Click()
+    check("Sous-onglet « Interface et recherche » affiché seul", op.subPages.ui:IsShown() and not op.subPages.tip:IsShown())
+    check("Objets ignorés : « 1 (cliquez pour en rétablir un) »", strip(op.ignoredButton:GetText()):find("1 (cliquez", 1, true) ~= nil, op.ignoredButton:GetText())
+    op.ignoredButton:Click()
+    local restore = W.Menu.levels[1].buttons[1]
+    restore:Click()
+    check("Rétablir un objet ignoré depuis les Paramètres", not TK.IsIgnored(id1) and strip(op.ignoredButton:GetText()) == "Ignorés : aucun", op.ignoredButton:GetText())
+    ns.UI.Show("opp")
+    check("Objet rétabli : de nouveau dans le tableau", row(fw, id1) ~= nil)
+
+    -- Filtres supplémentaires : niveau requis, objets liés, métier
+    check("Filtre « objets liés quand ramassés » : masqué par défaut dans PNJ » HDV", fw.extra.hideBoP == true and strip(fw.extraButton:GetText()) == "Filtres (1)")
+    check("Correspondance des filtres : lié ramassé refusé, niveau 5 hors de 10-20, métier",
+        not TK.MatchExtra({ hideBoP = true }, { bindType = 1 }) and not TK.MatchExtra({ lvMin = 10, lvMax = 20 }, { reqLevel = 5 })
+        and TK.MatchExtra({ lvMin = 1, lvMax = 20 }, { reqLevel = 5 }) and TK.MatchExtra({ profs = { Cuisine = true } }, { profName = "Cuisine" })
+        and not TK.MatchExtra({ profs = { Cuisine = true } }, { profName = nil }))
+    fw.extraButton:Click()
+    local win = fw.extraButton.window
+    win.eMin:SetText("6"); win.eMin.__scripts.OnEnterPressed(win.eMin)
+    check("Niveau requis min. 6 : la recette (niveau 5) disparaît ; bouton « Filtres (2) »", row(fw, 6325) == nil and strip(fw.extraButton:GetText()) == "Filtres (2)")
+    win.eMin:SetText(""); win.eMin.__scripts.OnEnterPressed(win.eMin)
+    win.prof:Click()
+    local cook = W.Menu.Find("Cuisine")
+    cook:Click()
+    local onlyCook = #fw.list.data > 0
+    for _, d in ipairs(fw.list.data) do if d.profName ~= "Cuisine" then onlyCook = false end end
+    check("Filtre Métier « Cuisine » (sélection multiple) : seules les recettes de cuisine", onlyCook and W.Menu.levels[1]:IsShown(), #fw.list.data)
+    W.Menu.CloseAll()
+    win.prof:Click(); W.Menu.Find("Tous"):Click()
+    win:Hide()
+    -- Filtres à sélection multiple : vendeur, exclusivité
+    fw.sideFilter:Click()
+    W.Menu.Find("Alliance"):Click(); W.Menu.Find("Neutre"):Click()
+    check("Vendeur : Alliance + Neutre cochés (libellé « Alliance, Neutre » ou « 2 choisis »)",
+        (strip(fw.sideFilter:GetText()) == "Vendeur : Alliance, Neutre" or strip(fw.sideFilter:GetText()) == "Vendeur : 2 choisis"), fw.sideFilter:GetText())
+    W.Menu.CloseAll(); fw.sideFilter:Click(); W.Menu.Find("Toutes factions"):Click()
+
+    -- Loupe : seulement quand l'HDV est ouvert
+    opp.SetDirection("cross")
+    local cp = opp.cross
+    ns.Arbitrage.ahOpen = false
+    cp.Compute()
+    local cr = cp.list.rows[1]
+    check("HDV » HDV hors de l'HDV : loupe masquée", cr and cr:IsShown() and not cr.search:IsShown())
+    ns.Arbitrage.ahOpen = true
+    cp.list:Refresh()
+    check("HDV » HDV à l'HDV : loupe affichée", cr.search:IsShown())
+    ns.Arbitrage.ahOpen = false
+    local cd
+    for _, d in ipairs(cp.list.data) do if d.id == 159 then cd = d end end
+    check("HDV » HDV : quantité et ventes/j de l'HDV d'achat, de revente et repère",
+        cd and cd.qty and cd.sellQty and cd.buySales == 2 and cd.sales == 10 and cd.refQty == 3 and cd.refSales == 7,
+        cd and (tostring(cd.buySales) .. " " .. tostring(cd.sales) .. " " .. tostring(cd.refSales)))
+
+    -- Recherche rapide : raccourci + clic, touche de l'objet survolé
+    local alt, ctrl, shift = false, false, false
+    _G.IsAltKeyDown = function() return alt end
+    _G.IsControlKeyDown = function() return ctrl end
+    local oldShift = _G.IsShiftKeyDown
+    _G.IsShiftKeyDown = function() return shift end
+    ns.UI.Show("markets")
+    alt, ctrl = true, true
+    ns.QuickSearch.OnModifiedClick("|cffffffff|Hitem:2589::::::::1:::::::|h[Étoffe de lin]|h|r")
+    check("Ctrl+Alt+clic sur un objet : onglet Objet ouvert sur cet objet", ns.UI.current == "detail" and ns.lastItem == 2589)
+    ns.UI.Show("markets")
+    alt, ctrl = true, false
+    M.time = M.time + 1
+    ns.QuickSearch.OnModifiedClick("|cffffffff|Hitem:7005::::::::1:::::::|h[Couteau]|h|r")
+    check("Alt+clic seul : pas de recherche (réservé à la liste active)", ns.UI.current == "markets")
+    G.settings.search.clickMod = "OFF"
+    alt, ctrl = true, true
+    ns.QuickSearch.OnModifiedClick("|cffffffff|Hitem:7005::::::::1:::::::|h[Couteau]|h|r")
+    check("Raccourci désactivé : rien ne se passe", ns.UI.current == "markets")
+    G.settings.search.clickMod = "CTRLALT"
+    alt, ctrl = false, false
+    _G.IsShiftKeyDown = oldShift
+    GameTooltip:SetOwner(UIParent); GameTooltip:Show()
+    ns.lastItem = 7005
+    ShadsunGoldLens_SearchHover()
+    check("Touche « Rechercher l'objet survolé » : onglet Objet sur le dernier objet survolé", ns.UI.current == "detail")
+    check("Raccourcis déclarés (Bindings.xml) : nom affiché", BINDING_NAME_SHADSUNGOLDLENS_SEARCH_HOVER == "Rechercher l'objet survolé")
+    local bx = io.open(ADDON .. "/Bindings.xml"):read("*a")
+    check("Bindings.xml : deux raccourcis, fonctions existantes", bx:find("SHADSUNGOLDLENS_SEARCH_HOVER", 1, true) and bx:find("ShadsunGoldLens_SearchHover()", 1, true)
+        and type(ShadsunGoldLens_SearchHover) == "function" and type(ShadsunGoldLens_Toggle) == "function")
+
+    -- Infobulle réglable : ventes/j et alertes
+    G.settings.tooltip.showSales = false
+    GameTooltip:ClearLines()
+    M.ProcessItem(GameTooltip, 159)
+    local t1 = strip(joined(GameTooltip))
+    G.settings.tooltip.showSales = true
+    GameTooltip:ClearLines()
+    M.ProcessItem(GameTooltip, 159)
+    local t2 = strip(joined(GameTooltip))
+    check("Infobulle : ligne « ventes/j » masquable (réglage « Ventes par jour… »)", not t1:find("ventes/j", 1, true) and t2:find("ventes/j", 1, true) ~= nil)
+
+    -- Personnages : banque comptée, relevé de déconnexion protégé
+    local INV = ns.Inventory
+    local myrec = INV.MyRecord()
+    myrec.bags = { [2589] = 4, [159] = 2 }
+    myrec.bank = { [7005] = 1 }
+    myrec.bankTime = now
+    local oldSlots = C_Container.GetContainerNumSlots
+    C_Container.GetContainerNumSlots = function() return 0 end
+    INV.ScanBags(true)
+    check("Déconnexion, sacs déjà vidés par le jeu : relevé précédent conservé", myrec.bags[2589] == 4)
+    C_Container.GetContainerNumSlots = oldSlots
+    ns.UI.Show("markets")
+    local mp = ns.UI.pages.markets
+    local sub
+    for _, r in ipairs(mp.charList.rows) do if r.data and r.data.me then sub = strip(r.sub.__text or "") end end
+    check("Marchés : « N en sac · M en banque · relevé … » sur une seule ligne", sub and sub:find("en sac · 1 en banque · relevé", 1, true) ~= nil, sub)
+    check("Aucune erreur interne (bloc v0.19.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
+end
+
+-- =============================================================================
 -- 14. v0.17.0 (étape 1) : langue de l'interface — détection, réglage manuel
 -- =============================================================================
 do
@@ -2343,6 +2602,12 @@ do
             local r = list.rows[i]
             if r:IsShown() and r.__scripts and r.__scripts.OnEnter then
                 GameTooltip:ClearLines(); r.__scripts.OnEnter(r); harvest()
+            end
+            -- 0.19 : infobulle de l'icône et détail de l'avis
+            for _, h in ipairs({ r.iconHit, r.avisHit }) do
+                if r:IsShown() and h and h.__scripts and h.__scripts.OnEnter then
+                    GameTooltip:ClearLines(); h.__scripts.OnEnter(h); harvest()
+                end
             end
         end
     end

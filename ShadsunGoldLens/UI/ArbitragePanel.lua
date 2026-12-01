@@ -32,7 +32,13 @@ local COLS = {
         tip = "Prix d'achat comparé à la valeur habituelle de cet HDV (moyenne sur 14 jours). Vert : vraie bonne affaire ; orange : prix gonflé." },
 }
 do
-    local ORDER = { name = 1, minUnit = 2, sell = 3, gainUnit = 4, qty = 5, gain = 6, value = 7, source = 8, bags = 9, sale = 10 }
+    -- 0.19 : quantité en vente et ventes par jour de l'HDV, niveaux et métier
+    local q = ns.TK.QtySalesCols("ah", "HDV", 44, 44)
+    q[1].label, q[1].menuLabel = "En vente", "HDV : quantité en vente"
+    for _, c in ipairs(q) do COLS[#COLS + 1] = c end
+    for _, c in ipairs(ns.TK.ItemCols()) do COLS[#COLS + 1] = c end
+    local ORDER = { name = 1, minUnit = 2, ahQty = 2.1, ahSales = 2.2, sell = 3, gainUnit = 4, qty = 5, gain = 6, value = 7, source = 8,
+        bags = 9, sale = 10, reqLevel = 11, ilvl = 12, profReq = 13 }
     for _, c in ipairs(COLS) do c.order = ORDER[c.key]; if c.key == "name" then c.flex = true end end
 end
 AUI.PRESETS = {
@@ -47,7 +53,8 @@ function AUI.Build(parent, rowsCount, opts)
     local panel = CreateFrame("Frame", nil, parent)
     panel:SetSize(AUI.WIDTH, 132 + rowsCount * 20)
     local A = ns.Arbitrage
-    local state = { mode = "all", minGain = 1, sortKey = "gain", sortDesc = true, frozen = false }
+    local state = { mode = "all", minGain = 1, frozen = false }
+    local extra = ns.TK.NewExtra(false)
     local filt = ns.Filters.New()
     local rows = {}
     local list, header
@@ -156,33 +163,30 @@ function AUI.Build(parent, rowsCount, opts)
     local fbar = ns.Filters.Bar(panel, filt, function() panel.Refresh(false) end, { 220, 160, 170 })
     fbar:SetPoint("TOPLEFT", 0, -56)
     panel.filters = fbar
+    local extraBtn = ns.TK.ExtraButton(panel, extra, function() panel.Refresh(false) end)
+    extraBtn:SetPoint("TOPRIGHT", -14, -56)
+    panel.extraButton = extraBtn
+    panel.extra = extra
 
     local status = W.Text(panel, "GameFontHighlightSmall", "", "LEFT", AUI.WIDTH - 110)
     status:SetPoint("TOPLEFT", 0, -84)
     status:SetSpacing(2)
 
     -- --- Tableau / table ---------------------------------------------------------
+    -- Tri sur trois niveaux (0.19) / three-level sort
+    local sorter = ns.TK.Sorter(opts.columnsKey or "arb", { default = { "gain", true }, text = { name = true, source = true, profReq = true } })
+    panel.sorter = sorter
     local function sortRows()
-        local key, desc = state.sortKey, state.sortDesc
-        table.sort(rows, function(a, b)
-            local va, vb = a[key], b[key]
-            if key == "name" then va, vb = U.Fold(a.name or ""), U.Fold(b.name or "") end
-            if va == vb or va == nil or vb == nil then
-                if va == nil and vb ~= nil then return false end
-                if vb == nil and va ~= nil then return true end
-                return a.id < b.id
-            end
-            if desc then return va > vb end
-            return va < vb
-        end)
-        header:Update(key, desc)
+        sorter.Sort(rows)
+        header:Update(sorter.Keys())
     end
     local cs = W.ColumnSet(opts.columnsKey or "arb", COLS, { width = AUI.WIDTH - 14, locked = { name = true, gainUnit = true },
         presets = AUI.PRESETS, default = "std", iconPad = 20 })
     panel.columns = cs
-    header = W.Header(panel, COLS, -112, AUI.WIDTH - 14, function(key)
-        if state.sortKey == key then state.sortDesc = not state.sortDesc
-        else state.sortKey, state.sortDesc = key, (key ~= "name" and key ~= "source") end
+    cs.sorter = sorter
+    cs.onSort = function() sortRows(); list:SetData(rows, true) end
+    header = W.Header(panel, COLS, -112, AUI.WIDTH - 14, function(key, shift)
+        sorter.Click(key, shift)
         sortRows()
         list:SetData(rows, true)
     end, function(anchor) cs.Menu(anchor) end)
@@ -210,10 +214,11 @@ function AUI.Build(parent, rowsCount, opts)
             row.search:SetPoint("RIGHT", -2, 0)
             row.add = W.AddButton(row, function(self) return self:GetParent().data.id end)
             row.add:SetPoint("RIGHT", -22, 0)
-            row:SetScript("OnClick", function(self) ns.UI.ShowItem(self.data.id) end)
-            row:SetScript("OnEnter", function(self)
+            -- Clic : fiche ; clic droit : menu ; infobulle sur l'icône seulement (0.19)
+            ns.TK.RowClick(row, function(self) ns.UI.ShowItem(self.data.id) end)
+            ns.TK.IconTip(row, function(self)
                 local d = self.data
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetOwner(self.tipOwner, "ANCHOR_RIGHT")
                 GameTooltip:SetItemByID(d.id)
                 if d.source == "LIVE" then
                     GameTooltip:AddLine(string.format(TR("Annonces rentables : %d · coût %s · gain total %s"),
@@ -225,7 +230,6 @@ function AUI.Build(parent, rowsCount, opts)
                 GameTooltip:AddLine(TR("Clic : fiche de l'objet."), 0.63, 0.66, 0.71)
                 GameTooltip:Show()
             end)
-            row:SetScript("OnLeave", function() GameTooltip:Hide() end)
         end,
         update = function(row, d)
             local info = U.ItemInfo(d.id)
@@ -243,7 +247,9 @@ function AUI.Build(parent, rowsCount, opts)
             cells[8]:SetText(W.BagsText(d))
             cells[9]:SetText(W.SaleText(d))
             cells[10]:SetText(d.value and ns.Market.DeltaText(d.value, true) or U.Color(U.colors.dim, "-"))
-            row.search:SetUsable(A.ahOpen)
+            for i, c in ipairs(COLS) do if c.fmt and not c.hidden then cells[i]:SetText(c.fmt(d)) end end
+            -- Loupe : seulement quand l'HDV est ouvert (0.19)
+            row.search:SetShown(A.ahOpen and true or false)
         end,
     })
     list:SetPoint("TOPLEFT", 0, -132)
@@ -282,7 +288,7 @@ function AUI.Build(parent, rowsCount, opts)
     end
 
     local function emptyText()
-        if ns.Filters.Active(filt) or state.minGain > 1 then return TR("Aucune ligne avec ces filtres.") end
+        if ns.Filters.Active(filt) or state.minGain > 1 or ns.TK.ExtraCount(extra) > 0 then return TR("Aucune ligne avec ces filtres.") end
         if not A.liveTime and not A.histTime then
             return TR("Lisez les annonces à l'hôtel des ventes ou analysez l'historique Auctionator\npour trouver des objets vendus moins cher que leur prix de rachat.")
         end
@@ -296,11 +302,16 @@ function AUI.Build(parent, rowsCount, opts)
         local MK = ns.Market
         local key = A.liveKey or MK.Current()
         for _, r in ipairs(A.Results(state.mode)) do
-            if (r.gainUnit or 0) >= state.minGain then
+            if (r.gainUnit or 0) >= state.minGain and not ns.TK.IsIgnored(r.id) then
                 r.name = r.name or ns.Data.names[r.id]
                 local _, usual = MK.KeyStats(key, r.id)
                 r.value = MK.ValueDelta(r.minUnit, usual)
-                if ns.Filters.Match(filt, r.id, r.name) then
+                -- Quantité en vente et ventes par jour de l'HDV (0.19)
+                local snap = MK.Snap(key)
+                local _, q = MK.Item(snap, r.id)
+                r.ahQty, r.ahSales = q, (MK.Stats(snap, r.id))
+                ns.TK.FillItem(r)
+                if ns.Filters.Match(filt, r.id, r.name) and ns.TK.MatchExtra(extra, r) then
                     INV.Stock(r)
                     rows[#rows + 1] = r
                 end
@@ -325,11 +336,12 @@ function AUI.Build(parent, rowsCount, opts)
     local function updateStock()
         if not panel:IsVisible() then return end
         ns.Inventory.StockAll(rows)
-        if state.sortKey == "bags" or state.sortKey == "sale" then sortRows() end
+        if sorter.Has("bags") or sorter.Has("sale") then sortRows() end
         list:SetData(rows, true)
     end
     ns.On("INVENTORY_CHANGED", updateStock)
     ns.On("AUCTIONS_CHANGED", updateStock)
+    ns.On("IGNORED_CHANGED", function() panel.Refresh(true) end)
     ns.RegisterEvent("BAG_UPDATE_DELAYED", updateStock)
 
     -- Progression de la lecture affichée sans toucher à la liste (2 fois / s).

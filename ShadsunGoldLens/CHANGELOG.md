@@ -1,5 +1,25 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.19.0 — 1er décembre 2026
+
+Application inchangée (1.8.4).
+
+- **Tableaux** (PNJ » HDV, HDV » PNJ, HDV » HDV, Listes) :
+  - infobulle de l'objet seulement au survol de son **icône** (plus sur toute la ligne) ; en HDV » HDV, détail de l'avis au survol de la cellule **Avis** ;
+  - **tri sur trois niveaux** : Maj+clic sur un en-tête ajoute un tri secondaire puis tertiaire (rangs 1, 2, 3 affichés) ; rubrique **Ordre de tri** dans la fenêtre « Colonnes » ;
+  - **clic droit** sur une ligne : ouvrir la fiche, ajouter à la liste active, rechercher dans l'HDV, **ignorer cet objet** (retiré de tous les tableaux, à rétablir dans les Paramètres) ;
+  - **loupe** seulement quand l'HDV est ouvert ;
+  - colonnes facultatives : **quantité** et **ventes par jour** juste après chaque prix d'HDV, **niveau requis**, **niveau d'objet**, **métier requis** (« Alchimie 275 », recettes) ;
+  - fenêtre « Colonnes » sur trois colonnes, libellés à largeur fixe ; modèle Complet resserré sans chevauchement.
+- **Filtres** :
+  - **sélection multiple** pour Catégorie, Vendeur, Exclusivité et Avis (cases à cocher, menu ouvert pendant le choix) ;
+  - bouton **Filtres** : niveau requis de … à …, métier des recettes, **objets liés quand ramassés** masqués (par défaut dans PNJ » HDV et HDV » HDV).
+- **Prix de revente isolé** (réglable, 2 annonces par défaut, 0 = jamais) : PNJ » HDV, historique Auctionator à la place ; HDV » HDV, ligne masquée sauf si le repère de l'autre faction corrige le gain.
+- **Recherche rapide** : **Ctrl+Alt+clic** sur un objet (sacs, banque, butin, HDV, discussion, add-ons qui gèrent le clic modifié) ouvre l'onglet Objet ; raccourci réglable. Nouvelle **touche** « Rechercher l'objet survolé » (Options du jeu » Raccourcis » Add-ons), valable pour toute infobulle d'objet.
+- **Paramètres** en trois sous-onglets : **Infobulle** (chaque ligne réglable, dont listes, ventes par jour, alertes du marchand), **Calculs** (avis, prix isolés), **Interface et recherche** (raccourci, objets ignorés).
+- **Marchés** : nombre d'objets en banque par personnage ; le relevé de déconnexion n'enregistre plus des sacs vides si le jeu les a déjà vidés ; nouveau relevé 5 s après la connexion.
+- Onglet Objet : texte d'accueil « Ctrl+Alt+clic sur un objet, ou saisissez son nom ».
+
 ## Application 1.8.4 — 1er décembre 2026
 
 Add-on inchangé (0.18.3).

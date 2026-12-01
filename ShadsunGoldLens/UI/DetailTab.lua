@@ -81,7 +81,7 @@ ns.UI.RegisterTab("detail", "Objet", function(page)
         end
     end)
     iconBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    page.nameText = W.Text(head, "GameFontNormalLarge", TR("Survolez un objet puis cliquez sur « Dernier survol », ou saisissez un ID."), "LEFT", 470)
+    page.nameText = W.Text(head, "GameFontNormalLarge", TR("Ctrl+Alt+clic sur un objet, ou saisissez son nom."), "LEFT", 470)
     page.nameText:SetPoint("TOPLEFT", icon, "TOPRIGHT", 10, -2)
     page.nameText:SetWordWrap(false)
     local subText = W.Text(head, "GameFontHighlightSmall", "", "LEFT", 470)

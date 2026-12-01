@@ -83,14 +83,28 @@ function INV.BankBags()
     return out
 end
 
-function INV.ScanBags()
+-- Sacs prêts ? Le sac à dos a toujours des emplacements : 0 = contenu pas
+-- encore chargé (connexion) ou déjà vidé par le jeu (déconnexion) (0.19).
+-- Bags readable? The backpack always has slots; 0 means not loaded / unloaded.
+function INV.BagsReady()
+    if not (C_Container and C_Container.GetContainerNumSlots) then return false end
+    local ok, n = pcall(C_Container.GetContainerNumSlots, 0)
+    return ok and type(n) == "number" and n > 0
+end
+
+-- atLogout : relevé de déconnexion ; un relevé vide n'écrase jamais un
+-- relevé précédent non vide (sacs déjà vidés par le jeu) (0.19).
+function INV.ScanBags(atLogout)
     local rec = myRecord()
     if not rec then return end
-    rec.bags = scanContainers(INV.BAGS)
+    if not INV.BagsReady() then return end
+    local bags = scanContainers(INV.BAGS)
+    if atLogout and next(bags) == nil and rec.bags and next(rec.bags) ~= nil then return end
+    rec.bags = bags
     rec.time = time()
     if GetMoney then
         local ok, m = pcall(GetMoney)
-        if ok and type(m) == "number" then rec.money = m end
+        if ok and type(m) == "number" and not (atLogout and m == 0 and (rec.money or 0) > 0) then rec.money = m end
     end
 end
 
@@ -213,7 +227,11 @@ local function scheduleScan()
     end)
 end
 
-ns.OnLogin(function() INV.ScanBags() end)
+ns.OnLogin(function()
+    INV.ScanBags()
+    -- Contenu des sacs pas encore chargé à la connexion : nouveau relevé plus tard.
+    if C_Timer then C_Timer.After(5, function() INV.ScanBags(); ns.Fire("INVENTORY_CHANGED") end) end
+end)
 ns.RegisterEvent("BAG_UPDATE_DELAYED", scheduleScan)
 ns.RegisterEvent("PLAYER_MONEY", function()
     local rec = myRecord()
@@ -229,6 +247,6 @@ end)
 ns.RegisterEvent("BANKFRAME_CLOSED", function() bankOpen = false end)
 ns.RegisterEvent("PLAYERBANKSLOTS_CHANGED", function() if bankOpen then scheduleScan() end end)
 ns.RegisterEvent("PLAYER_LOGOUT", function()
-    pcall(INV.ScanBags)
+    pcall(INV.ScanBags, true)
     if bankOpen then pcall(INV.ScanBank) end
 end)

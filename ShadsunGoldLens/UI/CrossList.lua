@@ -111,11 +111,13 @@ function XUI.Build(parent, mode)
     local MK = ns.Market
     local page = CreateFrame("Frame", nil, parent)
     page:SetSize(layout.width, 120 + layout.rows * 20)
-    local f = { dir = "FN", minGain = nil, minROI = nil, maxBuy = nil, avis = "ALL" }
+    -- avis : sélection multiple (nil = tous) (0.19)
+    local f = { dir = "FN", minGain = nil, minROI = nil, maxBuy = nil, avis = nil }
+    local extra = ns.TK.NewExtra(true)
     local filt = ns.Filters.New()
     local rows = {}
     local list, header
-    local sortKey, sortDesc = "realGain", true
+    local sortRows
 
     local function otherKey() return MK.PlayerKey() == "A" and "H" or "A" end
 
@@ -126,7 +128,8 @@ function XUI.Build(parent, mode)
     }, function() return f.dir end, function(v) f.dir = v; page.Compute() end, { 140, 140 })
     dirs:SetPoint("TOPLEFT", 0, 0)
     page.directions = dirs
-    local dirHint = W.Text(page, "GameFontDisableSmall", "", "LEFT", layout.width - 300)
+    local dirHint = W.Text(page, "GameFontDisableSmall", "", "LEFT", layout.width - 508)   -- jusqu'au bouton « Filtres »
+    dirHint:SetWordWrap(false)
     dirHint:SetPoint("LEFT", dirs, "RIGHT", 12, 0)
 
     -- --- Filtres / filters -------------------------------------------------------
@@ -135,6 +138,10 @@ function XUI.Build(parent, mode)
     page.filters = fbar
     local refreshBtn = W.Button(page, "Actualiser", 100, 22, function() page.Compute() end)
     refreshBtn:SetPoint("TOPRIGHT", -14, 0)
+    local extraBtn = ns.TK.ExtraButton(page, extra, function() page.Compute() end)
+    extraBtn:SetPoint("RIGHT", refreshBtn, "LEFT", -6, 0)
+    page.extraButton = extraBtn
+    page.extra = extra
 
     local function numEdit(label, key, anchor, tip)
         local fs = W.Text(page, "GameFontNormalSmall", label)
@@ -168,14 +175,14 @@ function XUI.Build(parent, mode)
     end)
     qEdit:SetScript("OnLeave", function() GameTooltip:Hide() end)
     page.minQtyEdit = qEdit
-    local avisSel = W.Cycle(page, 150, TR("Avis : "), {
-        { "ALL", "Tous" }, { "fav", "Favorable", U.colors.good }, { "chk", TR("À vérifier"), U.colors.warn }, { "def", TR("Défavorable"), U.colors.bad },
-    }, function() return f.avis end, function(v) f.avis = v; page.Compute() end,
-        TR("Faction » Neutre : l'autre faction paie-t-elle autant chez elle ? Neutre » Faction : assez d'objets en vente à l'HDV de revente ?"))
+    local avisSel = W.MultiDropdown(page, 150, TR("Avis : "), {
+        { "fav", "Favorable", U.colors.good }, { "chk", TR("À vérifier"), U.colors.warn }, { "def", TR("Défavorable"), U.colors.bad },
+    }, function() return f.avis end, function(set) f.avis = set; page.Compute() end,
+        TR("Faction » Neutre : l'autre faction paie-t-elle autant chez elle ? Neutre » Faction : assez d'objets en vente à l'HDV de revente ? Plusieurs choix possibles."))
     avisSel:SetPoint("TOPRIGHT", -14, -56)
     page.avisSelector = avisSel
 
-    local summary = W.Text(page, "GameFontHighlightSmall", "", "LEFT", layout.width - 110)
+    local summary = W.Text(page, "GameFontHighlightSmall", "", "LEFT", layout.width - 112)
     summary:SetPoint("TOPLEFT", 0, -84)
     summary:SetWordWrap(false)
     page.summaryText = summary
@@ -192,45 +199,46 @@ function XUI.Build(parent, mode)
         { key = "realGain", label = TR("Gain réal."), x = X.real, w = Wd.real, right = true,
             tip = TR("Faction » Neutre : gain calculé sur le plus bas entre votre prix de revente et le repère de l'autre faction. Neutre » Faction : identique au gain.") },
         { key = "roi", label = "Rentab.", x = X.roi, w = Wd.roi, right = true },
-        { key = "qty", label = "Dispo", x = X.qty, w = Wd.qty, right = true, tip = TR("Quantité totale en vente sur l'HDV d'achat (tous prix confondus).") },
-        { key = "avisRank", label = "Avis", x = X.avis, w = Wd.avis, tip = TR("Favorable, À vérifier ou Défavorable : détail au survol de la ligne.") },
+        { key = "qty", label = "Qté", x = X.qty, w = Wd.qty, right = true, menuLabel = "HDV d'achat : quantité", tip = TR("Quantité totale en vente sur l'HDV d'achat (tous prix confondus).") },
+        { key = "avisRank", label = "Avis", x = X.avis, w = Wd.avis, tip = TR("Favorable, À vérifier ou Défavorable : détail au survol de la cellule.") },
         { key = "bags", label = "Sacs", x = X.bags, w = Wd.bags, right = true, tip = W.TIP_BAGS },
         { key = "sale", label = "Vente", x = X.sale, w = Wd.sale, right = true, tip = W.TIP_SALE },
         -- 0.16 : indicateurs de marché
-        { key = "sales", label = "Ventes/j", w = 44, right = true, tip = TR("Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées).") },
+        { key = "sales", label = "Ventes/j", w = 44, right = true, menuLabel = "HDV de revente : ventes par jour", tip = TR("Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées).") },
         { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = TR("Gain par jour estimé : gain réaliste par unité × ventes par jour à l'HDV de revente.") },
         { key = "advice", label = "Conseil", w = 46, right = true, menuLabel = TR("Quantité conseillée"), tip = TR("Quantité conseillée : environ 3 jours de ventes à l'HDV de revente, sans dépasser la quantité disponible.") },
         { key = "value", label = "Valeur", w = 50, right = true, menuLabel = TR("Écart à la valeur habituelle"), tip = TR("Prix d'achat comparé à la valeur habituelle de l'HDV d'achat (moyenne sur 14 jours). Vert : vraie bonne affaire.") },
     }
-    local ORDER = { name = 1, buyUnit = 2, sellUnit = 3, ref = 4, gain = 5, realGain = 6, roi = 7, qty = 8, sales = 9, gainDay = 10,
-        advice = 11, value = 12, avisRank = 13, bags = 14, sale = 15 }
+    -- 0.19 : pour chaque HDV, prix puis quantité puis ventes par jour ; niveaux et métier
+    local function append(list) for _, c in ipairs(list) do cols[#cols + 1] = c end end
+    append({ ns.TK.QtySalesCols("buy", "HDV d'achat", 38, 44)[2] })
+    append({ ns.TK.QtySalesCols("sell", "HDV de revente", 38, 44)[1] })
+    append(ns.TK.QtySalesCols("ref", "HDV repère", 38, 44))
+    append(ns.TK.ItemCols())
+    local ORDER = { name = 1, buyUnit = 2, qty = 2.1, buySales = 2.2, sellUnit = 3, sellQty = 3.1, sales = 3.2,
+        ref = 4, refQty = 4.1, refSales = 4.2, gain = 5, realGain = 6, roi = 7, gainDay = 10,
+        advice = 11, value = 12, avisRank = 13, bags = 14, sale = 15, reqLevel = 16, ilvl = 17, profReq = 18 }
     for _, c in ipairs(cols) do c.order = ORDER[c.key]; if c.key == "name" then c.flex = true end end
     local cs = W.ColumnSet("cross_" .. (mode == "ah" and "ah" or "window"), cols, { width = layout.width - 14,
         locked = { name = true, realGain = true }, presets = XUI.PRESETS, default = "std", iconPad = 20 })
     page.columns = cs
 
-    local function sortRows()
-        table.sort(rows, function(a, b)
-            local va, vb = a[sortKey], b[sortKey]
-            if sortKey == "name" then va, vb = U.Fold(a.name or ""), U.Fold(b.name or "") end
-            if va == vb or va == nil or vb == nil then
-                if va == nil and vb ~= nil then return false end
-                if vb == nil and va ~= nil then return true end
-                return a.id < b.id
-            end
-            if sortDesc then return va > vb end
-            return va < vb
-        end)
-        header:Update(sortKey, sortDesc)
+    -- Tri sur trois niveaux (0.19) / three-level sort
+    local sorter = ns.TK.Sorter("cross", { default = { "realGain", true }, text = { name = true, profReq = true } })
+    page.sorter = sorter
+    cs.sorter = sorter
+    cs.onSort = function() sortRows(); list:SetData(rows, true) end
+    function sortRows()
+        sorter.Sort(rows)
+        header:Update(sorter.Keys())
     end
-    header = W.Header(page, cols, -100, layout.width - 14, function(key)
-        if sortKey == key then sortDesc = not sortDesc
-        else sortKey, sortDesc = key, key ~= "name" end
+    header = W.Header(page, cols, -100, layout.width - 14, function(key, shift)
+        sorter.Click(key, shift)
         sortRows()
         list:SetData(rows, true)
     end, function(anchor) cs.Menu(anchor) end)
     page.header = header
-    page.SortBy = function(key, desc) sortKey, sortDesc = key, desc; sortRows(); list:SetData(rows, true) end
+    page.SortBy = function(key, desc) sorter.Set(key, desc); sortRows(); list:SetData(rows, true) end
 
     -- Libellés des colonnes de prix selon le sens / price headers per direction
     local function updateHeaders()
@@ -240,7 +248,7 @@ function XUI.Build(parent, mode)
         header.cells[2].text:SetText(TR("Achat ") .. low(MK.Short(buyKey)))
         header.cells[3].text:SetText(TR("Revente ") .. low(MK.Short(sellKey)))
         header.cells[4].text:SetText(TR("Repère ") .. MK.Short(otherKey()))
-        dirHint:SetText(string.format(TR("Faction = %s pour ce personnage."), MK.Label(MK.PlayerKey())))
+        dirHint:SetText(string.format(TR("Votre faction : %s."), MK.Label(MK.PlayerKey())))
     end
 
     -- --- Tableau / table -------------------------------------------------------------
@@ -266,12 +274,12 @@ function XUI.Build(parent, mode)
             row.search:SetPoint("RIGHT", -2, 0)
             row.add = W.AddButton(row, function(self) return self:GetParent().data.id end)
             row.add:SetPoint("RIGHT", -22, 0)
-            row:SetScript("OnClick", function(self) ns.UI.ShowItem(self.data.id) end)
-            row:SetScript("OnEnter", function(self)
+            -- Clic : fiche ; clic droit : menu (0.19).
+            ns.TK.RowClick(row, function(self) ns.UI.ShowItem(self.data.id) end)
+            -- Infobulle de l'objet (et détail de l'arbitrage) sur l'icône seulement ;
+            -- détail de l'arbitrage seul au survol de la cellule « Avis ».
+            local function detail(self)
                 local d = self.data
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetItemByID(d.id)
-                GameTooltip:AddLine(" ")
                 local function src(s) return s == "api" and " · API" or " · scan" end
                 GameTooltip:AddDoubleLine(TR("Acheter sur ") .. MK.Label(d.buy), U.Money(d.buyUnit) .. "  (" .. U.Group(d.qty or 0) .. TR(" en vente") .. src(d.buySrc) .. ")", 1, 0.82, 0, 1, 1, 1)
                 GameTooltip:AddDoubleLine(TR("Revendre sur ") .. MK.Label(d.sell), U.Money(d.sellUnit) .. "  (" .. U.Group(d.sellQty or 0) .. TR(" en vente") .. src(d.sellSrc) .. ")", 1, 0.82, 0, 1, 1, 1)
@@ -297,9 +305,17 @@ function XUI.Build(parent, mode)
                     if d.sellValue then GameTooltip:AddDoubleLine(TR("Prix de revente"), MK.DeltaText(d.sellValue), 1, 0.82, 0, 1, 1, 1) end
                 end
                 GameTooltip:AddLine(TR("Prix au moment des relevés : vérifiez dans l'HDV avant d'acheter. Revendre suppose de rester sous l'annonce la moins chère."), 0.63, 0.66, 0.71, true)
+            end
+            ns.TK.IconTip(row, function(self)
+                GameTooltip:SetOwner(self.tipOwner, "ANCHOR_RIGHT")
+                GameTooltip:SetItemByID(self.data.id)
+                GameTooltip:AddLine(" ")
+                detail(self)
                 GameTooltip:Show()
             end)
-            row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            local avisIdx
+            for i, c in ipairs(cols) do if c.key == "avisRank" then avisIdx = i end end
+            row.avisHit = ns.TK.CellTip(row, row.cells[avisIdx], detail)
         end,
         update = function(row, d)
             local info = U.ItemInfo(d.id)
@@ -329,7 +345,14 @@ function XUI.Build(parent, mode)
                 or U.Color(U.colors.dim, "-"))
             c[14]:SetText(d.advice and tostring(d.advice) or U.Color(U.colors.dim, "-"))
             c[15]:SetText(d.value and MK.DeltaText(d.value, true) or U.Color(U.colors.dim, "-"))
-            row.search:SetUsable(ns.Arbitrage.ahOpen)
+            for i, col in ipairs(cols) do if col.fmt and not col.hidden then c[i]:SetText(col.fmt(d)) end end
+            -- Loupe : seulement quand l'HDV est ouvert (0.19)
+            row.search:SetShown(ns.Arbitrage.ahOpen and true or false)
+            if row.avisHit then
+                local hidden = true
+                for _, col in ipairs(cols) do if col.key == "avisRank" then hidden = col.hidden end end
+                row.avisHit:SetShown(not hidden)
+            end
         end,
     })
     list:SetPoint("TOPLEFT", 0, -120)
@@ -348,20 +371,27 @@ function XUI.Build(parent, mode)
         local buyKey, sellKey = MK.DirectionPair(f.dir)
         local minQty = ns.settings.economy.avisMinQty or 3
         local rate = MK.Rate(sellKey)
-        local Bs, Ss = MK.Snap(buyKey), MK.Snap(sellKey)
+        local Bs, Ss, Rs = MK.Snap(buyKey), MK.Snap(sellKey), MK.Snap(otherKey())
+        local minRq = ns.DB.Num("economy", "minResaleQty") or 0
         for _, r in ipairs(MK.Cross(buyKey .. ">" .. sellKey)) do
             r.dir = f.dir
             -- Indicateurs (0.16) : ventes à l'HDV de revente, écarts à la valeur habituelle
             local spd, sellUsual = MK.Stats(Ss, r.id)
             local _, buyUsual = MK.Stats(Bs, r.id)
             r.sales, r.buyUsual, r.sellUsual = spd, buyUsual, sellUsual
+            -- Quantité et ventes par jour de chaque HDV (0.19)
+            r.buySales = (MK.Stats(Bs, r.id))
+            r.refSales = Rs and (MK.Stats(Rs, r.id)) or nil
             r.value, r.sellValue = MK.ValueDelta(r.buyUnit, buyUsual), MK.ValueDelta(r.sellUnit, sellUsual)
             r.avis, r.realGain, r.why = XUI.Assess(r, f.dir, minQty, rate)
             r.gainDay = spd and r.realGain * spd or nil
             r.advice = MK.Advice(spd)
             if r.advice and r.qty then r.advice = math.min(r.advice, r.qty) end
             r.avisRank = AVIS[r.avis][3]
-            local keep = (f.avis == "ALL" or f.avis == r.avis)
+            local keep = (not f.avis or f.avis[r.avis]) and not ns.TK.IsIgnored(r.id)
+            -- Prix de revente isolé (0.19) : porté par trop peu d'annonces et sans repère
+            -- pour le corriger (le gain réaliste utilise le repère quand il existe).
+            if keep and minRq > 0 and (r.sellQty or 0) < minRq and not (f.dir == "FN" and r.ref) then keep = false end
             if f.maxBuy and r.buyUnit > f.maxBuy * 10000 then keep = false end
             if keep and f.minGain and r.realGain < f.minGain * 10000 then keep = false end
             if keep and f.minROI and (r.roi or -1e9) < f.minROI then keep = false end
@@ -369,7 +399,8 @@ function XUI.Build(parent, mode)
                 local info = U.ItemInfo(r.id)
                 r.name = (info and info.name) or ns.Data.names[r.id]
                 if not r.name then U.RequestItem(r.id) end
-                if ns.Filters.Match(filt, r.id, r.name) then
+                ns.TK.FillItem(r)
+                if ns.Filters.Match(filt, r.id, r.name) and ns.TK.MatchExtra(extra, r) then
                     INV.Stock(r)
                     rows[#rows + 1] = r
                 end
@@ -400,10 +431,11 @@ function XUI.Build(parent, mode)
 
     ns.On("MARKET_CHANGED", function() if page:IsVisible() then page.Compute() end end)
     ns.On("SETTINGS_CHANGED", function() if page:IsVisible() then page.Compute() end end)
+    ns.On("IGNORED_CHANGED", function() if #rows > 0 or page:IsVisible() then page.Compute() end end)
     local function updateOwned()
         if not page:IsVisible() or #rows == 0 then return end
         ns.Inventory.StockAll(rows)
-        if sortKey == "bags" or sortKey == "sale" then sortRows() end
+        if sorter.Has("bags") or sorter.Has("sale") then sortRows() end
         list:SetData(rows, true)
     end
     ns.RegisterEvent("BAG_UPDATE_DELAYED", updateOwned)

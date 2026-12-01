@@ -158,22 +158,38 @@ function SUI.Build(parent, mode)
         { key = "m3", label = "Neutre", x = C.m3[1], w = C.m3[2], right = true },
     }
     COLS[1].flex = true
+    -- 0.19 : quantité en vente et ventes par jour de chaque HDV, juste après son prix ;
+    -- niveaux et métier. Colonnes facultatives (modèle « Complet »).
+    local function hdvKey(slot) return slot == "m1" and mine() or (slot == "m2" and other() or "N") end
+    for _, slot in ipairs({ "m1", "m2", "m3" }) do
+        local role = slot == "m1" and "HDV de votre faction" or (slot == "m2" and "HDV de l'autre faction" or "HDV neutre")
+        local q = ns.TK.QtySalesCols(slot, role, 36, 42)
+        q[1].fmt = function(d) local _, n = MK.Item(MK.Snap(hdvKey(slot)), d.id); return n and U.Group(n) or U.Color(U.colors.dim, "-") end
+        q[2].fmt = function(d) local spd = MK.KeyStats(hdvKey(slot), d.id); return spd and MK.SalesNum(spd) or U.Color(U.colors.dim, "-") end
+        for _, c in ipairs(q) do COLS[#COLS + 1] = c end
+    end
+    for _, c in ipairs(ns.TK.ItemCols()) do COLS[#COLS + 1] = c end
+    local ORDER = { name = 1, qty = 2, prog = 3, sale = 4, max = 5, pnj = 6, m1 = 7, m1Qty = 7.1, m1Sales = 7.2,
+        m2 = 8, m2Qty = 8.1, m2Sales = 8.2, m3 = 9, m3Qty = 9.1, m3Sales = 9.2, reqLevel = 10, ilvl = 11, profReq = 12 }
+    for _, c in ipairs(COLS) do c.order = ORDER[c.key] end
+    -- « all » garde les colonnes d'avant 0.19 ; « full » ajoute les colonnes facultatives.
     local cs = W.ColumnSet("lists_" .. (mode == "ah" and "ah" or "window"), COLS, { width = WIDTH - 14,
         locked = { name = true, qty = true }, default = "all", iconPad = 20, presets = {
             { "ess", "Essentiel", { "name", "qty", "prog", "pnj", "m1", "m3" } },
-            { "all", "Complet" },
+            { "all", "Standard", { "name", "qty", "prog", "sale", "max", "pnj", "m1", "m2", "m3" } },
+            { "full", "Complet" },
         } })
     view.columns = cs
-    local sortKey, sortDesc
     local header
-    header = W.Header(view, COLS, -86, WIDTH - 14, function(key)
-        if sortKey == key then sortDesc = not sortDesc else sortKey, sortDesc = key, false end
+    local sorter   -- tri sur trois niveaux (0.19), créé avec les fonctions de tri plus bas
+    header = W.Header(view, COLS, -86, WIDTH - 14, function(key, shift)
+        sorter.Click(key, shift)
         view.Refresh()
     end, function(anchor) cs.Menu(anchor) end)
     view.header = header
     local rows = {}
     local list
-    function view.SortBy(key, desc) sortKey, sortDesc = key, desc and true or false; view.Refresh() end
+    function view.SortBy(key, desc) sorter.Set(key, desc and true or false); view.Refresh() end
 
     -- Prix de l'article sur un HDV (scan ou prix téléchargés) / price on an AH
     local function priceOn(key, id)
@@ -210,6 +226,19 @@ function SUI.Build(parent, mode)
         m2 = function(d) return d.prices[other()] end,
         m3 = function(d) return d.prices.N end,
     }
+    for _, slot in ipairs({ "m1", "m2", "m3" }) do
+        SORTERS[slot .. "Qty"] = function(d) local _, n = MK.Item(MK.Snap(hdvKey(slot)), d.id); return n end
+        SORTERS[slot .. "Sales"] = function(d) return (MK.KeyStats(hdvKey(slot), d.id)) end
+    end
+    SORTERS.reqLevel = function(d) return d.reqLevel end
+    SORTERS.ilvl = function(d) return d.ilvl end
+    SORTERS.profReq = function(d) return d.profReq and U.Fold(d.profReq) or nil end
+    -- Sans tri choisi : ordre de la liste (pas de clé « list » parmi les colonnes)
+    sorter = ns.TK.Sorter("lists_" .. (mode == "ah" and "ah" or "window"), { default = { "order", false }, get = SORTERS })
+    SORTERS.order = function(d) return d.order end
+    cs.sorter = sorter
+    cs.onSort = function() view.Refresh() end
+    view.sorter = sorter
 
     list = W.List(view, WIDTH, {
         rows = layout.rows, rowHeight = 20,
@@ -264,9 +293,10 @@ function SUI.Build(parent, mode)
                 selectedItem = self.data.id
                 view.Refresh()
             end)
-            row:SetScript("OnEnter", function(self)
+            -- Infobulle de l'objet sur l'icône seulement (0.19)
+            ns.TK.IconTip(row, function(self)
                 local d = self.data
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetOwner(self.tipOwner, "ANCHOR_RIGHT")
                 GameTooltip:SetItemByID(d.id)
                 if d.offer then
                     GameTooltip:AddLine(" ")
@@ -294,7 +324,6 @@ function SUI.Build(parent, mode)
                 GameTooltip:AddLine(TR("Clic : modifier la quantité et le prix maximum."), 0.63, 0.66, 0.71)
                 GameTooltip:Show()
             end)
-            row:SetScript("OnLeave", function() GameTooltip:Hide() end)
         end,
         update = function(row, d)
             local info = U.ItemInfo(d.id)
@@ -334,9 +363,11 @@ function SUI.Build(parent, mode)
                 local col = d.bestKey == "pnj" and 6 or (d.bestKey == mine() and 7 or (d.bestKey == other() and 8 or 9))
                 c[col]:SetText(U.Color(U.colors.good, U.MoneyShort(d.best, true)))
             end
+            ns.TK.FillItem(d)
+            for i, col in ipairs(COLS) do if col.fmt and not col.hidden then c[i]:SetText(col.fmt(d)) end end
             row.sel:SetShown(d.id == selectedItem)
             row.add:Refresh()
-            if row.search then row.search:SetUsable(A.ahOpen) end
+            if row.search then row.search:SetShown(A.ahOpen and true or false) end   -- loupe seulement à l'HDV (0.19)
             if row.go then
                 local valid = d.offer and ns.Navigation.Validate(d.offer) and true or false
                 row.go:SetUsable(valid)
@@ -402,13 +433,14 @@ function SUI.Build(parent, mode)
         local T = { cost = 0, remain = 0, remainItems = 0, missing = 0 }
         local filter = ns.settings.lists.bestFilter or "all"
         local buyableOnly = ns.settings.lists.buyableOnly and true or false
-        for _, e in ipairs(l and l.items or {}) do
+        for pos, e in ipairs(l and l.items or {}) do
             local owned, want, isDone = LS.Progress(e)
             local pnj, offer = vendorOffer(e.id)
             local info = U.ItemInfo(e.id)
             local d = { id = e.id, qty = want, owned = owned, done = isDone, max = e.max, pnj = pnj, offer = offer,
                 sale = ns.Auctions and ns.Auctions.Short(e.id), saleN = ns.Auctions and ns.Auctions.Total(e.id) or 0,
-                name = (info and info.name) or ns.Data.names[e.id], prices = {} }
+                name = (info and info.name) or ns.Data.names[e.id], prices = {}, order = pos }
+            ns.TK.FillItem(d)
             for _, k in ipairs({ "A", "H", "N" }) do d.prices[k] = priceOn(k, e.id) end
             d.best, d.bestKey = bestOffer(d, buyableOnly)
             if d.best then
@@ -423,19 +455,8 @@ function SUI.Build(parent, mode)
             local keep = filter == "all" or (filter == "none" and d.bestKey == nil) or (filter ~= "none" and d.bestKey == filter)
             if keep then rows[#rows + 1] = d end
         end
-        if sortKey and SORTERS[sortKey] then
-            local get = SORTERS[sortKey]
-            table.sort(rows, function(a, b)
-                local va, vb = get(a), get(b)
-                if va == nil and vb == nil then return a.id < b.id end
-                if va == nil then return false end
-                if vb == nil then return true end
-                if va == vb then return a.id < b.id end
-                if sortDesc then return va > vb end
-                return va < vb
-            end)
-        end
-        header:Update(sortKey, sortDesc)
+        sorter.Sort(rows)
+        header:Update(sorter.Keys())
         filterBox:Refresh()
         buyable:SetChecked(buyableOnly)
         local shownTxt = filter == "all" and "" or U.Color(U.colors.warn, string.format(TR(" · filtre : %d / %d affichés"), #rows, total))
