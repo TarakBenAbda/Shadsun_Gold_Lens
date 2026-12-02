@@ -119,7 +119,7 @@ check("Fiche de version lue (version, archive, empreinte, date)",
       and info["date"].startswith("2026-12-02"), info)
 check("Empreintes SHA256SUMS.txt lues", info["sums"].get("wow-forever-coach.skill") == hashlib.sha256(b"skill de test").hexdigest())
 check("Absent + version publiée : bouton « Installer l'add-on »",
-      AD.action_label(addons, "qe", info) == "Installer l'add-on"
+      AD.action_label(addons, "qe", info) == "Installer"
       and AD.status(addons, "qe", info)[1] == "absent", AD.status(addons, "qe", info))
 HITS["api"] = 0
 AD.release_info("qe", url=API, force=True)
@@ -131,13 +131,13 @@ check("Version en cache relue sans réseau", (AD.cached_release("qe") or {}).get
 v = AD.install_online(addons, "qe", info)
 check("Installation depuis GitHub : dossier ShadsunQuestExport, version 2.0.2",
       v == "2.0.2" and os.path.isfile(os.path.join(addons, "ShadsunQuestExport", "Main.lua")), v)
-check("À jour : bandeau « à jour », bouton « Réinstaller »",
-      AD.status(addons, "qe", info)[1] == "ok" and AD.action_label(addons, "qe", info) == "Réinstaller l'add-on")
+check("À jour : bandeau « Add-on à jour » (le bouton est alors caché par l'application)",
+      AD.status(addons, "qe", info)[1] == "ok" and AD.banner(addons, "qe", info) == ("Add-on à jour (version 2.0.2).", "ok"))
 publish("2.0.3")
 info3 = AD.fetch_release("qe", API)
 check("Nouvelle version : « Mettre à jour l'add-on » et bandeau d'invitation",
-      AD.action_label(addons, "qe", info3) == "Mettre à jour l'add-on"
-      and AD.banner(addons, "qe", info3) == ("Nouvelle version 2.0.3 disponible : « Mettre à jour l'add-on ».", "maj"))
+      AD.action_label(addons, "qe", info3) == "Mettre à jour"
+      and AD.banner(addons, "qe", info3) == ("Nouvelle version 2.0.3 disponible.", "maj"))
 publish("2.0.3", manifest_sha="0" * 64)
 err = raises(lambda: AD.install_online(addons, "qe", AD.fetch_release("qe", API)))
 check("Archive altérée (empreinte) : refusée, ancien add-on intact",
@@ -220,6 +220,8 @@ with open(os.path.join(forever, "WTF", "Account", "TARAK", "bindings-cache.wtf")
             "bind W MOVEFORWARD\n")
 b = AD.read_bindings(addons)
 check("Raccourcis Photo Mode lus dans les réglages du jeu", b == {"TOGGLE": ["F11"], "SHOT": ["ALT-CTRL-P"], "GRID": ["BUTTON4"]}, b)
+check("Pavé numérique : « Pavé / » et « Pavé * » (pas DIVIDE ni MULTIPLY)",
+      AD.key_text("NUMPADDIVIDE") == "Pavé /" and AD.key_text("NUMPADMULTIPLY") == "Pavé *")
 check("Noms des touches : Alt+Ctrl+P, Souris 4, Maj+-",
       AD.key_text("ALT-CTRL-P") == "Alt+Ctrl+P" and AD.key_text("BUTTON4") == "Souris 4"
       and AD.key_text("SHIFT--") == "Maj+-", (AD.key_text("ALT-CTRL-P"), AD.key_text("SHIFT--")))

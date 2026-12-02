@@ -2,6 +2,12 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.19.2 — December 1, 2026
+
+Add-on unchanged (released to ship app 1.9.1).
+
+- App 1.9.1: Quest Export and Photo Mode pages reworked: full logos, softer Photo Mode glow; install button in the status band only when the add-on is missing or outdated; Quit only on the Gold Lens page; GitHub link in the header of all three pages; Quest Export: add-on folder button in the info box, character name; Photo Mode: all photos, 8 per page with arrows or mouse wheel, key bindings box removed, Aurelia and Morgana names; numpad keys shown as "Numpad /", "Numpad *".
+
 ## 0.19.1 — December 1, 2026
 
 App 1.9.0.

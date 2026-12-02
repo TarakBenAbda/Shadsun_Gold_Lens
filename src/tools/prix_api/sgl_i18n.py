@@ -554,3 +554,16 @@ EN.update({
     'Échap': 'Esc', 'Maj': 'Shift', '%s : %s': '%s: %s',
     '\u25c0  Précédente': '\u25c0  Previous', 'Suivante  \u25b6': 'Next  \u25b6',
 })
+
+# 1.9.1 : pages des add-ons revues / add-on pages reworked
+EN.update({
+    'Nouvelle version %s disponible.': 'New version %s available.',
+    'Add-on non installé (version %s disponible).': 'Add-on not installed (version %s available).',
+    'Add-on non installé.': 'Add-on not installed.',
+    'Installer': 'Install',
+    'Toutes les photos': 'All photos',
+    '%d–%d sur %d': '%d–%d of %d',
+    "Les légendes viennent du carnet de l'add-on : le jeu l'enregistre à la déconnexion ou au /reload. Molette ou flèches : photos suivantes.":
+        "Captions come from the add-on's photo journal: the game saves it on logout or /reload. Wheel or arrows: next photos.",
+    "Fichiers pour l'IA : skill Claude, instructions ChatGPT, autre IA.": 'AI files: Claude skill, ChatGPT instructions, other AI.',
+})

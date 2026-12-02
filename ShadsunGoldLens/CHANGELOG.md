@@ -1,5 +1,19 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.19.2 — 1er décembre 2026
+
+Add-on inchangé (version publiée pour livrer l'application 1.9.1).
+
+- **Application 1.9.1 : pages Quest Export et Photo Mode revues.**
+  - Logos des deux pages entiers (posés par-dessus le cadre de la fenêtre) ; reflet de la page Photo Mode adouci.
+  - Bouton d'installation dans le bandeau d'état, **seulement** si l'add-on manque ou n'est pas à jour (« Installer » ou « Mettre à jour ») ; il disparaît une fois l'add-on à jour. Plus de « Réinstaller ».
+  - **Quitter** seulement sur la page Gold Lens (sur les autres pages, il arrêtait aussi les mises à jour des prix).
+  - Lien **GitHub** du projet dans l'en-tête des trois pages ; boutons « Notes de version » et « Page GitHub » retirés.
+  - Quest Export : « Dossier de l'add-on » dans l'encadré d'informations, cartes des fichiers IA agrandies ; nom d'Aurelia Shadsun en petit, comme sur la page Gold Lens.
+  - Photo Mode : **toutes les photos**, 8 par page (2 rangées de 4), flèches ou molette pour passer aux suivantes, compteur « 1–8 sur 17 » ; un clic ouvre l'album à cette photo. Encadré des raccourcis retiré. Noms d'Aurelia et Morgana Shadsun en haut à gauche.
+  - Touches du pavé numérique affichées « Pavé / », « Pavé * » (au lieu de DIVIDE, MULTIPLY).
+  - La liste des pages remonte à hauteur du titre.
+
 ## 0.19.1 — 1er décembre 2026
 
 Application 1.9.0.

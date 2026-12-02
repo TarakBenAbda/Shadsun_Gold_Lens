@@ -102,6 +102,7 @@ TH_GOLD_LINE = "#8a6a2a"
 # App pages: Gold Lens and the two other Shadsun add-ons (1.9.0)
 PAGES = (("main", "Gold Lens"), ("qe", "Quest Export"), ("pm", "Photo Mode"))
 PAGE_SKINS = {"qe": "quest_export", "pm": "photo_mode"}
+GITHUB_GL = "https://github.com/" + core.GITHUB_REPO
 
 
 def coin_image(size=64):
@@ -673,16 +674,18 @@ class App:
 
     # ------------------------------------------------------------------ pages des autres add-ons (1.9.0)
     # --- commandes du haut et du bas, communes aux trois pages ---------------------
-    def _top_controls(self, k, X, Y):
+    def _top_controls(self, k, X, Y, quit_button=True):
         """Liste déroulante des pages (en haut à droite) et bouton Quitter (en bas à droite).
         Page list (top right) and Quit button (bottom right)."""
         label = dict(PAGES).get(self.mode, "Gold Lens")
-        self._page_btn_geom = (X(1072), Y(53), int(160 * k), int(42 * k))
-        self.page_btn = CanvasButton(self, X(1072), Y(53), int(160 * k), int(42 * k), label + "  ▼",
+        # À hauteur du titre : la ligne des versions (et ses liens) garde toute la largeur
+        self._page_btn_geom = (X(1072), Y(36), int(160 * k), int(40 * k))
+        self.page_btn = CanvasButton(self, X(1072), Y(36), int(160 * k), int(40 * k), label + "  ▼",
                                      self.open_page_menu, "blue", None, k, font=(SANS, -int(13 * k), "bold"))
-        self.buttons["Quitter"] = CanvasButton(self, X(1104), Y(694), int(128 * k), int(40 * k), t("Quitter"), self.quit,
-                                               "blue", "icone_griffon.png" if not TH.SKIN else None, k,
-                                               font=(SANS, -int(13 * k), "bold"))
+        if quit_button:          # seulement sur la page Gold Lens (Quitter arrête aussi les mises à jour des prix)
+            self.buttons["Quitter"] = CanvasButton(self, X(1104), Y(694), int(128 * k), int(40 * k), t("Quitter"),
+                                                   self.quit, "blue", "icone_griffon.png", k,
+                                                   font=(SANS, -int(13 * k), "bold"))
 
     def open_page_menu(self):
         """Menu des pages : un clic pour choisir, page affichée cochée."""
@@ -727,54 +730,63 @@ class App:
         addons = self.cfg["wow"].get("addons", "")
         bg = TH.background(W, H, k, glow_center=(int(X(510)), int(Y(70))))
         if key == "qe":
-            TH.place(bg, TH.load("personnage.png"), max(0, X(80)), max(0, Y(40)), height=740 * k, shadow=True)
+            TH.place(bg, TH.load("personnage.png"), max(0, X(132)), max(0, Y(40)), height=740 * k, shadow=True)
         else:
-            TH.place(bg, TH.load("personnage.png"), max(0, X(14)), max(0, Y(40)), height=740 * k, shadow=True)
-        # En-tête : cadre et logo de l'add-on
+            # Plus bas que sur les autres pages : les deux noms tiennent au-dessus des têtes
+            TH.place(bg, TH.load("personnage.png"), max(0, X(52)), max(0, Y(124)), height=660 * k, shadow=True)
         x, y, w, h = self.HB
         self._skin_panel(bg, X(x), Y(y), w, h, k, smax=0.2)
-        TH.place(bg, TH.load("logo.png"), X(x + 10), max(0, Y(y - 18)), height=128 * k)
-        # Bandeau d'état
         etat = TH.load("cadre_etat.png")
         bg.alpha_composite(TH.hslice(etat, int(780 * k), int(92 * k), fr=(.1, .4, .6, .9)), (int(X(470)), int(Y(126))))
-        # Panneaux de la page
         if key == "qe":
             for i in range(3):
-                self._skin_panel(bg, X(470 + i * 266), Y(240), 248, 200, k, smax=0.3)
-            self._skin_panel(bg, X(470), Y(456), 780, 142, k, smax=0.25)
+                self._skin_panel(bg, X(470 + i * 266), Y(240), 248, 220, k, smax=0.3)
+            self._skin_panel(bg, X(470), Y(478), 780, 162, k, smax=0.25)
         else:
-            self._skin_panel(bg, X(470), Y(236), 780, 222, k, smax=0.3)
-            self._skin_panel(bg, X(470), Y(470), 780, 130, k, smax=0.25)
+            self._skin_panel(bg, X(470), Y(236), 780, 364, k, smax=0.3)
         TH.frame(bg, k)
+        # Logo par-dessus le cadre de la fenêtre (sinon le haut est coupé) / logo above the window frame
+        TH.place(bg, TH.load("logo.png"), X(x + 10), max(0, Y(y - 14)), height=124 * k)
         c = self.canvas
         c.create_image(0, 0, image=self._photo(bg), anchor="nw")
         self._header_texts(k, X, Y, p["name"], "")
         self._ver_anchor = None
         self._addon_ver_anchor = (X(x + 154), Y(y + 70), k)
         self.buttons = {}
-        self._top_controls(k, X, Y)
-        self.lbl_addon_state = CanvasText(c, c.create_text(X(860), Y(126 + 92 * .64), text="", anchor="center",
+        self._top_controls(k, X, Y, quit_button=False)
+        # Bandeau d'état : texte, et bouton seulement s'il y a quelque chose à faire
+        self._band_y = Y(126 + 92 * .64)
+        self._band_k = (X, k)
+        self.lbl_addon_state = CanvasText(c, c.create_text(X(860), self._band_y, text="", anchor="center",
                                                             fill=GREEN, font=(SANS, -int(19 * k), "bold")))
+        self.btn_addon = CanvasButton(self, X(1036), self._band_y - 21 * k, int(196 * k), int(42 * k), t("Installer"),
+                                      lambda key_=key: self.install_addon(key_), "gold", None, k,
+                                      font=(SANS, -int(14 * k), "bold"))
         if key == "qe":
             self._render_qe(c, k, X, Y, addons)
+            self._names(c, k, X, Y, (90, 610), (("Aurelia Shadsun", "#e8c56a"),))
         else:
             self._render_pm(c, k, X, Y, addons)
+            self._names(c, k, X, Y, (252, 50), (("Aurelia Shadsun", "#e8c56a"), ("Morgana Shadsun", "#f0a48c")))
         self._k = k
         self.refresh_addon_page()
 
-    def _footer(self, c, k, X, Y, text):
-        self._info_icon = self._photo(TH.icon("info", int(16 * k)))
-        c.create_image(X(470), Y(712), image=self._info_icon, anchor="w")
-        c.create_text(X(494), Y(712), text=text, anchor="w", fill=DIM, font=(SANS, -int(14 * k)), width=int(600 * k))
+    def _names(self, c, k, X, Y, pos, names):
+        """Nom(s) du ou des personnages, en petit, avec un filet doré et « PVP · EUROPE »."""
+        cx, y = X(pos[0]), pos[1]
+        for name, col in names:
+            c.create_text(cx, Y(y), text=name, fill=col, font=self._name_font(16 * k), tags="caption")
+            y += 25
+        ly = Y(y - 2)
+        c.create_line(cx - 54 * k, ly, cx + 54 * k, ly, fill=TH_GOLD_LINE, width=max(1, int(k)), tags="caption")
+        d = 4 * k
+        c.create_polygon(cx, ly - d, cx + d, ly, cx, ly + d, cx - d, ly, fill=GOLD, outline="", tags="caption")
+        c.create_text(cx, Y(y + 13), text=CHAR_REALM.upper(), fill=DIM, font=(SERIF, -max(8, int(10 * k))), tags="caption")
 
-    def _button_row(self, k, X, Y, spec):
-        """Rangée de boutons de 470 à 1250 (y = 616)."""
-        gap = (780 - sum(s[4] for s in spec)) / max(1, len(spec) - 1)
-        x = 470
-        for text, cmd, kind, ic, w in spec:
-            self.buttons[text] = CanvasButton(self, X(x), Y(616), int(w * k), int(56 * k), t(text), cmd, kind, ic, k,
-                                              font=(SANS, -int(13 * k), "bold"))
-            x += w + gap
+    def _footer(self, c, k, X, Y, text, y=700):
+        self._info_icon = self._photo(TH.icon("info", int(16 * k)))
+        c.create_image(X(470), Y(y), image=self._info_icon, anchor="w")
+        c.create_text(X(494), Y(y), text=text, anchor="w", fill=DIM, font=(SANS, -int(14 * k)), width=int(712 * k))
 
     # --- page Quest Export --------------------------------------------------------
     AI_CARDS = (("claude", "Claude", "icone_coffre.png",
@@ -789,81 +801,108 @@ class App:
         names = dict(AD.AI_FILES)
         for i, (fkey, title, ic, desc) in enumerate(self.AI_CARDS):
             cx = 470 + i * 266
-            im = TH.fit(TH.load(ic), int(54 * k), int(54 * k))
+            im = TH.fit(TH.load(ic), int(56 * k), int(56 * k))
             if im is not None:
-                c.create_image(X(cx + 18), Y(262), image=self._photo(im), anchor="nw")
-            c.create_text(X(cx + 82), Y(290), text=t(title), anchor="w", fill=GOLD, font=(SERIF, -int(21 * k), "bold"))
-            c.create_text(X(cx + 20), Y(326), text=t(desc), anchor="nw", fill=DIM, font=(SANS, -int(12 * k)),
+                c.create_image(X(cx + 18), Y(264), image=self._photo(im), anchor="nw")
+            c.create_text(X(cx + 84), Y(293), text=t(title), anchor="w", fill=GOLD, font=(SERIF, -int(21 * k), "bold"))
+            c.create_text(X(cx + 20), Y(334), text=t(desc), anchor="nw", fill=DIM, font=(SANS, -int(13 * k)),
                           width=int(208 * k))
-            self.ai_buttons[fkey] = CanvasButton(self, X(cx + 24), Y(392), int(200 * k), int(38 * k), t("Télécharger"),
+            self.ai_buttons[fkey] = CanvasButton(self, X(cx + 24), Y(406), int(200 * k), int(40 * k), t("Télécharger"),
                                                  lambda n=names[fkey]: self.download_ai(n), "blue", None, k,
                                                  font=(SANS, -int(13 * k), "bold"))
-        lines = [c.create_text(X(500), Y(492 + j * 28), text="", anchor="w", fill=TEXT, font=(SANS, -int(14 * k)))
+        lines = [c.create_text(X(500), Y(526 + j * 32), text="", anchor="w", fill=TEXT, font=(SANS, -int(14 * k)))
                  for j in range(3)]
         self.lbl_addon_info = InfoLines(c, lines)
-        self._button_row(k, X, Y, [
-            ("Installer l'add-on", lambda: self.install_addon("qe"), "gold", "icone_boussole.png", 232),
-            ("Notes de version", lambda: self.open_release("qe"), "blue", "icone_carte.png", 186),
-            ("Dossier de l'add-on", lambda: self.open_addon_folder("qe"), "blue", "icone_etapes.png", 212),
-            ("Page GitHub", lambda: webbrowser.open(AD.repo_url("qe")), "blue", None, 138)])
-        self.btn_addon = self.buttons["Installer l'add-on"]
+        self.buttons["Dossier de l'add-on"] = CanvasButton(
+            self, X(1030), Y(536), int(200 * k), int(46 * k), t("Dossier de l'add-on"),
+            lambda: self.open_addon_folder("qe"), "blue", "icone_etapes.png", k, font=(SANS, -int(13 * k), "bold"))
         self._footer(c, k, X, Y, t("En jeu : /reload après une mise à jour. Les fichiers pour l'IA sont enregistrés "
                                    "dans Téléchargements, toujours dans leur dernière version."))
 
     # --- page Photo Mode ----------------------------------------------------------
+    GRID = 8                       # vignettes par page (2 rangées de 4)
+
     def _render_pm(self, c, k, X, Y, addons):
         photos = AD.list_photos(addons)
         self._photos = photos
-        c.create_text(X(500), Y(266), text=t("Dernières photos"), anchor="w", fill=GOLD, font=(SERIF, -int(20 * k), "bold"))
-        c.create_text(X(1220), Y(266), text=(t("%d photos dans le dossier Screenshots") % len(photos)) if photos else "",
-                      anchor="e", fill=DIM, font=(SANS, -int(13 * k)))
-        tw, th, gap, x0, y0 = 172, 97, 12, 498, 288
-        self._thumb_imgs = []
+        self._grid_page = min(getattr(self, "_grid_page", 0), max(0, (len(photos) - 1) // self.GRID))
+        c.create_text(X(510), Y(262), text=t("Toutes les photos"), anchor="w", fill=GOLD, font=(SERIF, -int(20 * k), "bold"))
+        self.grid_counter = CanvasText(c, c.create_text(X(1124), Y(262), text="", anchor="e", fill=DIM,
+                                                         font=(SANS, -int(13 * k))))
+        self.grid_prev = CanvasButton(self, X(1134), Y(246), int(46 * k), int(32 * k), "◀", lambda: self.grid_step(-1),
+                                      "blue", None, k, font=(SANS, -int(12 * k), "bold"))
+        self.grid_next = CanvasButton(self, X(1186), Y(246), int(46 * k), int(32 * k), "▶", lambda: self.grid_step(1),
+                                      "blue", None, k, font=(SANS, -int(12 * k), "bold"))
         if not photos:
             d = AD.screenshots_dir(addons) or "?"
-            c.create_text(X(860), Y(350), text=t("Aucune photo pour l'instant.\nDossier des photos : %s") % d,
+            c.create_text(X(860), Y(420), text=t("Aucune photo pour l'instant.\nDossier des photos : %s") % d,
                           anchor="center", justify="center", fill=DIM, font=(SANS, -int(14 * k)), width=int(700 * k))
-        for i, ph in enumerate(photos[:4]):
-            tx = x0 + i * (tw + gap)
+        self._grid_geom = (k, X, Y)
+        self._draw_grid()
+        for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            c.bind(ev, self._on_wheel)
+        w1, w2, gap = 200, 232, 40
+        x0 = 860 - (w1 + w2 + gap) / 2
+        self.buttons["Album photo"] = CanvasButton(self, X(x0), Y(618), int(w1 * k), int(54 * k), t("Album photo"),
+                                                   lambda: self.show_album(self._grid_page * self.GRID), "blue",
+                                                   "icone_appareil.png", k, font=(SANS, -int(13 * k), "bold"))
+        self.buttons["Dossier des photos"] = CanvasButton(self, X(x0 + w1 + gap), Y(618), int(w2 * k), int(54 * k),
+                                                          t("Dossier des photos"), self.open_photos_folder, "blue",
+                                                          "icone_pellicule.png", k, font=(SANS, -int(13 * k), "bold"))
+        self.lbl_addon_info = None
+        self._footer(c, k, X, Y, t("Les légendes viennent du carnet de l'add-on : le jeu l'enregistre à la "
+                                   "déconnexion ou au /reload. Molette ou flèches : photos suivantes."))
+
+    def _draw_grid(self):
+        """Une page de vignettes (2 rangées de 4) ; un clic ouvre l'album à cette photo."""
+        c = self.canvas
+        c.delete("grid")
+        k, X, Y = self._grid_geom
+        photos = self._photos
+        n, per = len(photos), self.GRID
+        first = self._grid_page * per
+        tw, th, gap, x0 = 172, 97, 12, 498
+        for j, ph in enumerate(photos[first:first + per]):
+            tx, ty = x0 + (j % 4) * (tw + gap), 286 + (j // 4) * 146
             im = self._thumb(ph["path"], int(tw * k), int(th * k))
             items = []
             if im is not None:
-                items.append(c.create_image(X(tx) + (tw * k - im.width) / 2, Y(y0) + (th * k - im.height) / 2,
-                                            image=self._photo(im), anchor="nw"))
-            items.append(c.create_rectangle(X(tx), Y(y0), X(tx + tw), Y(y0 + th), outline=GOLD, width=max(1, int(k))))
+                items.append(c.create_image(X(tx) + (tw * k - im.width) / 2, Y(ty) + (th * k - im.height) / 2,
+                                            image=self._photo(im), anchor="nw", tags="grid"))
+            items.append(c.create_rectangle(X(tx), Y(ty), X(tx + tw), Y(ty + th), outline=GOLD, width=max(1, int(k)),
+                                            tags="grid"))
             l1, l2 = AD.caption(ph)
-            items.append(c.create_text(X(tx), Y(y0 + th + 10), text=self._ellipsis(l1, 27), anchor="nw", fill=TEXT,
-                                       font=(SANS, -int(12 * k))))
-            items.append(c.create_text(X(tx), Y(y0 + th + 30), text=l2, anchor="nw", fill=DIM, font=(SANS, -int(11 * k))))
+            items.append(c.create_text(X(tx), Y(ty + th + 8), text=self._ellipsis(l1, 27), anchor="nw", fill=TEXT,
+                                       font=(SANS, -int(12 * k)), tags="grid"))
+            items.append(c.create_text(X(tx), Y(ty + th + 26), text=l2, anchor="nw", fill=DIM, font=(SANS, -int(11 * k)),
+                                       tags="grid"))
             for it in items:
-                c.tag_bind(it, "<Button-1>", lambda e, n=i: self.show_album(n))
+                c.tag_bind(it, "<Button-1>", lambda e, i=first + j: self.show_album(i))
                 c.tag_bind(it, "<Enter>", lambda e: c.configure(cursor="hand2"))
                 c.tag_bind(it, "<Leave>", lambda e: c.configure(cursor=""))
-        # Raccourcis de l'add-on
-        c.create_text(X(500), Y(496), text=t("Raccourcis de l'add-on"), anchor="w", fill=GOLD,
-                      font=(SERIF, -int(18 * k), "bold"))
-        c.create_text(X(1220), Y(496), text=t("À modifier dans la fenêtre de l'add-on (/spm)"), anchor="e", fill=DIM,
-                      font=(SANS, -int(12 * k)))
-        binds = AD.read_bindings(addons)
-        shown = [a for a in ("TOGGLE", "SHOT", "GRID")]
-        shown += [a for a, _ in AD.PM_ACTIONS if a not in shown and binds.get(a)][:3]
-        labels = dict(AD.PM_ACTIONS)
-        self.shortcut_texts = []
-        for j, act in enumerate(shown):
-            keys = binds.get(act) or []
-            txt = t("%s : %s") % (t(labels[act]), " / ".join(AD.key_text(x) for x in keys) if keys else t("aucune"))
-            self.shortcut_texts.append(txt)
-            c.create_text(X(500 + (j // 3) * 370), Y(526 + (j % 3) * 24), text=txt, anchor="w",
-                          fill=TEXT if keys else DIM, font=(SANS, -int(13 * k)))
-        self._button_row(k, X, Y, [
-            ("Installer l'add-on", lambda: self.install_addon("pm"), "gold", "icone_objectif.png", 232),
-            ("Album photo", lambda: self.show_album(0), "blue", "icone_appareil.png", 174),
-            ("Dossier des photos", self.open_photos_folder, "blue", "icone_pellicule.png", 210),
-            ("Notes de version", lambda: self.open_release("pm"), "blue", None, 152)])
-        self.btn_addon = self.buttons["Installer l'add-on"]
-        self.lbl_addon_info = None
-        self._footer(c, k, X, Y, t("Les légendes viennent du carnet de l'add-on : le jeu l'enregistre à la "
-                                   "déconnexion ou au /reload."))
+        last = min(n, first + per)
+        self.grid_counter.configure(text=(t("%d–%d sur %d") % (first + 1, last, n)) if n else "")
+        pages = max(1, (n + per - 1) // per)
+        self.grid_prev.set_visible(pages > 1)
+        self.grid_next.set_visible(pages > 1)
+        self.grid_prev.configure(state="normal" if self._grid_page > 0 else "disabled")
+        self.grid_next.configure(state="normal" if self._grid_page < pages - 1 else "disabled")
+
+    def grid_step(self, step):
+        """Page de vignettes précédente (-1) ou suivante (+1)."""
+        if self.mode != "pm" or not getattr(self, "_photos", None):
+            return
+        pages = (len(self._photos) + self.GRID - 1) // self.GRID
+        new = max(0, min(pages - 1, self._grid_page + step))
+        if new != self._grid_page:
+            self._grid_page = new
+            self._draw_grid()
+
+    def _on_wheel(self, event):
+        if self.mode != "pm":
+            return
+        delta = getattr(event, "delta", 0) or (120 if getattr(event, "num", 0) == 4 else -120)
+        self.grid_step(-1 if delta > 0 else 1)
 
     @staticmethod
     def _ellipsis(text, n):
@@ -900,8 +939,19 @@ class App:
             text = text + t(" · vérification…")
         col = {"ok": GREEN, "maj": GOLD, "absent": GOLD, "dim": TEXT}.get(st, TEXT)
         self.lbl_addon_state.configure(text=text, fg=col)
+        # Bouton seulement si l'add-on manque ou n'est pas à jour ; texte à gauche dans ce cas
+        need = st in ("maj", "absent") and not self.busy_addon.get(key) == "install"
+        X, k = self._band_k
+        c = self.canvas
+        if need:
+            c.coords(self.lbl_addon_state.item, X(506), self._band_y)
+            c.itemconfigure(self.lbl_addon_state.item, anchor="w")
+        else:
+            c.coords(self.lbl_addon_state.item, X(860), self._band_y)
+            c.itemconfigure(self.lbl_addon_state.item, anchor="center")
         self.btn_addon.configure(text=AD.action_label(addons, key, info),
                                  state="disabled" if self.busy_addon.get(key) else "normal")
+        self.btn_addon.set_visible(need)
         if self.lbl_addon_info is not None:
             d = AD.addon_dir(addons, key)
             pub = t("Dernière version publiée : %s") % (info["version"] + (" (%s)" % info["date"][:10] if info.get("date") else "")) \
@@ -910,8 +960,8 @@ class App:
             if err and not self.busy_addon.get(key):
                 pub += t(" · dernière vérification en échec")
             self.lbl_addon_info.configure(text="\n".join([
-                t("Dossier de l'add-on : %s") % self._ellipsis(d, 70), pub,
-                t("Fichiers pour l'IA : skill Claude, instructions ChatGPT, consigne pour une autre IA.")]))
+                t("Dossier de l'add-on : %s") % self._ellipsis(d, 58), pub,
+                t("Fichiers pour l'IA : skill Claude, instructions ChatGPT, autre IA.")]))
         self._draw_addon_versions()
 
     def _draw_addon_versions(self):
@@ -936,6 +986,17 @@ class App:
             c.tag_bind(link, "<Button-1>", lambda e: self.check_addon(key))
             c.tag_bind(link, "<Enter>", lambda e: c.configure(cursor="hand2"))
             c.tag_bind(link, "<Leave>", lambda e: c.configure(cursor=""))
+        bb = c.bbox(link)
+        self.github_link = self._link(c, (bb[2] if bb else lx + 80 * k) + 18 * k, y, k, "GitHub", AD.repo_url(key),
+                                      "addon_versions")
+
+    def _link(self, c, x, y, k, text, url, tag):
+        """Lien souligné qui ouvre une page dans le navigateur (GitHub du projet)."""
+        item = c.create_text(x, y, text=text, anchor="w", fill=GOLD, font=(SANS, -int(13 * k), "underline"), tags=tag)
+        c.tag_bind(item, "<Button-1>", lambda e: webbrowser.open(url))
+        c.tag_bind(item, "<Enter>", lambda e: c.configure(cursor="hand2"))
+        c.tag_bind(item, "<Leave>", lambda e: c.configure(cursor=""))
+        return item
 
     # --- actions -------------------------------------------------------------------
     def check_addon(self, key, quiet=False):
@@ -1645,6 +1706,9 @@ class App:
         c.tag_bind(lang_link, "<Button-1>", lambda e, o=other: self.set_language(o))
         c.tag_bind(lang_link, "<Enter>", lambda e: c.configure(cursor="hand2"))
         c.tag_bind(lang_link, "<Leave>", lambda e: c.configure(cursor=""))
+        bb = c.bbox(lang_link)
+        self.github_link = self._link(c, (bb[2] if bb else lx + 60 * k) + 18 * k, y, k, "GitHub", GITHUB_GL, "versions")
+        self._ver_items.append(self.github_link)
 
     def set_language(self, pref):
         """Change la langue (auto, fr, en), l'enregistre et redessine la fenêtre.

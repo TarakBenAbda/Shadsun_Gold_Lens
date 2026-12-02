@@ -177,23 +177,19 @@ def banner(addons, key, info):
     cur = installed_version(addons, key)
     new = (info or {}).get("version")
     if cur and new and core.is_newer(new, cur):
-        return _t("Nouvelle version %s disponible : « Mettre à jour l'add-on ».") % new, "maj"
+        return _t("Nouvelle version %s disponible.") % new, "maj"
     if cur and new:
         return _t("Add-on à jour (version %s).") % cur, "ok"
     if cur:
         return _t("Add-on %s installé.") % cur, "dim"
-    return _t("Add-on non installé : « Installer l'add-on »."), "absent"
+    if new:
+        return _t("Add-on non installé (version %s disponible).") % new, "absent"
+    return _t("Add-on non installé."), "absent"
 
 
 def action_label(addons, key, info):
-    """Libellé du bouton principal : Installer, Mettre à jour ou Réinstaller."""
-    cur = installed_version(addons, key)
-    new = (info or {}).get("version")
-    if not cur:
-        return _t("Installer l'add-on")
-    if new and core.is_newer(new, cur):
-        return _t("Mettre à jour l'add-on")
-    return _t("Réinstaller l'add-on")
+    """Libellé du bouton du bandeau : Installer ou Mettre à jour (bouton caché si l'add-on est à jour)."""
+    return _t("Installer") if not installed_version(addons, key) else _t("Mettre à jour")
 
 
 # -----------------------------------------------------------------------------
@@ -474,6 +470,7 @@ def read_bindings(addons):
     return out
 
 
+_NUMPAD = {"DIVIDE": "/", "MULTIPLY": "*", "MINUS": "-", "PLUS": "+", "DECIMAL": "."}
 _KEY_NAMES = {"BUTTON3": "Clic milieu", "BUTTON4": "Souris 4", "BUTTON5": "Souris 5", "SPACE": "Espace",
               "ESCAPE": "Échap", "PRINTSCREEN": "Impr. écran", "MOUSEWHEELUP": "Molette haut",
               "MOUSEWHEELDOWN": "Molette bas", "NUMPAD0": "Pavé 0"}
@@ -489,5 +486,5 @@ def key_text(key):
     last = parts[-1]
     name = _KEY_NAMES.get(last)
     if name is None and last.startswith("NUMPAD"):
-        name = _t("Pavé %s") % last[6:]
+        name = _t("Pavé %s") % _NUMPAD.get(last[6:], last[6:])
     return "+".join(mods + [_t(name) if name else last])

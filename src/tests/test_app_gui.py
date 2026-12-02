@@ -358,20 +358,23 @@ a._rel = dict(_fake)
 root.geometry("1280x800")
 a.show_main()
 pump(root, 0.8)
-check("Liste des pages en haut à droite (Gold Lens), bouton Quitter en bas à droite",
-      a.page_btn.cget("text").startswith("Gold Lens") and "Quitter" in a.buttons)
+check("Liste des pages en haut à droite (Gold Lens), Quitter et lien GitHub sur la page Gold Lens",
+      a.page_btn.cget("text").startswith("Gold Lens") and "Quitter" in a.buttons
+      and a.canvas.itemcget(a.github_link, "text") == "GitHub")
 a.show_page("qe")
 pump(root, 0.8)
 shot(root, "8_quest_export")
 txt = [a.canvas.itemcget(i, "text") for i in a.canvas.find_all() if a.canvas.type(i) == "text"]
 check("Quest Export : page affichée, titre, version installée et nouvelle version",
       a.mode == "qe" and "Shadsun Quest Export" in txt and a.page_btn.cget("text").startswith("Quest Export")
-      and "2.0.2" in a.lbl_addon_state.cget("text") and a.btn_addon.cget("text") == "Mettre à jour l'add-on",
+      and "2.0.2" in a.lbl_addon_state.cget("text") and a.btn_addon.cget("text") == "Mettre à jour"
+      and a.canvas.itemcget(a.btn_addon.bg, "state") != "hidden",
       (a.lbl_addon_state.cget("text"), a.btn_addon.cget("text")))
 check("Quest Export : trois fichiers pour l'IA (Claude, ChatGPT, autre IA)",
       sorted(a.ai_buttons) == ["autre", "chatgpt", "claude"] and "Claude" in txt and "ChatGPT" in txt and "Autre IA" in txt)
-check("Quest Export : boutons Installer, Notes de version, Dossier de l'add-on, Page GitHub, Quitter",
-      sorted(a.buttons) == sorted(["Installer l'add-on", "Notes de version", "Dossier de l'add-on", "Page GitHub", "Quitter"]))
+check("Quest Export : seulement « Dossier de l'add-on » (ni Quitter, ni notes de version), lien GitHub du projet",
+      sorted(a.buttons) == ["Dossier de l'add-on"]
+      and a.canvas.itemcget(a.github_link, "text") == "GitHub", sorted(a.buttons))
 _msgs = []
 appmod.messagebox.showinfo = lambda *x, **k: _msgs.append(x)
 
@@ -385,8 +388,8 @@ def _fake_install(addons, key, info, timeout=60):
 AD.install_online = _fake_install
 a.btn_addon.invoke()
 pump(root, 1.2)
-check("Quest Export : mise à jour en un clic, message « En jeu : /reload », bouton « Réinstaller »",
-      any("2.0.2 installé depuis GitHub" in str(m) for m in _msgs) and a.btn_addon.cget("text") == "Réinstaller l'add-on"
+check("Quest Export : mise à jour en un clic, message « En jeu : /reload », puis bouton caché et « Add-on à jour »",
+      any("2.0.2 installé depuis GitHub" in str(m) for m in _msgs) and a.canvas.itemcget(a.btn_addon.bg, "state") == "hidden"
       and "à jour" in a.lbl_addon_state.cget("text"), (_msgs, a.lbl_addon_state.cget("text")))
 _dl = []
 AD.download_ai_file = lambda name, info, dest=None, timeout=30: _dl.append(name) or os.path.join(tmp, name)
@@ -398,15 +401,16 @@ check("Quest Export : « Télécharger » enregistre le fichier ChatGPT et l'ann
 a.show_page("pm")
 pump(root, 0.8)
 shot(root, "9_photo_mode")
-check("Photo Mode : page affichée, add-on non installé, bouton « Installer l'add-on »",
-      a.mode == "pm" and a.btn_addon.cget("text") == "Installer l'add-on" and "non installé" in a.lbl_addon_state.cget("text"),
+check("Photo Mode : page affichée, add-on non installé, bouton « Installer » dans le bandeau, pas de Quitter",
+      a.mode == "pm" and a.btn_addon.cget("text") == "Installer" and "non installé" in a.lbl_addon_state.cget("text")
+      and sorted(a.buttons) == ["Album photo", "Dossier des photos"],
       a.lbl_addon_state.cget("text"))
 check("Photo Mode : 5 photos trouvées, légende tirée du carnet",
       len(a._photos) == 5 and AD.caption(a._photos[0])[0] == "Aurelia — Forêt d'Elwynn, Comté-de-l'Or (40.5, 65.3)",
       AD.caption(a._photos[0]) if a._photos else None)
-check("Photo Mode : raccourcis lus (F11, Alt+P, vue 1 : Ctrl+1)",
-      "Activer / désactiver le mode photo : F11" in a.shortcut_texts and "Prendre la photo : Alt+P" in a.shortcut_texts
-      and "Aller à la vue 1 : Ctrl+1" in a.shortcut_texts, a.shortcut_texts)
+check("Photo Mode : grille de 8 vignettes, compteur « 1–5 sur 5 », flèches cachées (une seule page)",
+      a.grid_counter.cget("text") == "1–5 sur 5" and a.canvas.itemcget(a.grid_next.bg, "state") == "hidden",
+      a.grid_counter.cget("text"))
 alb = a.show_album(1)
 pump(root, 1.0)
 alb.update()
@@ -425,6 +429,22 @@ pump(root, 0.3)
 check("Album : flèche précédente depuis la première photo → dernière photo",
       alb._state["i"] == 4 and _l2.cget("text").endswith("5 / 5"), _l2.cget("text"))
 alb.destroy()
+# Grille sur plusieurs pages : 13 photos → 2 pages de 8
+for _i in range(8):
+    _t0 = _now - 86400 - 3600 * _i
+    _n = "WoWScrnShot_extra_%d.jpg" % _i
+    _Img.new("RGB", (320, 180), (30 * _i, 80, 120)).save(os.path.join(shots_dir, _n))
+    os.utime(os.path.join(shots_dir, _n), (_t0, _t0))
+a.show_page("pm")
+pump(root, 0.6)
+_c1 = a.grid_counter.cget("text")
+a.grid_step(1)
+pump(root, 0.3)
+check("Photo Mode : 13 photos → « 1–8 sur 13 », flèche suivante → « 9–13 sur 13 »",
+      _c1 == "1–8 sur 13" and a.grid_counter.cget("text") == "9–13 sur 13" and a.grid_next.state == "disabled",
+      (_c1, a.grid_counter.cget("text")))
+a.grid_step(-1)
+check("Photo Mode : flèche précédente → première page", a.grid_counter.cget("text") == "1–8 sur 13")
 a.set_language("en")
 for _key in ("qe", "pm"):
     a.show_page(_key)
