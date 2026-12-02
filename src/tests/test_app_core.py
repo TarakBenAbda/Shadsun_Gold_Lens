@@ -204,6 +204,7 @@ check("Module : source « Forever AH » et attribution", 'source = "Forever AH"'
       and 'rulesetName = "PvP"' in txt)
 toc = open(os.path.join(addons, E.MODULE, E.MODULE + ".toc"), encoding="utf-8").read()
 check("Module : titre « Shadsun Gold Lens - Prix (Forever AH) »", "Prix (Forever AH)" in toc)
+check("Module : icône de Gold Lens dans la liste des add-ons", "## IconTexture: Interface\\AddOns\\ShadsunGoldLens\\Media\\icon" in toc)
 lua = shutil.which("lua5.1") or shutil.which("lua")
 if lua:
     r = subprocess.run([lua, "-e", 'dofile(%r); local m = ShadsunGoldLensExternal; local v = m.markets.H.d[2589]; '

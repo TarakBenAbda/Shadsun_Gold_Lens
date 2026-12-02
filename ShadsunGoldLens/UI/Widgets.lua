@@ -229,7 +229,8 @@ W.LOGO = "Interface\\AddOns\\ShadsunGoldLens\\Media\\logo"
 W.ICON = "Interface\\AddOns\\ShadsunGoldLens\\Media\\icon"
 -- Grand médaillon (logo préparé pour 76 px, ombre portée) / large header medallion
 W.MEDALLION = "Interface\\AddOns\\ShadsunGoldLens\\Media\\medaillon"
-W.MEDALLION_SIZE, W.MEDALLION_X, W.MEDALLION_Y = 76, -22, 34
+-- Même taille pour les trois add-ons Shadsun / same size in all three Shadsun add-ons
+W.MEDALLION_SIZE, W.MEDALLION_X, W.MEDALLION_Y = 92, -28, 50
 
 -- Survol d'un bouton dans une ligne de tableau : la ligne reste en surbrillance.
 -- Hovering a button inside a table row keeps the row highlighted.

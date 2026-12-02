@@ -39,13 +39,32 @@ def asset(name):
 
 
 _cache = {}
+# Habillage de la page affichée : "" (Gold Lens, bleu nuit), "quest_export"
+# (vert émeraude) ou "photo_mode" (bordeaux). Les images de assets/<habillage>/
+# remplacent celles de assets/ du même nom.
+# Page skin: "" (Gold Lens), "quest_export" or "photo_mode"; assets/<skin>/
+# images override assets/ images with the same name.
+SKIN = ""
+PALETTES = {
+    "": ((10, 17, 33), (20, 36, 68), (60, 100, 170)),
+    "quest_export": ((5, 18, 11), (12, 40, 24), (40, 130, 70)),
+    "photo_mode": ((22, 5, 13), (50, 12, 30), (160, 40, 90)),
+}
 
 
-def load(name):
-    if name not in _cache:
-        p = asset(name)
-        _cache[name] = Image.open(p).convert("RGBA") if p else None
-    return _cache[name]
+def load(name, skin=None):
+    skin = SKIN if skin is None else skin
+    key = (skin, name)
+    if key not in _cache:
+        p = asset(skin + "/" + name) if skin else None
+        if p is None and not (skin and name in SKIN_ONLY):
+            p = asset(name)
+        _cache[key] = Image.open(p).convert("RGBA") if p else None
+    return _cache[key]
+
+
+# Images propres à un habillage, sans repli sur celles de Gold Lens
+SKIN_ONLY = {"cadre_fenetre.png", "cadre_bouton_or.png", "personnage.png"}
 
 
 # -----------------------------------------------------------------------------
@@ -347,7 +366,9 @@ def asset_button(w, h, kind="blue", state="normal"):
     if src is None:
         return button(w, h, h / 56.0, kind, state)
     key = "_gold_btn"
-    if kind == "gold":
+    if kind == "gold" and load("cadre_bouton_or.png") is not None:
+        src = load("cadre_bouton_or.png")          # bouton doré fourni par l'habillage
+    elif kind == "gold":
         if key not in _cache:
             _cache[key] = gold_version(src)
         src = _cache[key]
@@ -393,7 +414,7 @@ def fit(src, box_w, box_h):
 # Fond complet / full background
 # -----------------------------------------------------------------------------
 def background(w, h, k, glow_center=None):
-    fond = load("fond.jpg") or load("fond.png")
+    fond = None if SKIN else (load("fond.jpg") or load("fond.png"))
     if fond:
         # Image de décor fournie : remplit la fenêtre, assombrie pour la lisibilité
         scale = max(w / fond.width, h / fond.height)
@@ -401,8 +422,9 @@ def background(w, h, k, glow_center=None):
         img = img.crop(((img.width - w) // 2, (img.height - h) // 2, (img.width - w) // 2 + w, (img.height - h) // 2 + h))
         img.alpha_composite(Image.new("RGBA", (w, h), NAVY + (120,)))
     else:
-        img = vgradient(w, h, (10, 17, 33), (20, 36, 68))
-        img.alpha_composite(radial(w, h, int(w * .78), int(h * .22), int(min(w, h) * .45), (60, 100, 170), 70))
+        top, bottom, glow = PALETTES.get(SKIN, PALETTES[""])
+        img = vgradient(w, h, top, bottom)
+        img.alpha_composite(radial(w, h, int(w * .78), int(h * .22), int(min(w, h) * .45), glow, 70))
     if glow_center:
         cx, cy = glow_center
         img.alpha_composite(radial(w, h, cx, cy, int(170 * k), GOLD, 70))
@@ -433,6 +455,11 @@ def frame(img, k, ornate=True):
             for (cx, cy) in ((m, m), (w - m, m), (m, h - m), (w - m, h - m)):
                 diamond(d, cx * f, cy * f, 16 * k * f, g, gd)
                 diamond(d, cx * f, cy * f, 7 * k * f, gd)
+    skin_frame = load("cadre_fenetre.png") if SKIN else None
+    if skin_frame is not None:
+        # Cadre complet fourni par l'habillage (coins et pierres gardés)
+        img.alpha_composite(nslice(skin_frame, w, h, fx=(.18, .46, .54, .82), fy=(.2, .8), smax=0.55))
+        return
     have_corners = ornate and load("ornement_coin.png") is not None
     img.alpha_composite(shape_layer(w, h, draw))
     if have_corners:

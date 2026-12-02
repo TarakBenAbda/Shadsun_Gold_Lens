@@ -4,6 +4,7 @@
 ## Author: Shadsun
 ## Version: 0.17.3
 ## Dependencies: ShadsunGoldLens
+## IconTexture: Interface\AddOns\ShadsunGoldLens\Media\icon
 
 Prix.lua
 Indicateurs.lua

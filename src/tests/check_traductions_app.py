@@ -28,7 +28,7 @@ import tokenize
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(HERE, "..", "tools", "prix_api")
 sys.path.insert(0, APP)
-FILES = ("sgl_app.py", "sgl_core.py", "sgl_prix_api.py")
+FILES = ("sgl_app.py", "sgl_core.py", "sgl_prix_api.py", "sgl_addons.py")
 FMT = re.compile(r"%[-\d.]*[dsfxXr%]")
 # Constantes de module traduites là où elles sont affichées / module constants translated where shown
 TRANSLATED_AT_USE = {"RÉSULTAT : OK", "RÉSULTAT : ERREUR"}   # marqueurs reconnus dans les deux langues
@@ -122,6 +122,9 @@ def displayed(g):
 
 
 EXCL_VAL = {"Mettre à jour maintenant", "Journal", "Paramètres", "Dossier AddOns", "Quitter",
+            "Installer l'add-on", "Notes de version", "Dossier de l'add-on", "Page GitHub", "Album photo",
+            "Dossier des photos", "Gold Lens", "Quest Export", "Photo Mode", "Shadsun Quest Export",
+            "Shadsun Photo Mode", "Lua: bad token at %d", "Lua: value expected", "\u25c0  Précédente", "Suivante  \u25b6", "Ouvrir le fichier",
             "Segoe UI", "Palatino Linotype", "Monotype Corsiva", "Aurelia Shadsun", "PvP · Europe", "Shadsun Gold Lens",
             "Shadsun Gold Lens - prix HDV", "Forever AH ", "Basic ", "Bearer ", "PID ne %d", "Tarak Ben Abda",
             "mise à jour", "mise à jour horaire", "mise à jour manuelle", "boucle horaire", "tâche planifiée",

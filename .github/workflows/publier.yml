@@ -55,7 +55,9 @@ jobs:
           python3 check_traductions.py
       - name: Cœur de l'application
         working-directory: src/tests
-        run: python3 test_app_core.py
+        run: |
+          python3 test_app_core.py
+          python3 test_addons.py
       - name: Interface de l'application
         working-directory: src/tests
         run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 test_app_gui.py "$RUNNER_TEMP/captures"

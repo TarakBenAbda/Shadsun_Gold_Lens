@@ -30,6 +30,7 @@ if HERE not in sys.path:
 
 import sgl_prix_api as E   # noqa: E402
 import sgl_core as core    # noqa: E402
+import sgl_addons as AD    # noqa: E402
 import sgl_i18n as I18N    # noqa: E402
 from sgl_i18n import t     # noqa: E402
 
@@ -97,6 +98,10 @@ CAPTION_MAIN = (96, 172)        # à gauche de la tête (fenêtre principale)
 CAPTION_WIZ = (78, 566)         # sous le marteau levé (assistant)
 DESIGN_W, DESIGN_H = 1280, 800  # dimensions de référence de la fenêtre dessinée
 TH_GOLD_LINE = "#8a6a2a"
+# Pages de l'application : Gold Lens et les deux autres add-ons Shadsun (1.9.0)
+# App pages: Gold Lens and the two other Shadsun add-ons (1.9.0)
+PAGES = (("main", "Gold Lens"), ("qe", "Quest Export"), ("pm", "Photo Mode"))
+PAGE_SKINS = {"qe": "quest_export", "pm": "photo_mode"}
 
 
 def coin_image(size=64):
@@ -339,6 +344,9 @@ class App:
         self._online = core._read_online_state().get("info")
         self._banner_action = None
         self.busy_online = False
+        # Autres add-ons : dernière version connue (cache) et tâches en cours
+        self._rel = {k: AD.cached_release(k) for k in AD.PRODUCTS}
+        self.busy_addon = {}
         self.cfg = core.load()
         I18N.set_preference(self.cfg["app"].get("langue", "auto"))
         core.setup_engine()
@@ -385,6 +393,8 @@ class App:
         le cache limite les appels réels à un par jour."""
         def work():
             self.q.put(("online", core.online_info(force=force)))
+            for key in AD.PRODUCTS:          # Quest Export, Photo Mode (une fois par jour au plus)
+                self.q.put(("rel", key, AD.release_info(key, force=force)))
         threading.Thread(target=work, daemon=True).start()
         if not self.quitting:
             self.root.after(6 * 3600 * 1000, self._check_online)
@@ -484,8 +494,11 @@ class App:
         Y = lambda y: oy + y * k   # noqa: E731
         self.canvas.delete("all")
         self._imgs = []
+        TH.SKIN = PAGE_SKINS.get(self.mode, "")
         if self.mode == "wizard":
             self._render_wizard(W, H, k, X, Y)
+        elif self.mode in PAGE_SKINS:
+            self._render_addon(W, H, k, X, Y)
         else:
             self._render_main(W, H, k, X, Y)
 
@@ -646,8 +659,7 @@ class App:
             self.buttons[text] = CanvasButton(self, X(x), Y(y), int(w * k), int(h * k), t(text), cmd, kind, ic, k,
                                               font=(SANS, -int(13 * k), "bold"))
             x += w + bgap
-        self.buttons["Quitter"] = CanvasButton(self, X(1104), Y(53), int(128 * k), int(42 * k), t("Quitter"), self.quit,
-                                               "blue", "icone_griffon.png", k, font=(SANS, -int(13 * k), "bold"))
+        self._top_controls(k, X, Y)
         self.btn_update = self.buttons["Mettre à jour maintenant"]
         # Pied de page
         self._info_icon = self._photo(TH.icon("info", int(16 * k)))
@@ -658,6 +670,411 @@ class App:
             c.create_text(X(494), Y(733), text=t(E.FAH_CREDIT) + ".", anchor="w", fill=DIM, font=(SANS, -int(12 * k)))
         self._k = k
         self.refresh_main()
+
+    # ------------------------------------------------------------------ pages des autres add-ons (1.9.0)
+    # --- commandes du haut et du bas, communes aux trois pages ---------------------
+    def _top_controls(self, k, X, Y):
+        """Liste déroulante des pages (en haut à droite) et bouton Quitter (en bas à droite).
+        Page list (top right) and Quit button (bottom right)."""
+        label = dict(PAGES).get(self.mode, "Gold Lens")
+        self._page_btn_geom = (X(1072), Y(53), int(160 * k), int(42 * k))
+        self.page_btn = CanvasButton(self, X(1072), Y(53), int(160 * k), int(42 * k), label + "  ▼",
+                                     self.open_page_menu, "blue", None, k, font=(SANS, -int(13 * k), "bold"))
+        self.buttons["Quitter"] = CanvasButton(self, X(1104), Y(694), int(128 * k), int(40 * k), t("Quitter"), self.quit,
+                                               "blue", "icone_griffon.png" if not TH.SKIN else None, k,
+                                               font=(SANS, -int(13 * k), "bold"))
+
+    def open_page_menu(self):
+        """Menu des pages : un clic pour choisir, page affichée cochée."""
+        m = tk.Menu(self.root, tearoff=0, bg=PANEL2, fg=TEXT, activebackground=GOLD, activeforeground="#1a1a1a",
+                    selectcolor=GOLD, font=(SANS, 11), bd=1, relief="solid")
+        self._page_var = tk.StringVar(value=self.mode if self.mode in dict(PAGES) else "main")
+        for key, label in PAGES:
+            m.add_radiobutton(label=label, value=key, variable=self._page_var,
+                              command=lambda k_=key: self.show_page(k_))
+        x, y, w, h = self._page_btn_geom
+        self._page_menu = m
+        try:
+            m.tk_popup(int(self.canvas.winfo_rootx() + x), int(self.canvas.winfo_rooty() + y + h + 2))
+        finally:
+            m.grab_release()
+
+    def show_page(self, key):
+        """Affiche la page Gold Lens (main), Quest Export (qe) ou Photo Mode (pm)."""
+        if key not in dict(PAGES):
+            return
+        if key == "main":
+            self.show_main()
+            return
+        if self.host is not None and self.host.winfo_exists():
+            self.host.destroy()
+        self.host = None
+        self.mode = key
+        self._render()
+        if self._rel.get(key) is None and not self.busy_addon.get(key):
+            self.check_addon(key, quiet=True)      # première ouverture : version publiée
+
+    # --- décor commun -----------------------------------------------------------
+    def _skin_panel(self, bg, x, y, w, h, k, smax=0.45):
+        """Panneau du cadre de l'habillage (pierres des côtés gardées entières)."""
+        cadre = TH.load("cadre_panneau.png")
+        fy = (.58, .62) if TH.SKIN == "photo_mode" else (.16, .88)
+        bg.alpha_composite(TH.nslice(cadre, int(w * k), int(h * k), fy=fy, smax=smax), (int(x), int(y)))
+
+    def _render_addon(self, W, H, k, X, Y):
+        key = self.mode
+        p = AD.PRODUCTS[key]
+        addons = self.cfg["wow"].get("addons", "")
+        bg = TH.background(W, H, k, glow_center=(int(X(510)), int(Y(70))))
+        if key == "qe":
+            TH.place(bg, TH.load("personnage.png"), max(0, X(80)), max(0, Y(40)), height=740 * k, shadow=True)
+        else:
+            TH.place(bg, TH.load("personnage.png"), max(0, X(14)), max(0, Y(40)), height=740 * k, shadow=True)
+        # En-tête : cadre et logo de l'add-on
+        x, y, w, h = self.HB
+        self._skin_panel(bg, X(x), Y(y), w, h, k, smax=0.2)
+        TH.place(bg, TH.load("logo.png"), X(x + 10), max(0, Y(y - 18)), height=128 * k)
+        # Bandeau d'état
+        etat = TH.load("cadre_etat.png")
+        bg.alpha_composite(TH.hslice(etat, int(780 * k), int(92 * k), fr=(.1, .4, .6, .9)), (int(X(470)), int(Y(126))))
+        # Panneaux de la page
+        if key == "qe":
+            for i in range(3):
+                self._skin_panel(bg, X(470 + i * 266), Y(240), 248, 200, k, smax=0.3)
+            self._skin_panel(bg, X(470), Y(456), 780, 142, k, smax=0.25)
+        else:
+            self._skin_panel(bg, X(470), Y(236), 780, 222, k, smax=0.3)
+            self._skin_panel(bg, X(470), Y(470), 780, 130, k, smax=0.25)
+        TH.frame(bg, k)
+        c = self.canvas
+        c.create_image(0, 0, image=self._photo(bg), anchor="nw")
+        self._header_texts(k, X, Y, p["name"], "")
+        self._ver_anchor = None
+        self._addon_ver_anchor = (X(x + 154), Y(y + 70), k)
+        self.buttons = {}
+        self._top_controls(k, X, Y)
+        self.lbl_addon_state = CanvasText(c, c.create_text(X(860), Y(126 + 92 * .64), text="", anchor="center",
+                                                            fill=GREEN, font=(SANS, -int(19 * k), "bold")))
+        if key == "qe":
+            self._render_qe(c, k, X, Y, addons)
+        else:
+            self._render_pm(c, k, X, Y, addons)
+        self._k = k
+        self.refresh_addon_page()
+
+    def _footer(self, c, k, X, Y, text):
+        self._info_icon = self._photo(TH.icon("info", int(16 * k)))
+        c.create_image(X(470), Y(712), image=self._info_icon, anchor="w")
+        c.create_text(X(494), Y(712), text=text, anchor="w", fill=DIM, font=(SANS, -int(14 * k)), width=int(600 * k))
+
+    def _button_row(self, k, X, Y, spec):
+        """Rangée de boutons de 470 à 1250 (y = 616)."""
+        gap = (780 - sum(s[4] for s in spec)) / max(1, len(spec) - 1)
+        x = 470
+        for text, cmd, kind, ic, w in spec:
+            self.buttons[text] = CanvasButton(self, X(x), Y(616), int(w * k), int(56 * k), t(text), cmd, kind, ic, k,
+                                              font=(SANS, -int(13 * k), "bold"))
+            x += w + gap
+
+    # --- page Quest Export --------------------------------------------------------
+    AI_CARDS = (("claude", "Claude", "icone_coffre.png",
+                 "Skill à ajouter dans Claude : il lit votre export et écrit les itinéraires suivis par l'add-on."),
+                ("chatgpt", "ChatGPT", "icone_plume.png",
+                 "Instructions à coller dans un projet ChatGPT (ou ses instructions personnalisées)."),
+                ("autre", "Autre IA", "icone_quete.png",
+                 "Consigne pour n'importe quelle autre IA : à joindre au début de la conversation."))
+
+    def _render_qe(self, c, k, X, Y, addons):
+        self.ai_buttons = {}
+        names = dict(AD.AI_FILES)
+        for i, (fkey, title, ic, desc) in enumerate(self.AI_CARDS):
+            cx = 470 + i * 266
+            im = TH.fit(TH.load(ic), int(54 * k), int(54 * k))
+            if im is not None:
+                c.create_image(X(cx + 18), Y(262), image=self._photo(im), anchor="nw")
+            c.create_text(X(cx + 82), Y(290), text=t(title), anchor="w", fill=GOLD, font=(SERIF, -int(21 * k), "bold"))
+            c.create_text(X(cx + 20), Y(326), text=t(desc), anchor="nw", fill=DIM, font=(SANS, -int(12 * k)),
+                          width=int(208 * k))
+            self.ai_buttons[fkey] = CanvasButton(self, X(cx + 24), Y(392), int(200 * k), int(38 * k), t("Télécharger"),
+                                                 lambda n=names[fkey]: self.download_ai(n), "blue", None, k,
+                                                 font=(SANS, -int(13 * k), "bold"))
+        lines = [c.create_text(X(500), Y(492 + j * 28), text="", anchor="w", fill=TEXT, font=(SANS, -int(14 * k)))
+                 for j in range(3)]
+        self.lbl_addon_info = InfoLines(c, lines)
+        self._button_row(k, X, Y, [
+            ("Installer l'add-on", lambda: self.install_addon("qe"), "gold", "icone_boussole.png", 232),
+            ("Notes de version", lambda: self.open_release("qe"), "blue", "icone_carte.png", 186),
+            ("Dossier de l'add-on", lambda: self.open_addon_folder("qe"), "blue", "icone_etapes.png", 212),
+            ("Page GitHub", lambda: webbrowser.open(AD.repo_url("qe")), "blue", None, 138)])
+        self.btn_addon = self.buttons["Installer l'add-on"]
+        self._footer(c, k, X, Y, t("En jeu : /reload après une mise à jour. Les fichiers pour l'IA sont enregistrés "
+                                   "dans Téléchargements, toujours dans leur dernière version."))
+
+    # --- page Photo Mode ----------------------------------------------------------
+    def _render_pm(self, c, k, X, Y, addons):
+        photos = AD.list_photos(addons)
+        self._photos = photos
+        c.create_text(X(500), Y(266), text=t("Dernières photos"), anchor="w", fill=GOLD, font=(SERIF, -int(20 * k), "bold"))
+        c.create_text(X(1220), Y(266), text=(t("%d photos dans le dossier Screenshots") % len(photos)) if photos else "",
+                      anchor="e", fill=DIM, font=(SANS, -int(13 * k)))
+        tw, th, gap, x0, y0 = 172, 97, 12, 498, 288
+        self._thumb_imgs = []
+        if not photos:
+            d = AD.screenshots_dir(addons) or "?"
+            c.create_text(X(860), Y(350), text=t("Aucune photo pour l'instant.\nDossier des photos : %s") % d,
+                          anchor="center", justify="center", fill=DIM, font=(SANS, -int(14 * k)), width=int(700 * k))
+        for i, ph in enumerate(photos[:4]):
+            tx = x0 + i * (tw + gap)
+            im = self._thumb(ph["path"], int(tw * k), int(th * k))
+            items = []
+            if im is not None:
+                items.append(c.create_image(X(tx) + (tw * k - im.width) / 2, Y(y0) + (th * k - im.height) / 2,
+                                            image=self._photo(im), anchor="nw"))
+            items.append(c.create_rectangle(X(tx), Y(y0), X(tx + tw), Y(y0 + th), outline=GOLD, width=max(1, int(k))))
+            l1, l2 = AD.caption(ph)
+            items.append(c.create_text(X(tx), Y(y0 + th + 10), text=self._ellipsis(l1, 27), anchor="nw", fill=TEXT,
+                                       font=(SANS, -int(12 * k))))
+            items.append(c.create_text(X(tx), Y(y0 + th + 30), text=l2, anchor="nw", fill=DIM, font=(SANS, -int(11 * k))))
+            for it in items:
+                c.tag_bind(it, "<Button-1>", lambda e, n=i: self.show_album(n))
+                c.tag_bind(it, "<Enter>", lambda e: c.configure(cursor="hand2"))
+                c.tag_bind(it, "<Leave>", lambda e: c.configure(cursor=""))
+        # Raccourcis de l'add-on
+        c.create_text(X(500), Y(496), text=t("Raccourcis de l'add-on"), anchor="w", fill=GOLD,
+                      font=(SERIF, -int(18 * k), "bold"))
+        c.create_text(X(1220), Y(496), text=t("À modifier dans la fenêtre de l'add-on (/spm)"), anchor="e", fill=DIM,
+                      font=(SANS, -int(12 * k)))
+        binds = AD.read_bindings(addons)
+        shown = [a for a in ("TOGGLE", "SHOT", "GRID")]
+        shown += [a for a, _ in AD.PM_ACTIONS if a not in shown and binds.get(a)][:3]
+        labels = dict(AD.PM_ACTIONS)
+        self.shortcut_texts = []
+        for j, act in enumerate(shown):
+            keys = binds.get(act) or []
+            txt = t("%s : %s") % (t(labels[act]), " / ".join(AD.key_text(x) for x in keys) if keys else t("aucune"))
+            self.shortcut_texts.append(txt)
+            c.create_text(X(500 + (j // 3) * 370), Y(526 + (j % 3) * 24), text=txt, anchor="w",
+                          fill=TEXT if keys else DIM, font=(SANS, -int(13 * k)))
+        self._button_row(k, X, Y, [
+            ("Installer l'add-on", lambda: self.install_addon("pm"), "gold", "icone_objectif.png", 232),
+            ("Album photo", lambda: self.show_album(0), "blue", "icone_appareil.png", 174),
+            ("Dossier des photos", self.open_photos_folder, "blue", "icone_pellicule.png", 210),
+            ("Notes de version", lambda: self.open_release("pm"), "blue", None, 152)])
+        self.btn_addon = self.buttons["Installer l'add-on"]
+        self.lbl_addon_info = None
+        self._footer(c, k, X, Y, t("Les légendes viennent du carnet de l'add-on : le jeu l'enregistre à la "
+                                   "déconnexion ou au /reload."))
+
+    @staticmethod
+    def _ellipsis(text, n):
+        return text if len(text) <= n else text[:n - 1] + "…"
+
+    def _thumb(self, path, w, h):
+        """Vignette d'une photo (gardée en mémoire tant que le fichier ne change pas)."""
+        cache = self.__dict__.setdefault("_thumb_cache", {})
+        try:
+            key = (path, os.path.getmtime(path), w, h)
+        except OSError:
+            return None
+        if key not in cache:
+            try:
+                with Image.open(path) as im:
+                    im = im.convert("RGB")
+                    im.thumbnail((w, h), Image.LANCZOS)
+                    cache[key] = im.copy()
+            except Exception:
+                cache[key] = None
+        return cache[key]
+
+    # --- état de la page ----------------------------------------------------------
+    def refresh_addon_page(self):
+        key = self.mode
+        if key not in PAGE_SKINS or not hasattr(self, "lbl_addon_state") or not self.lbl_addon_state.winfo_exists():
+            return
+        addons = self.cfg["wow"].get("addons", "")
+        info = self._rel.get(key)
+        text, st = AD.banner(addons, key, info)
+        if self.busy_addon.get(key) == "install":
+            text, st = t("Installation en cours…"), "maj"
+        elif self.busy_addon.get(key) == "check":
+            text = text + t(" · vérification…")
+        col = {"ok": GREEN, "maj": GOLD, "absent": GOLD, "dim": TEXT}.get(st, TEXT)
+        self.lbl_addon_state.configure(text=text, fg=col)
+        self.btn_addon.configure(text=AD.action_label(addons, key, info),
+                                 state="disabled" if self.busy_addon.get(key) else "normal")
+        if self.lbl_addon_info is not None:
+            d = AD.addon_dir(addons, key)
+            pub = t("Dernière version publiée : %s") % (info["version"] + (" (%s)" % info["date"][:10] if info.get("date") else "")) \
+                if info else t("Dernière version publiée : pas encore vérifiée")
+            err = AD.release_error(key)
+            if err and not self.busy_addon.get(key):
+                pub += t(" · dernière vérification en échec")
+            self.lbl_addon_info.configure(text="\n".join([
+                t("Dossier de l'add-on : %s") % self._ellipsis(d, 70), pub,
+                t("Fichiers pour l'IA : skill Claude, instructions ChatGPT, consigne pour une autre IA.")]))
+        self._draw_addon_versions()
+
+    def _draw_addon_versions(self):
+        anchor = getattr(self, "_addon_ver_anchor", None)
+        if not anchor or self.mode not in PAGE_SKINS:
+            return
+        c = self.canvas
+        c.delete("addon_versions")
+        x, y, k = anchor
+        key = self.mode
+        text, st = AD.status(self.cfg["wow"].get("addons", ""), key, self._rel.get(key))
+        mark = {"ok": "✓ ", "maj": "↑ "}.get(st, "")
+        item = c.create_text(x, y, text=mark + text, anchor="w", fill={"ok": GREEN, "maj": GOLD}.get(st, DIM),
+                             font=(SANS, -int(13 * k), "bold" if st == "maj" else "normal"), tags="addon_versions")
+        bb = c.bbox(item)
+        lx = (bb[2] if bb else x + 200 * k) + 18 * k
+        busy = self.busy_addon.get(key) == "check"
+        link = c.create_text(lx, y, text=t("Vérification…") if busy else t("↻ Vérifier"), anchor="w",
+                             fill=DIM if busy else GOLD, font=(SANS, -int(13 * k), "underline"), tags="addon_versions")
+        self.addon_check_link = link
+        if not busy:
+            c.tag_bind(link, "<Button-1>", lambda e: self.check_addon(key))
+            c.tag_bind(link, "<Enter>", lambda e: c.configure(cursor="hand2"))
+            c.tag_bind(link, "<Leave>", lambda e: c.configure(cursor=""))
+
+    # --- actions -------------------------------------------------------------------
+    def check_addon(self, key, quiet=False):
+        """Vérifie tout de suite la dernière version publiée de l'add-on."""
+        if self.busy_addon.get(key):
+            return
+        self.busy_addon[key] = "check"
+        self.refresh_addon_page()
+
+        def work():
+            info = AD.release_info(key, force=True)
+            self.q.put(("rel_manual", key, info, AD.release_error(key), quiet))
+        threading.Thread(target=work, daemon=True).start()
+
+    def install_addon(self, key):
+        """Installe ou met à jour l'add-on depuis GitHub (en arrière-plan)."""
+        if self.busy_addon.get(key):
+            return
+        addons = self.cfg["wow"].get("addons", "")
+        self.busy_addon[key] = "install"
+        self.refresh_addon_page()
+
+        def work():
+            try:
+                info = AD.release_info(key, force=True) or self._rel.get(key)
+                if info:
+                    self.q.put(("rel", key, info))
+                self.q.put(("addon_done", key, True, AD.install_online(addons, key, info)))
+            except Exception as ex:
+                self.q.put(("addon_done", key, False, str(ex)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def download_ai(self, name):
+        """Télécharge un fichier IA de la dernière version de Quest Export."""
+        if self.busy_addon.get("ai"):
+            return
+        self.busy_addon["ai"] = name
+
+        def work():
+            try:
+                info = self._rel.get("qe") or AD.release_info("qe", force=True)
+                if not info or name not in (info.get("assets") or {}):
+                    info = AD.release_info("qe", force=True)
+                self.q.put(("ai_done", True, AD.download_ai_file(name, info)))
+            except Exception as ex:
+                self.q.put(("ai_done", False, str(ex)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def open_release(self, key):
+        webbrowser.open((self._rel.get(key) or {}).get("page") or AD.page_url(key))
+
+    def _open_path(self, p, select=False):
+        if not p:
+            return False
+        if core.IS_WIN:
+            if select and os.path.exists(p):
+                import subprocess
+                subprocess.Popen(["explorer", "/select,", os.path.normpath(p)])   # noqa: S603,S607
+            elif os.path.isdir(p):
+                os.startfile(p)       # noqa: S606 - ouverture de l'Explorateur
+            else:
+                return False
+        else:
+            webbrowser.open("file://" + (os.path.dirname(p) if select else p))
+        return True
+
+    def open_addon_folder(self, key):
+        d = AD.addon_dir(self.cfg["wow"].get("addons", ""), key)
+        if not os.path.isdir(d):
+            messagebox.showinfo(core.APP_NAME, t("L'add-on n'est pas encore installé."))
+            return
+        self._open_path(d)
+
+    def open_photos_folder(self):
+        d = AD.screenshots_dir(self.cfg["wow"].get("addons", ""))
+        if not d or not os.path.isdir(d):
+            messagebox.showinfo(core.APP_NAME, t("Aucune photo pour l'instant.\nDossier des photos : %s") % (d or "?"))
+            return
+        self._open_path(d)
+
+    # --- album photo ----------------------------------------------------------------
+    def show_album(self, index=0):
+        """Album : photo en grand, légende, flèches (boutons ou clavier) pour passer
+        d'une photo à l'autre. / Album viewer with arrows."""
+        photos = AD.list_photos(self.cfg["wow"].get("addons", ""))
+        if not photos:
+            self.open_photos_folder()
+            return None
+        win = tk.Toplevel(self.root, bg=BG)
+        win.title(t("Album photo — Shadsun Photo Mode"))
+        win.geometry("1100x760")
+        win.minsize(640, 460)
+        state = {"i": max(0, min(index, len(photos) - 1)), "img": None}
+        cv = tk.Canvas(win, bg="#0b0b10", highlightthickness=0, bd=0)
+        cv.pack(fill="both", expand=True)
+        bar = tk.Frame(win, bg=BG)
+        bar.pack(fill="x")
+        prev_b = button(bar, "◀  Précédente", lambda: go(-1))
+        prev_b.pack(side="left", padx=10, pady=8)
+        info = tk.Frame(bar, bg=BG)
+        info.pack(side="left", fill="x", expand=True)
+        l1 = tk.Label(info, text="", bg=BG, fg=TEXT, font=(SANS, 12, "bold"), anchor="center")
+        l1.pack(fill="x")
+        l2 = tk.Label(info, text="", bg=BG, fg=DIM, font=(SANS, 10), anchor="center")
+        l2.pack(fill="x")
+        next_b = button(bar, "Suivante  ▶", lambda: go(1))
+        next_b.pack(side="right", padx=10, pady=8)
+        open_b = button(bar, "Ouvrir le fichier", lambda: self._open_path(photos[state["i"]]["path"], select=True))
+        open_b.pack(side="right", padx=4, pady=8)
+
+        def draw(_e=None):
+            ph = photos[state["i"]]
+            cw, ch = max(50, cv.winfo_width()), max(50, cv.winfo_height())
+            cv.delete("all")
+            try:
+                with Image.open(ph["path"]) as im:
+                    im = im.convert("RGB")
+                    im.thumbnail((cw, ch), Image.LANCZOS)
+                    state["img"] = ImageTk.PhotoImage(im)
+                cv.create_image(cw // 2, ch // 2, image=state["img"], anchor="center")
+            except Exception:
+                cv.create_text(cw // 2, ch // 2, text=t("Photo illisible : %s") % os.path.basename(ph["path"]),
+                               fill=DIM, font=(SANS, 12))
+            a, b = AD.caption(ph)
+            l1.configure(text=a)
+            l2.configure(text="%s   ·   %d / %d" % (b, state["i"] + 1, len(photos)))
+
+        def go(step):
+            state["i"] = (state["i"] + step) % len(photos)
+            draw()
+
+        cv.bind("<Configure>", draw)
+        win.bind("<Left>", lambda e: go(-1))
+        win.bind("<Right>", lambda e: go(1))
+        win.bind("<Escape>", lambda e: win.destroy())
+        win._state, win._go, win._photos, win._labels = state, go, photos, (l1, l2)
+        win.focus_set()
+        win.after(50, draw)
+        return win
 
     def _clear(self):
         if self.host is not None and self.host.winfo_exists():
@@ -1554,6 +1971,40 @@ class App:
             else:
                 messagebox.showerror(core.APP_NAME, t("Installation impossible : %s\nFermez le jeu et réessayez.") % msg)
             self.refresh_main()
+        elif kind == "rel":
+            if ev[2]:
+                self._rel[ev[1]] = ev[2]
+            self.refresh_addon_page()
+        elif kind == "rel_manual":
+            key, info, err, quiet = ev[1], ev[2], ev[3], ev[4]
+            self.busy_addon.pop(key, None)
+            if info and not err:
+                self._rel[key] = info
+            self.refresh_addon_page()
+            if not quiet:
+                name = AD.PRODUCTS[key]["name"]
+                if err:
+                    messagebox.showwarning(core.APP_NAME, t("Vérification impossible : %s\nRéessayez plus tard.") % E.net_hint(err))
+                else:
+                    text, st = AD.status(self.cfg["wow"].get("addons", ""), key, self._rel.get(key))
+                    messagebox.showinfo(core.APP_NAME, "%s\n%s" % (name, text))
+        elif kind == "addon_done":
+            key, ok, msg = ev[1], ev[2], ev[3]
+            self.busy_addon.pop(key, None)
+            name = AD.PRODUCTS[key]["name"]
+            if ok:
+                messagebox.showinfo(core.APP_NAME, t("%s %s installé depuis GitHub. En jeu : /reload.") % (name, msg))
+            else:
+                messagebox.showerror(core.APP_NAME, t("Installation impossible : %s\nFermez le jeu et réessayez.") % E.net_hint(msg))
+            self.refresh_addon_page()
+        elif kind == "ai_done":
+            self.busy_addon.pop("ai", None)
+            ok, msg = ev[1], ev[2]
+            if ok:
+                messagebox.showinfo(core.APP_NAME, t("Fichier enregistré :\n%s") % msg)
+                self._open_path(msg, select=True)
+            else:
+                messagebox.showerror(core.APP_NAME, t("Téléchargement impossible : %s") % E.net_hint(msg))
         elif kind == "update":
             self.update_now()
         elif kind == "quit":

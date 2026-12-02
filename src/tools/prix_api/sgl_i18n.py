@@ -484,3 +484,73 @@ EN.update({
 
 # 1.8.1 : erreurs de certificat HTTPS / HTTPS certificate errors
 EN.update({'\nCertificat HTTPS non reconnu : souvent un antivirus qui inspecte les connexions HTTPS (désactivez son analyse HTTPS ou ajoutez une exception pour Shadsun Gold Lens), ou un certificat racine pas encore téléchargé par Windows (ouvrez https://github.com et https://forever-ah.com dans Edge, puis réessayez).': '\nHTTPS certificate not recognized: often an antivirus inspecting HTTPS connections (turn off its HTTPS scanning or add an exception for Shadsun Gold Lens), or a root certificate Windows has not downloaded yet (open https://github.com and https://forever-ah.com in Edge, then try again).'})
+
+# 1.9.0 : pages Quest Export et Photo Mode / Quest Export and Photo Mode pages
+EN.update({
+    ' · dernière vérification en échec': ' · last check failed',
+    ' · vérification…': ' · checking…',
+    '%d photos dans le dossier Screenshots': '%d photos in the Screenshots folder',
+    '%s %s installé depuis GitHub. En jeu : /reload.': '%s %s installed from GitHub. In game: /reload.',
+    'Activer / désactiver le mode photo': 'Toggle photo mode',
+    'Add-on %s installé': 'Add-on %s installed',
+    'Add-on %s installé · %s disponible': 'Add-on %s installed · %s available',
+    'Add-on %s installé.': 'Add-on %s installed.',
+    "Add-on non installé : « Installer l'add-on ».": 'Add-on not installed: "Install the add-on".',
+    'Add-on non installé · %s disponible': 'Add-on not installed · %s available',
+    'Add-on non installé': 'Add-on not installed',
+    'Add-on %s · à jour': 'Add-on %s · up to date',
+    'Add-on à jour (version %s).': 'Add-on up to date (version %s).',
+    'Afficher / masquer la grille': 'Show / hide the grid',
+    'Album photo': 'Photo album',
+    'Album photo — Shadsun Photo Mode': 'Photo album — Shadsun Photo Mode',
+    'Aller à la vue 1': 'Go to view 1', 'Aller à la vue 2': 'Go to view 2',
+    'Aller à la vue 3': 'Go to view 3', 'Aller à la vue 4': 'Go to view 4',
+    "Aucune photo pour l'instant.\nDossier des photos : %s": 'No photos yet.\nPhotos folder: %s',
+    'Autre IA': 'Other AI',
+    'Clic milieu': 'Middle click',
+    "Consigne pour n'importe quelle autre IA : à joindre au début de la conversation.":
+        'Instructions for any other AI: attach them at the start of the conversation.',
+    'Dernière version publiée : %s': 'Latest published version: %s',
+    'Dernière version publiée : pas encore vérifiée': 'Latest published version: not checked yet',
+    'Dernières photos': 'Latest photos',
+    'Dossier AddOns introuvable : %s': 'AddOns folder not found: %s',
+    "Dossier de l'add-on": 'Add-on folder',
+    "Dossier de l'add-on : %s": 'Add-on folder: %s',
+    'Dossier des photos': 'Photos folder',
+    "En jeu : /reload après une mise à jour. Les fichiers pour l'IA sont enregistrés dans Téléchargements, toujours dans leur dernière version.":
+        'In game: /reload after an update. AI files are saved to Downloads, always in their latest version.',
+    'Fichier absent de la dernière version : %s': 'File missing from the latest version: %s',
+    'Fichier enregistré :\n%s': 'File saved:\n%s',
+    'Fichier téléchargé altéré (empreinte différente) : %s': 'Downloaded file altered (different fingerprint): %s',
+    "Fichiers pour l'IA : skill Claude, instructions ChatGPT, consigne pour une autre IA.":
+        'AI files: Claude skill, ChatGPT instructions, instructions for another AI.',
+    'Impr. écran': 'Print Screen',
+    'Installation en cours…': 'Installing…',
+    "Installer l'add-on": 'Install the add-on',
+    'Instructions à coller dans un projet ChatGPT (ou ses instructions personnalisées).':
+        'Instructions to paste into a ChatGPT project (or its custom instructions).',
+    "L'add-on n'est pas encore installé.": 'The add-on is not installed yet.',
+    "Les légendes viennent du carnet de l'add-on : le jeu l'enregistre à la déconnexion ou au /reload.":
+        "Captions come from the add-on's photo journal: the game saves it on logout or /reload.",
+    "Mettre à jour l'add-on": 'Update the add-on',
+    'Molette bas': 'Wheel down', 'Molette haut': 'Wheel up',
+    "Nouvelle version %s disponible : « Mettre à jour l'add-on ».": 'New version %s available: "Update the add-on".',
+    'Notes de version': 'Release notes',
+    'Ouvrir le fichier': 'Open the file',
+    'Page GitHub': 'GitHub page',
+    'Pavé %s': 'Numpad %s', 'Pavé 0': 'Numpad 0',
+    'Photo illisible : %s': 'Unreadable photo: %s',
+    'Prendre la photo': 'Take the photo',
+    'Profil Balade': 'Stroll profile', 'Profil Cinéma': 'Cinema profile', 'Profil Paysage': 'Landscape profile',
+    'Profil Personnel 1': 'Personal profile 1', 'Profil Personnel 2': 'Personal profile 2',
+    "Raccourcis de l'add-on": 'Add-on key bindings',
+    "Réinstaller l'add-on": 'Reinstall the add-on',
+    "Skill à ajouter dans Claude : il lit votre export et écrit les itinéraires suivis par l'add-on.":
+        'Skill to add to Claude: it reads your export and writes routes the add-on follows.',
+    'Souris 4': 'Mouse 4', 'Souris 5': 'Mouse 5',
+    'Télécharger': 'Download',
+    'Téléchargement impossible : %s': 'Download failed: %s',
+    "À modifier dans la fenêtre de l'add-on (/spm)": "Change them in the add-on's window (/spm)",
+    'Échap': 'Esc', 'Maj': 'Shift', '%s : %s': '%s: %s',
+    '\u25c0  Précédente': '\u25c0  Previous', 'Suivante  \u25b6': 'Next  \u25b6',
+})

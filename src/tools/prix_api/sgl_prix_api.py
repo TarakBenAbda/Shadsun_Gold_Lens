@@ -1023,7 +1023,8 @@ def write_toc(outdir, interface, src):
     os.makedirs(outdir, exist_ok=True)
     toc = ("## Interface: %s\n## Title: Shadsun Gold Lens - Prix (%s)\n"
            "## Notes: Prix des hôtels des ventes téléchargés hors du jeu par l'application Shadsun Gold Lens.\n"
-           "## Author: Shadsun\n## Version: %s\n## Dependencies: ShadsunGoldLens\n\nPrix.lua\n%s\n") % (
+           "## Author: Shadsun\n## Version: %s\n## Dependencies: ShadsunGoldLens\n"
+           "## IconTexture: Interface\\AddOns\\ShadsunGoldLens\\Media\\icon\n\nPrix.lua\n%s\n") % (
         interface, src, TOOL_VERSION, STATS_FILE)
     write_atomic(os.path.join(outdir, MODULE + ".toc"), toc, newline="\r\n")
     # Indicateurs pas encore lus : fichier vide, pour que le .toc ne cite pas un fichier absent

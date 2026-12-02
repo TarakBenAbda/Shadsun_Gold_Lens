@@ -23,7 +23,8 @@ Created by Shadsun (Tarak Ben Abda).
 - installs the add-on;
 - updates the AH prices every hour, without a developer account thanks to Forever AH, or with your own Blizzard key;
 - offers new add-on and app versions published here, installed in one click;
-- follows the Windows display language (switchable from its header).
+- follows the Windows display language (switchable from its header);
+- has pages for the other Shadsun add-ons: install or update [Shadsun Quest Export](https://github.com/TarakBenAbda/Shadsun_Quest_Export) and its AI files, install or update [Shadsun Photo Mode](https://github.com/TarakBenAbda/Shadsun_Photo_Mode) and browse your latest photos with their captions.
 
 ## Installation
 
@@ -69,7 +70,8 @@ Créé par Shadsun (Tarak Ben Abda).
 - installe l'add-on ;
 - met à jour les prix des HDV toutes les heures, sans compte développeur grâce à Forever AH, ou avec votre clé Blizzard ;
 - propose les nouvelles versions de l'add-on et de l'application publiées ici ;
-- suit la langue d'affichage de Windows (modifiable depuis son en-tête).
+- suit la langue d'affichage de Windows (modifiable depuis son en-tête) ;
+- a des pages pour les autres add-ons Shadsun : installer ou mettre à jour [Shadsun Quest Export](https://github.com/TarakBenAbda/Shadsun_Quest_Export) et ses fichiers pour l'IA, installer ou mettre à jour [Shadsun Photo Mode](https://github.com/TarakBenAbda/Shadsun_Photo_Mode) et parcourir ses dernières photos avec leur légende.
 
 ## Installation
 

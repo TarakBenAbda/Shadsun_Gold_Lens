@@ -2,6 +2,16 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.19.1 — December 1, 2026
+
+App 1.9.0.
+
+- Add-on: main window medallion enlarged (92 px), same size as in Shadsun Quest Export and Shadsun Photo Mode.
+- Prices module: now shows the Gold Lens icon in the add-on list (applied at the next price update by the app).
+- App 1.9.0: pages for the other Shadsun add-ons, picked from a list at the top right: Gold Lens, Quest Export, Photo Mode. Quit moves to the bottom right.
+  - Quest Export: one-click install, update or reinstall from GitHub (fingerprint, archive content and version checked); download the three AI files (Claude skill, ChatGPT instructions, instructions for another AI) to Downloads; release notes, add-on folder, GitHub page.
+  - Photo Mode: install or update; latest photos as thumbnails with captions from the add-on's journal; album with arrows; photos folder; the add-on's key bindings read from the game settings.
+
 ## 0.19.0 — December 1, 2026
 
 App unchanged (1.8.4).

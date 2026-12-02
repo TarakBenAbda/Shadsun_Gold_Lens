@@ -327,6 +327,118 @@ pump(root, 0.3)
 texts = [a.canvas.itemcget(i, "text") for i in a.canvas.find_all() if a.canvas.type(i) == "text"]
 check("Anglais : fenêtre principale (état, cartes, informations, versions) sans texte français",
       not [x for x in texts if FRENCH.search(x) and x not in ("Aurelia Shadsun", "Français")], [x for x in texts if FRENCH.search(x)][:6])
+# --- Pages Quest Export et Photo Mode (1.9.0) ------------------------------------------
+import sgl_addons as AD   # noqa: E402
+a.set_language("auto")
+addons_dir = os.path.join(forever, "Interface", "AddOns")
+os.makedirs(os.path.join(addons_dir, "ShadsunQuestExport"))
+with open(os.path.join(addons_dir, "ShadsunQuestExport", "ShadsunQuestExport.toc"), "w") as f:
+    f.write("## Version: 2.0.1\n")
+shots_dir = os.path.join(forever, "Screenshots")
+os.makedirs(shots_dir)
+from PIL import Image as _Img   # noqa: E402
+_now = int(time.time())
+_entries = []
+for _i, _col in enumerate(((40, 90, 160), (160, 60, 90), (60, 140, 80), (200, 160, 60), (90, 90, 90))):
+    _t0 = _now - 3600 * (_i + 1)
+    _n = "WoWScrnShot_%s.jpg" % time.strftime("%m%d%y_%H%M%S", time.localtime(_t0))
+    _Img.new("RGB", (640, 360), _col).save(os.path.join(shots_dir, _n))
+    os.utime(os.path.join(shots_dir, _n), (_t0, _t0))
+    _entries.append('{ ["t"] = %d, ["char"] = "Aurelia", ["zone"] = "Forêt d\'Elwynn", ["sub"] = "Comté-de-l\'Or", '
+                    '["x"] = %d.5, ["y"] = 65.3, ["file"] = "%s" }' % (_t0, 40 + _i, _n))
+with open(os.path.join(forever, "WTF", "Account", "TARAK", "SavedVariables", "ShadsunPhotoMode.lua"), "w", encoding="utf-8") as f:
+    f.write('ShadsunPhotoModeDB = {\n["journal"] = {\n' + ",\n".join(_entries) + '\n},\n}\n')
+with open(os.path.join(forever, "WTF", "Account", "TARAK", "bindings-cache.wtf"), "w") as f:
+    f.write("bind F11 SHADSUNPHOTOMODE_TOGGLE\nbind ALT-P SHADSUNPHOTOMODE_SHOT\nbind CTRL-1 SHADSUNPHOTOMODE_VIEW1\n")
+_fake = {"qe": {"version": "2.0.2", "date": "2026-12-02T10:00:00Z", "assets": {}, "sums": {}, "page": "x"},
+         "pm": {"version": "1.4.2", "date": "2026-12-02T10:00:00Z", "assets": {}, "sums": {}, "page": "x"}}
+_real_info, _real_install = AD.release_info, AD.install_online
+AD.release_info = lambda key, force=False, url=None, now=None: _fake[key]
+a._rel = dict(_fake)
+root.geometry("1280x800")
+a.show_main()
+pump(root, 0.8)
+check("Liste des pages en haut à droite (Gold Lens), bouton Quitter en bas à droite",
+      a.page_btn.cget("text").startswith("Gold Lens") and "Quitter" in a.buttons)
+a.show_page("qe")
+pump(root, 0.8)
+shot(root, "8_quest_export")
+txt = [a.canvas.itemcget(i, "text") for i in a.canvas.find_all() if a.canvas.type(i) == "text"]
+check("Quest Export : page affichée, titre, version installée et nouvelle version",
+      a.mode == "qe" and "Shadsun Quest Export" in txt and a.page_btn.cget("text").startswith("Quest Export")
+      and "2.0.2" in a.lbl_addon_state.cget("text") and a.btn_addon.cget("text") == "Mettre à jour l'add-on",
+      (a.lbl_addon_state.cget("text"), a.btn_addon.cget("text")))
+check("Quest Export : trois fichiers pour l'IA (Claude, ChatGPT, autre IA)",
+      sorted(a.ai_buttons) == ["autre", "chatgpt", "claude"] and "Claude" in txt and "ChatGPT" in txt and "Autre IA" in txt)
+check("Quest Export : boutons Installer, Notes de version, Dossier de l'add-on, Page GitHub, Quitter",
+      sorted(a.buttons) == sorted(["Installer l'add-on", "Notes de version", "Dossier de l'add-on", "Page GitHub", "Quitter"]))
+_msgs = []
+appmod.messagebox.showinfo = lambda *x, **k: _msgs.append(x)
+
+
+def _fake_install(addons, key, info, timeout=60):
+    with open(os.path.join(addons, AD.PRODUCTS[key]["folder"], AD.PRODUCTS[key]["folder"] + ".toc"), "w") as f:
+        f.write("## Version: %s\n" % info["version"])
+    return info["version"]
+
+
+AD.install_online = _fake_install
+a.btn_addon.invoke()
+pump(root, 1.2)
+check("Quest Export : mise à jour en un clic, message « En jeu : /reload », bouton « Réinstaller »",
+      any("2.0.2 installé depuis GitHub" in str(m) for m in _msgs) and a.btn_addon.cget("text") == "Réinstaller l'add-on"
+      and "à jour" in a.lbl_addon_state.cget("text"), (_msgs, a.lbl_addon_state.cget("text")))
+_dl = []
+AD.download_ai_file = lambda name, info, dest=None, timeout=30: _dl.append(name) or os.path.join(tmp, name)
+a._open_path = lambda p, select=False: True
+a.ai_buttons["chatgpt"].invoke()
+pump(root, 1.0)
+check("Quest Export : « Télécharger » enregistre le fichier ChatGPT et l'annonce",
+      _dl == ["Instructions-ChatGPT-Shadsun-Quest-Export.txt"] and any("Fichier enregistré" in str(m) for m in _msgs), (_dl, _msgs[-1:]))
+a.show_page("pm")
+pump(root, 0.8)
+shot(root, "9_photo_mode")
+check("Photo Mode : page affichée, add-on non installé, bouton « Installer l'add-on »",
+      a.mode == "pm" and a.btn_addon.cget("text") == "Installer l'add-on" and "non installé" in a.lbl_addon_state.cget("text"),
+      a.lbl_addon_state.cget("text"))
+check("Photo Mode : 5 photos trouvées, légende tirée du carnet",
+      len(a._photos) == 5 and AD.caption(a._photos[0])[0] == "Aurelia — Forêt d'Elwynn, Comté-de-l'Or (40.5, 65.3)",
+      AD.caption(a._photos[0]) if a._photos else None)
+check("Photo Mode : raccourcis lus (F11, Alt+P, vue 1 : Ctrl+1)",
+      "Activer / désactiver le mode photo : F11" in a.shortcut_texts and "Prendre la photo : Alt+P" in a.shortcut_texts
+      and "Aller à la vue 1 : Ctrl+1" in a.shortcut_texts, a.shortcut_texts)
+alb = a.show_album(1)
+pump(root, 1.0)
+alb.update()
+subprocess.run(["import", "-window", str(alb.winfo_id()), os.path.join(OUT, "9b_album.png")], check=False)
+_l1, _l2 = alb._labels
+check("Album : photo 2 sur 5 avec sa légende", alb._state["i"] == 1 and "(41.5, 65.3)" in _l1.cget("text")
+      and _l2.cget("text").endswith("2 / 5"), (_l1.cget("text"), _l2.cget("text")))
+alb.focus_force()
+alb.event_generate("<Right>")
+pump(root, 0.3)
+check("Album : touche flèche droite → photo suivante", alb._state["i"] == 2, alb._state["i"])
+alb._go(-1)
+alb._go(-1)
+alb._go(-1)
+pump(root, 0.3)
+check("Album : flèche précédente depuis la première photo → dernière photo",
+      alb._state["i"] == 4 and _l2.cget("text").endswith("5 / 5"), _l2.cget("text"))
+alb.destroy()
+a.set_language("en")
+for _key in ("qe", "pm"):
+    a.show_page(_key)
+    pump(root, 0.5)
+    _t = [a.canvas.itemcget(i, "text") for i in a.canvas.find_all() if a.canvas.type(i) == "text"]
+    _t += [b.cget("text") for b in a.buttons.values()]
+    _fr = [x for x in _t if FRENCH.search(x) and "Forêt" not in x and "Comté" not in x and forever not in x]
+    check("Anglais : page %s sans texte français" % _key, not _fr, _fr[:6])
+shot(root, "9c_photo_mode_anglais")
+a.set_language("auto")
+a.show_page("main")
+pump(root, 0.5)
+check("Retour à la page Gold Lens", a.mode == "main" and a.page_btn.cget("text").startswith("Gold Lens"))
+AD.release_info, AD.install_online = _real_info, _real_install
 a.set_language("auto")
 pump(root, 0.2)
 a.quit()

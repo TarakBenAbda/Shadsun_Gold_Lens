@@ -1,5 +1,16 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.19.1 — 1er décembre 2026
+
+Application 1.9.0.
+
+- **Add-on** : médaillon de la fenêtre principale agrandi (92 px), à la même taille que ceux de Shadsun Quest Export et Shadsun Photo Mode.
+- **Module des prix** (« Shadsun Gold Lens - Prix ») : il affiche maintenant l'icône de Gold Lens dans la liste des add-ons (prise en compte à la prochaine mise à jour des prix par l'application).
+- **Application 1.9.0 : pages des autres add-ons Shadsun.** Une liste en haut à droite passe d'une page à l'autre : **Gold Lens**, **Quest Export**, **Photo Mode** (chaque page à ses couleurs). Le bouton **Quitter** passe en bas à droite.
+  - **Quest Export** : installer, mettre à jour ou réinstaller l'add-on depuis GitHub en un clic (empreinte, contenu de l'archive et version contrôlés, rien n'est exécuté) ; télécharger les trois **fichiers pour l'IA** (skill Claude, instructions ChatGPT, consigne pour une autre IA), toujours dans leur dernière version, dans le dossier Téléchargements ; notes de version, dossier de l'add-on, page GitHub.
+  - **Photo Mode** : installer ou mettre à jour l'add-on ; **dernières photos** en vignettes avec leur légende (personnage, zone, sous-zone, coordonnées, date) tirée du carnet de l'add-on ; **album** : photo en grand, flèches (boutons ou clavier) pour passer d'une photo à l'autre ; dossier des photos ; **raccourcis** de l'add-on lus dans les réglages du jeu.
+  - Dernière version de chaque add-on vérifiée au plus une fois par jour, ou tout de suite avec « Vérifier ».
+
 ## 0.19.0 — 1er décembre 2026
 
 Application inchangée (1.8.4).

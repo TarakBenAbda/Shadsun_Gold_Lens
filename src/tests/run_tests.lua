@@ -1966,10 +1966,10 @@ do
     ns.UI.Show("detail")
     local mf = _G.ShadsunGoldLensMainFrame
     local pt = mf.logo.__point
-    check("Fenêtre principale : médaillon 76 px qui déborde en haut à gauche, zone d'écran élargie",
-        mf.logo.__tex:find("medaillon", 1, true) and mf.logo.__w == 76 and pt and pt[2] == -22 and pt[3] == 34
-        and mf.__clampInsets and mf.__clampInsets[1] == -22 and mf.__clampInsets[3] == 34, pt and (tostring(pt[2]) .. "," .. tostring(pt[3])))
-    check("Titre décalé à droite du médaillon", mf.title.__point and mf.title.__point[2] == 62, mf.title.__point and mf.title.__point[2])
+    check("Fenêtre principale : médaillon 92 px (même taille que Quest Export et Photo Mode) qui déborde en haut à gauche, zone d'écran élargie",
+        mf.logo.__tex:find("medaillon", 1, true) and mf.logo.__w == 92 and pt and pt[2] == -28 and pt[3] == 50
+        and mf.__clampInsets and mf.__clampInsets[1] == -28 and mf.__clampInsets[3] == 50, pt and (tostring(pt[2]) .. "," .. tostring(pt[3])))
+    check("Titre décalé à droite du médaillon", mf.title.__point and mf.title.__point[2] == 72, mf.title.__point and mf.title.__point[2])
     M.FireEvent("AUCTION_HOUSE_SHOW")
     M.RunTimers()
     local ap = _G.ShadsunGoldLensAuctionPanel
