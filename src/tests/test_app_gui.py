@@ -148,7 +148,7 @@ a.w["source"].set("foreverah")
 a._source_changed()
 a._next()
 pump(root)
-_cap = [a.canvas.itemcget(i, "text") for i in a.canvas.find_withtag("caption")]
+_cap = [a.canvas.itemcget(i, "text") for i in a.canvas.find_withtag("caption") if a.canvas.type(i) == "text"]
 check("Assistant : légende fixe du personnage (AURELIA SHADSUN, PVP · EUROPE)", len(_cap) == 2 and "PVP" in _cap[1]
       and "EUROPE" in _cap[1], _cap)
 check("Étape 3 : type de serveur suggéré d'après le royaume (PvP)", a.step == 2 and a.w["type_marche"].get() == "pvp")
@@ -239,7 +239,7 @@ appmod.core.online_info = real_online
 appmod.messagebox.showinfo = lambda *x, **k: None
 a._online = None
 a.refresh_main()
-cap = [a.canvas.itemcget(i, "text") for i in a.canvas.find_withtag("caption")]
+cap = [a.canvas.itemcget(i, "text") for i in a.canvas.find_withtag("caption") if a.canvas.type(i) == "text"]
 check("Nom du personnage affiché en petit, avec sa localisation fixe (PVP · EUROPE)", cap[:1] == ["Aurelia Shadsun"]
       and len(cap) == 2 and "PVP" in cap[1] and "EUROPE" in cap[1], cap)
 check("Fenêtre principale dessinée : 5 boutons, symboles des HDV, bouton principal actif",
@@ -445,13 +445,40 @@ check("Photo Mode : 13 photos → « 1–8 sur 13 », flèche suivante → « 9�
       (_c1, a.grid_counter.cget("text")))
 a.grid_step(-1)
 check("Photo Mode : flèche précédente → première page", a.grid_counter.cget("text") == "1–8 sur 13")
+# Langue sur les pages des add-ons, bouton commun « Mettre à jour les add-ons »
+a.show_page("qe")
+pump(root, 0.4)
+check("Pages des add-ons : lien de langue « English » dans l'en-tête", a.canvas.itemcget(a.lang_link, "text") == "English")
+a.set_language("en")
+pump(root, 0.4)
+check("Lien de langue : la page Quest Export passe en anglais et reste affichée",
+      a.mode == "qe" and a.canvas.itemcget(a.lang_link, "text") == "Français" and a.ai_buttons["claude"].cget("text") == "Download")
+a.set_language("auto")
+pump(root, 0.3)
+_fake["pm"] = {"version": "1.4.3", "date": "", "assets": {}, "sums": {}, "page": "x"}
+a._rel = dict(_fake)
+os.makedirs(os.path.join(addons_dir, "ShadsunPhotoMode"), exist_ok=True)
+with open(os.path.join(addons_dir, "ShadsunPhotoMode", "ShadsunPhotoMode.toc"), "w") as f:
+    f.write("## Version: 1.4.2\n")
+a._refresh_all_button()
+check("Bouton commun sur chaque page : « Mettre à jour les add-ons (1) » (Photo Mode pas à jour)",
+      a.addons_to_update() == ["pm"] and a.btn_all.cget("text") == "Mettre à jour les add-ons (1)", (a.addons_to_update(), a.btn_all.cget("text")))
+_real_online = appmod.core.online_info
+appmod.core.online_info = lambda force=False, api_url=None, now=None: None
+_msgs.clear()
+a.btn_all.invoke()
+pump(root, 1.5)
+appmod.core.online_info = _real_online
+check("« Mettre à jour les add-ons » : Photo Mode mis à jour, message, compteur remis à zéro",
+      any("Shadsun Photo Mode 1.4.3" in str(m) for m in _msgs) and a.btn_all.cget("text") == "Mettre à jour les add-ons",
+      (_msgs[-1:], a.btn_all.cget("text")))
 a.set_language("en")
 for _key in ("qe", "pm"):
     a.show_page(_key)
     pump(root, 0.5)
     _t = [a.canvas.itemcget(i, "text") for i in a.canvas.find_all() if a.canvas.type(i) == "text"]
     _t += [b.cget("text") for b in a.buttons.values()]
-    _fr = [x for x in _t if FRENCH.search(x) and "Forêt" not in x and "Comté" not in x and forever not in x]
+    _fr = [x for x in _t if FRENCH.search(x) and "Forêt" not in x and "Comté" not in x and forever not in x and x != "Français"]
     check("Anglais : page %s sans texte français" % _key, not _fr, _fr[:6])
 shot(root, "9c_photo_mode_anglais")
 a.set_language("auto")

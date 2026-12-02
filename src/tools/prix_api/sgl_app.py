@@ -572,7 +572,8 @@ class App:
     # --- décor de la fenêtre principale ------------------------------------------
     def _render_main(self, W, H, k, X, Y):
         bg = TH.background(W, H, k, glow_center=(int(X(510)), int(Y(70))))
-        TH.place(bg, TH.load("personnage_appuyee.png"), max(0, X(0)), max(0, Y(34)), height=760 * k, shadow=True)
+        self._char = ("personnage_appuyee.png", max(0, X(0)), max(0, Y(34)), 760 * k)
+        TH.place(bg, TH.load("personnage_appuyee.png"), self._char[1], self._char[2], height=760 * k, shadow=True)
         self._header_band(bg, k, X, Y)
         # Bandeau d'état (cadre fourni, pastille dans le cercle)
         etat = TH.load("cadre_etat.png")
@@ -611,7 +612,6 @@ class App:
             bg.alpha_composite(TH.panel(int(780 * k), int(144 * k), k, alpha=235), (int(X(470)), int(Y(440))))
         for j, ic in enumerate(("source", "calendar", "refresh")):
             bg.alpha_composite(TH.icon(ic, int(18 * k)), (int(X(498)), int(Y(471 + j * 27))))
-        self._caption_bg(bg, k, X, Y, CAPTION_MAIN)
         TH.frame(bg, k)
         c = self.canvas
         c.create_image(0, 0, image=self._photo(bg), anchor="nw")
@@ -620,7 +620,7 @@ class App:
         hx, hy = self.HB[0], self.HB[1]
         self._ver_anchor = (X(hx + 154), Y(hy + 70), k)
         self._ver_items = []
-        self._caption_text(k, X, Y, CAPTION_MAIN)
+        self._names(c, k, X, Y, (150, 230), (("Aurelia Shadsun", "#e8c56a"),))
         # État
         self._state_imgs = {n: self._photo(TH.icon(n, int(28 * k))) for n in ("check", "warn", "error")}
         self.state_icon = c.create_image(circ_x, state_y, anchor="center", image=self._state_imgs["check"])
@@ -665,10 +665,12 @@ class App:
         # Pied de page
         self._info_icon = self._photo(TH.icon("info", int(16 * k)))
         foot = t("En jeu : /reload (ou le bouton Recharger de l'onglet Marchés) charge les nouveaux prix.")
-        c.create_image(X(470), Y(712), image=self._info_icon, anchor="w")
-        c.create_text(X(494), Y(712), text=foot, anchor="w", fill=DIM, font=(SANS, -int(14 * k)))
+        c.create_image(X(470), Y(700), image=self._info_icon, anchor="w")
+        ft = c.create_text(X(494), Y(691), text=foot, anchor="nw", fill=DIM, font=(SANS, -int(13 * k)), width=int(364 * k))
         if self.cfg["source"].get("type") == "foreverah":
-            c.create_text(X(494), Y(733), text=t(E.FAH_CREDIT) + ".", anchor="w", fill=DIM, font=(SANS, -int(12 * k)))
+            bb = c.bbox(ft)
+            c.create_text(X(494), (bb[3] if bb else Y(726)) + 3 * k, text=t(E.FAH_CREDIT) + ".", anchor="nw", fill=DIM,
+                          font=(SANS, -int(11 * k)), width=int(364 * k))
         self._k = k
         self.refresh_main()
 
@@ -683,9 +685,13 @@ class App:
         self.page_btn = CanvasButton(self, X(1072), Y(36), int(160 * k), int(40 * k), label + "  ▼",
                                      self.open_page_menu, "blue", None, k, font=(SANS, -int(13 * k), "bold"))
         if quit_button:          # seulement sur la page Gold Lens (Quitter arrête aussi les mises à jour des prix)
-            self.buttons["Quitter"] = CanvasButton(self, X(1104), Y(694), int(128 * k), int(40 * k), t("Quitter"),
+            self.buttons["Quitter"] = CanvasButton(self, X(870), Y(694), int(128 * k), int(40 * k), t("Quitter"),
                                                    self.quit, "blue", "icone_griffon.png", k,
                                                    font=(SANS, -int(13 * k), "bold"))
+        # Même bouton sur les trois pages : met à jour tous les add-ons installés qui ne sont pas à jour
+        self.btn_all = CanvasButton(self, X(1012), Y(694), int(220 * k), int(40 * k), t("Mettre à jour les add-ons"),
+                                    self.update_all_addons, "blue", None, k, font=(SANS, -int(12 * k), "bold"))
+        self._refresh_all_button()
 
     def open_page_menu(self):
         """Menu des pages : un clic pour choisir, page affichée cochée."""
@@ -729,11 +735,12 @@ class App:
         p = AD.PRODUCTS[key]
         addons = self.cfg["wow"].get("addons", "")
         bg = TH.background(W, H, k, glow_center=(int(X(510)), int(Y(70))))
+        cx_, cy_ = (max(0, X(132)), max(0, Y(40))) if key == "qe" else (max(0, X(14)), max(0, Y(40)))
+        self._char = (PAGE_SKINS[key] + "/personnage.png", cx_, cy_, 740 * k)
         if key == "qe":
             TH.place(bg, TH.load("personnage.png"), max(0, X(132)), max(0, Y(40)), height=740 * k, shadow=True)
         else:
-            # Plus bas que sur les autres pages : les deux noms tiennent au-dessus des têtes
-            TH.place(bg, TH.load("personnage.png"), max(0, X(52)), max(0, Y(124)), height=660 * k, shadow=True)
+            TH.place(bg, TH.load("personnage.png"), max(0, X(14)), max(0, Y(40)), height=740 * k, shadow=True)
         x, y, w, h = self.HB
         self._skin_panel(bg, X(x), Y(y), w, h, k, smax=0.2)
         etat = TH.load("cadre_etat.png")
@@ -764,29 +771,88 @@ class App:
                                       font=(SANS, -int(14 * k), "bold"))
         if key == "qe":
             self._render_qe(c, k, X, Y, addons)
-            self._names(c, k, X, Y, (90, 610), (("Aurelia Shadsun", "#e8c56a"),))
+            self._names(c, k, X, Y, (560, 690), (("Aurelia Shadsun", "#e8c56a"),))
         else:
             self._render_pm(c, k, X, Y, addons)
-            self._names(c, k, X, Y, (252, 50), (("Aurelia Shadsun", "#e8c56a"), ("Morgana Shadsun", "#f0a48c")))
+            self._names(c, k, X, Y, (360, 520), (("Aurelia Shadsun", "#e8c56a"), ("Morgana Shadsun", "#f0a48c")))
         self._k = k
         self.refresh_addon_page()
 
-    def _names(self, c, k, X, Y, pos, names):
-        """Nom(s) du ou des personnages, en petit, avec un filet doré et « PVP · EUROPE »."""
-        cx, y = X(pos[0]), pos[1]
+    # Taille des noms : jamais plus grands que ceci (pixels), jamais plus petits que cela
+    NAME_MAX_PX, NAME_MIN_PX = 20, 9
+
+    def _left_edges(self, asset_name):
+        """Pour chaque ligne de l'image du personnage : première colonne opaque (ou None). Gardé en mémoire."""
+        cache = self.__dict__.setdefault("_edges_cache", {})
+        if asset_name not in cache:
+            src = TH.load(asset_name, skin="")
+            edges = []
+            if src is not None:
+                a = src.getchannel("A").point(lambda v: 255 if v > 40 else 0)
+                small = a.resize((src.width, max(1, src.height // 4)))
+                for r in range(small.height):
+                    bb = small.crop((0, r, small.width, r + 1)).getbbox()
+                    edges.append(bb[0] if bb else None)
+            cache[asset_name] = (edges, src.height if src is not None else 1, src.width if src is not None else 1)
+        return cache[asset_name]
+
+    def _char_edge(self, y0, y1):
+        """Bord gauche du personnage (en pixels de la fenêtre) entre les hauteurs y0 et y1."""
+        name, cx, cy, ch = getattr(self, "_char", (None, 0, 0, 1))
+        edges, sh, sw = self._left_edges(name)
+        if not edges:
+            return None
+        s = ch / sh                    # échelle image → fenêtre
+        rows = len(edges)
+        r0, r1 = int((y0 - cy) / s * rows / sh), int((y1 - cy) / s * rows / sh) + 1
+        vals = [edges[r] for r in range(max(0, r0), min(rows, r1)) if edges[r] is not None]
+        return cx + min(vals) * s if vals else None
+
+    def _names(self, c, k, X, Y, band, names):
+        """Nom(s) du ou des personnages, filet doré et « PVP · EUROPE », dans l'espace libre entre le
+        cadre de la fenêtre et le personnage, dans la bande de hauteur `band` (géométrie de référence).
+        La taille s'adapte à la place (bornée en haut et en bas) ; si la place manque, rien n'est écrit,
+        pour ne jamais recouvrir l'image. / Character names fitted into the free space left of the art."""
+        from tkinter import font as tkfont
+        left = 40 * k                                  # bord intérieur du cadre de la fenêtre
+        n = len(names)
+        best = None
+        for yc in range(int(band[0]), int(band[1]) + 1, 6):
+            for px in range(min(self.NAME_MAX_PX, int(18 * k)), self.NAME_MIN_PX - 1, -1):
+                lh = px * 1.45
+                block = n * lh + px * 1.6
+                y0, y1 = Y(yc) - block / 2, Y(yc) + block / 2
+                edge = self._char_edge(y0, y1)
+                if edge is None:
+                    edge = left + 200 * k
+                span = edge - left - 12 * k
+                f = tkfont.Font(root=self.root, font=self._name_font(px))
+                need = max(f.measure(nm) for nm, _ in names) + 8
+                if need <= span:
+                    if best is None or px > best[0]:
+                        best = (px, yc, left + span / 2, need)
+                    break
+        self.name_px = best[0] if best else 0
+        if not best:
+            return
+        px, yc, cx, need = best
+        lh = px * 1.45
+        y = Y(yc) - (n * lh + px * 1.6) / 2 + lh / 2
         for name, col in names:
-            c.create_text(cx, Y(y), text=name, fill=col, font=self._name_font(16 * k), tags="caption")
-            y += 25
-        ly = Y(y - 2)
-        c.create_line(cx - 54 * k, ly, cx + 54 * k, ly, fill=TH_GOLD_LINE, width=max(1, int(k)), tags="caption")
-        d = 4 * k
+            c.create_text(cx, y, text=name, fill=col, font=self._name_font(px), tags="caption")
+            y += lh
+        ly = y - lh / 2 + px * 0.2
+        half = min(need / 2, 60 * k)
+        c.create_line(cx - half, ly, cx + half, ly, fill=TH_GOLD_LINE, width=max(1, int(k)), tags="caption")
+        d = max(2, px * 0.25)
         c.create_polygon(cx, ly - d, cx + d, ly, cx, ly + d, cx - d, ly, fill=GOLD, outline="", tags="caption")
-        c.create_text(cx, Y(y + 13), text=CHAR_REALM.upper(), fill=DIM, font=(SERIF, -max(8, int(10 * k))), tags="caption")
+        c.create_text(cx, ly + px * 0.75, text=CHAR_REALM.upper(), fill=DIM,
+                      font=(SERIF, -max(7, int(px * 0.62))), tags="caption")
 
     def _footer(self, c, k, X, Y, text, y=700):
         self._info_icon = self._photo(TH.icon("info", int(16 * k)))
         c.create_image(X(470), Y(y), image=self._info_icon, anchor="w")
-        c.create_text(X(494), Y(y), text=text, anchor="w", fill=DIM, font=(SANS, -int(14 * k)), width=int(712 * k))
+        c.create_text(X(494), Y(y), text=text, anchor="w", fill=DIM, font=(SANS, -int(13 * k)), width=int(520 * k))
 
     # --- page Quest Export --------------------------------------------------------
     AI_CARDS = (("claude", "Claude", "icone_coffre.png",
@@ -872,7 +938,7 @@ class App:
             items.append(c.create_rectangle(X(tx), Y(ty), X(tx + tw), Y(ty + th), outline=GOLD, width=max(1, int(k)),
                                             tags="grid"))
             l1, l2 = AD.caption(ph)
-            items.append(c.create_text(X(tx), Y(ty + th + 8), text=self._ellipsis(l1, 27), anchor="nw", fill=TEXT,
+            items.append(c.create_text(X(tx), Y(ty + th + 8), text=self._ellipsis(l1, 24), anchor="nw", fill=TEXT,
                                        font=(SANS, -int(12 * k)), tags="grid"))
             items.append(c.create_text(X(tx), Y(ty + th + 26), text=l2, anchor="nw", fill=DIM, font=(SANS, -int(11 * k)),
                                        tags="grid"))
@@ -987,7 +1053,16 @@ class App:
             c.tag_bind(link, "<Enter>", lambda e: c.configure(cursor="hand2"))
             c.tag_bind(link, "<Leave>", lambda e: c.configure(cursor=""))
         bb = c.bbox(link)
-        self.github_link = self._link(c, (bb[2] if bb else lx + 80 * k) + 18 * k, y, k, "GitHub", AD.repo_url(key),
+        lx = (bb[2] if bb else lx + 80 * k) + 18 * k
+        other = "en" if I18N.lang() == "fr" else "fr"
+        lang_link = c.create_text(lx, y, text=I18N.PREF_LABELS[other], anchor="w", fill=GOLD,
+                                  font=(SANS, -int(13 * k), "underline"), tags="addon_versions")
+        self.lang_link = lang_link
+        c.tag_bind(lang_link, "<Button-1>", lambda e, o=other: self.set_language(o))
+        c.tag_bind(lang_link, "<Enter>", lambda e: c.configure(cursor="hand2"))
+        c.tag_bind(lang_link, "<Leave>", lambda e: c.configure(cursor=""))
+        bb = c.bbox(lang_link)
+        self.github_link = self._link(c, (bb[2] if bb else lx + 60 * k) + 18 * k, y, k, "GitHub", AD.repo_url(key),
                                       "addon_versions")
 
     def _link(self, c, x, y, k, text, url, tag):
@@ -1719,8 +1794,66 @@ class App:
         if self.tray:                      # libellés du menu de l'icône / tray menu labels
             self._stop_tray()
             self._start_tray()
-        if self.mode == "main":
+        if self.mode in ("main",) + tuple(PAGE_SKINS):
             self._render()
+
+    # ------------------------------------------------------------------ tous les add-ons d'un coup (1.9.2)
+    def addons_to_update(self):
+        """Add-ons installés qui ne sont pas à jour (d'après la dernière vérification) :
+        "gl" (Gold Lens), "qe", "pm". Les add-ons absents ne sont pas installés d'office."""
+        addons = self.cfg["wow"].get("addons", "")
+        out = []
+        inst, _bundled = core.addon_status(addons)
+        if inst and core.addon_offer(addons, self._online)[1] in ("online", "bundle"):
+            out.append("gl")
+        for key in AD.PRODUCTS:
+            if AD.status(addons, key, self._rel.get(key))[1] == "maj":
+                out.append(key)
+        return out
+
+    def _refresh_all_button(self):
+        b = getattr(self, "btn_all", None)
+        if b is None:
+            return
+        if self.busy_addon.get("all"):
+            b.configure(text=t("Mise à jour en cours…"), state="disabled")
+            return
+        n = len(self.addons_to_update())
+        b.configure(text=t("Mettre à jour les add-ons (%d)") % n if n else t("Mettre à jour les add-ons"), state="normal")
+
+    def update_all_addons(self):
+        """Vérifie tout de suite les dernières versions, puis met à jour chaque add-on installé
+        qui n'est pas à jour (Gold Lens, Quest Export, Photo Mode), l'un après l'autre."""
+        if self.busy_addon.get("all"):
+            return
+        self.busy_addon["all"] = True
+        self._refresh_all_button()
+        addons = self.cfg["wow"].get("addons", "")
+
+        def work():
+            done, failed = [], []
+            online = core.online_info(force=True) or self._online
+            self.q.put(("online", online))
+            rel = {}
+            for key in AD.PRODUCTS:
+                rel[key] = AD.release_info(key, force=True) or self._rel.get(key)
+                self.q.put(("rel", key, rel[key]))
+            inst, _b = core.addon_status(addons)
+            action = core.addon_offer(addons, online)[1] if inst else None
+            if action in ("online", "bundle"):
+                try:
+                    v = core.install_addon_online(addons, online) if action == "online" else core.install_addon(addons)
+                    done.append("Shadsun Gold Lens %s" % v)
+                except Exception as ex:
+                    failed.append("Shadsun Gold Lens : %s" % E.net_hint(str(ex)))
+            for key in AD.PRODUCTS:
+                if AD.status(addons, key, rel[key])[1] == "maj":
+                    try:
+                        done.append("%s %s" % (AD.PRODUCTS[key]["name"], AD.install_online(addons, key, rel[key])))
+                    except Exception as ex:
+                        failed.append("%s : %s" % (AD.PRODUCTS[key]["name"], E.net_hint(str(ex))))
+            self.q.put(("all_done", done, failed))
+        threading.Thread(target=work, daemon=True).start()
 
     def install_addon_now(self):
         action = self._banner_action
@@ -2004,6 +2137,7 @@ class App:
             if ev[1]:
                 self._online = ev[1]
             self.refresh_main()
+            self._refresh_all_button()
         elif kind == "online_manual":
             self.checking = False
             info, err = ev[1], ev[2]
@@ -2039,6 +2173,7 @@ class App:
             if ev[2]:
                 self._rel[ev[1]] = ev[2]
             self.refresh_addon_page()
+            self._refresh_all_button()
         elif kind == "rel_manual":
             key, info, err, quiet = ev[1], ev[2], ev[3], ev[4]
             self.busy_addon.pop(key, None)
@@ -2061,6 +2196,21 @@ class App:
             else:
                 messagebox.showerror(core.APP_NAME, t("Installation impossible : %s\nFermez le jeu et réessayez.") % E.net_hint(msg))
             self.refresh_addon_page()
+        elif kind == "all_done":
+            self.busy_addon.pop("all", None)
+            done, failed = ev[1], ev[2]
+            if failed:
+                messagebox.showerror(core.APP_NAME, (t("Mis à jour :\n%s\n\n") % "\n".join(done) if done else "")
+                                     + t("Échec :\n%s\nFermez le jeu et réessayez.") % "\n".join(failed))
+            elif done:
+                messagebox.showinfo(core.APP_NAME, t("Mis à jour :\n%s\n\nEn jeu : /reload.") % "\n".join(done))
+            else:
+                messagebox.showinfo(core.APP_NAME, t("Tous les add-ons installés sont à jour."))
+            if self.mode == "main":
+                self.refresh_main()
+            else:
+                self.refresh_addon_page()
+            self._refresh_all_button()
         elif kind == "ai_done":
             self.busy_addon.pop("ai", None)
             ok, msg = ev[1], ev[2]

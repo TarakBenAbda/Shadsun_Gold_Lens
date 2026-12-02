@@ -1,5 +1,14 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## Application 1.9.2 — 1er décembre 2026
+
+Add-on inchangé (toujours 0.19.2) : seule l'application est publiée.
+
+- Bouton **« Mettre à jour les add-ons »**, le même en bas à droite des trois pages : vérifie tout de suite les dernières versions puis met à jour, l'un après l'autre, chaque add-on installé qui n'est pas à jour (Gold Lens, Quest Export, Photo Mode). Le nombre de mises à jour disponibles s'affiche sur le bouton. Les add-ons non installés ne sont pas ajoutés d'office.
+- Lien de langue (English / Français) aussi sur les pages Quest Export et Photo Mode.
+- Noms des personnages placés dans l'espace libre à gauche du personnage, sans jamais recouvrir l'image : leur taille s'adapte à la fenêtre, avec une limite haute ; s'il n'y a pas assez de place, ils ne s'affichent pas. Photo Mode : noms d'Aurelia et de Morgana à côté de la cuisse d'Aurelia, et les deux personnages reprennent leur place d'origine.
+- Page Gold Lens : Quitter à gauche du nouveau bouton, pied de page sur deux lignes.
+
 ## 0.19.2 — 1er décembre 2026
 
 Add-on inchangé (version publiée pour livrer l'application 1.9.1).

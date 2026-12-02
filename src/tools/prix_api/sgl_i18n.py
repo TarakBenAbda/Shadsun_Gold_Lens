@@ -567,3 +567,14 @@ EN.update({
         "Captions come from the add-on's photo journal: the game saves it on logout or /reload. Wheel or arrows: next photos.",
     "Fichiers pour l'IA : skill Claude, instructions ChatGPT, autre IA.": 'AI files: Claude skill, ChatGPT instructions, other AI.',
 })
+
+# 1.9.2 : tous les add-ons d'un coup / all add-ons at once
+EN.update({
+    'Mettre à jour les add-ons': 'Update the add-ons',
+    'Mettre à jour les add-ons (%d)': 'Update the add-ons (%d)',
+    'Mise à jour en cours…': 'Updating…',
+    'Mis à jour :\n%s\n\n': 'Updated:\n%s\n\n',
+    'Échec :\n%s\nFermez le jeu et réessayez.': 'Failed:\n%s\nClose the game and try again.',
+    'Mis à jour :\n%s\n\nEn jeu : /reload.': 'Updated:\n%s\n\nIn game: /reload.',
+    'Tous les add-ons installés sont à jour.': 'All installed add-ons are up to date.',
+})

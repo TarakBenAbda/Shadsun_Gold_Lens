@@ -1,4 +1,4 @@
-# Shadsun Gold Lens — application de bureau 1.9.1
+# Shadsun Gold Lens — application de bureau 1.9.2
 
 Auteur : Tarak Ben Abda — novembre 2026
 
@@ -69,6 +69,8 @@ La liste en haut à droite de la fenêtre (« Gold Lens ▼ ») ouvre les pages 
 |---|---|
 | Quest Export | Version installée et dernière version publiée ; bouton Installer / Mettre à jour dans le bandeau, seulement si nécessaire (depuis GitHub, empreinte SHA-256, contenu de l'archive et version contrôlés) ; trois fichiers pour l'IA à télécharger dans Téléchargements (skill Claude, instructions ChatGPT, consigne pour une autre IA) ; dossier de l'add-on |
 | Photo Mode | Installer / mettre à jour (si nécessaire) ; toutes les photos du dossier `Screenshots`, 8 par page (flèches ou molette), avec leur légende (personnage, zone, coordonnées, date) tirée du carnet de l'add-on ; album (clic sur une vignette ou « Album photo ») avec flèches et touches ← → ; dossier des photos |
+
+Le bouton « Mettre à jour les add-ons », en bas à droite de chaque page, met à jour d'un coup tous les add-ons installés qui ne sont pas à jour (le nombre est indiqué sur le bouton).
 
 Les légendes viennent des fichiers que le jeu écrit à la déconnexion ou au `/reload`. La dernière version de chaque add-on est vérifiée au plus une fois par jour, ou tout de suite avec « Vérifier ».
 

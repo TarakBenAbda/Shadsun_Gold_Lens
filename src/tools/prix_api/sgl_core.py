@@ -40,7 +40,7 @@ import sgl_i18n as I18N
 from sgl_i18n import t as _t
 
 APP_NAME = "Shadsun Gold Lens"
-APP_VERSION = "1.9.1"
+APP_VERSION = "1.9.2"
 APP_ID = "ShadsunGoldLens"
 FLAVOR = "_forever_"
 PORTAL_URL = "https://develop.battle.net/access/clients"
