@@ -146,6 +146,7 @@ class CanvasButton:
     def __init__(self, app, x, y, w, h, text, cmd, kind="blue", icon=None, k=1.0, font=None):
         self.app, self.c, self.cmd, self.state = app, app.canvas, cmd, "normal"
         w, h = max(20, int(w)), max(14, int(h))
+        self.x, self.y, self.w, self.h = x, y, w, h          # position (menus déroulants)
         self.imgs = {st: ImageTk.PhotoImage(TH.asset_button(w, h, kind, st)) for st in ("normal", "hover", "disabled")}
         self.bg = self.c.create_image(x, y, image=self.imgs["normal"], anchor="nw")
         tags = [self.bg]
@@ -563,7 +564,10 @@ class App:
         TH.frame(bg, k)
         self.canvas.create_image(0, 0, image=self._photo(bg), anchor="nw")
         self._caption_text(k, X, Y, CAPTION_WIZ)
-        self._header_texts(k, X, Y, "Configuration", "v" + core.APP_VERSION + t(" · assistant en 4 étapes"))
+        if getattr(self, "single", False):
+            self._header_texts(k, X, Y, t("Paramètres"), "v" + core.APP_VERSION)
+        else:
+            self._header_texts(k, X, Y, "Configuration", "v" + core.APP_VERSION + t(" · assistant en 4 étapes"))
         if self.host is None or not self.host.winfo_exists():
             return
         self.host_win = self.canvas.create_window(int(px) + ins_x, int(py) + ins_top, anchor="nw", window=self.host,
@@ -653,7 +657,7 @@ class App:
         bgap = (780 - (258 + 138 + 166 + 192)) / 3          # rangée de 470 à 1250
         spec = [("Mettre à jour maintenant", self.update_now, "gold", "icone_globe.png", 258),
                 ("Journal", self.show_journal, "blue", "icone_plume.png", 138),
-                ("Paramètres", lambda: self.start_wizard(0), "blue", "icone_boussole.png", 166),
+                ("Paramètres", self.open_settings_menu, "blue", "icone_boussole.png", 166),
                 ("Dossier AddOns", self.open_addons, "blue", "icone_coffre.png", 192)]
         self.buttons = {}
         for text, cmd, kind, ic, w in spec:
@@ -685,11 +689,12 @@ class App:
         self.page_btn = CanvasButton(self, X(1072), Y(36), int(160 * k), int(40 * k), label + "  ▼",
                                      self.open_page_menu, "blue", None, k, font=(SANS, -int(13 * k), "bold"))
         if quit_button:          # seulement sur la page Gold Lens (Quitter arrête aussi les mises à jour des prix)
-            self.buttons["Quitter"] = CanvasButton(self, X(870), Y(694), int(128 * k), int(40 * k), t("Quitter"),
+            self.buttons["Quitter"] = CanvasButton(self, X(1104), Y(694), int(128 * k), int(40 * k), t("Quitter"),
                                                    self.quit, "blue", "icone_griffon.png", k,
                                                    font=(SANS, -int(13 * k), "bold"))
-        # Même bouton sur les trois pages : met à jour tous les add-ons installés qui ne sont pas à jour
-        self.btn_all = CanvasButton(self, X(1012), Y(694), int(220 * k), int(40 * k), t("Mettre à jour les add-ons"),
+        # Même bouton sur les trois pages, affiché seulement si un add-on installé n'est pas à jour
+        # (à gauche de Quitter sur la page Gold Lens, en bas à droite ailleurs)
+        self.btn_all = CanvasButton(self, X(870) if quit_button else X(1012), Y(694), int(220 * k), int(40 * k), t("Mettre à jour les add-ons"),
                                     self.update_all_addons, "blue", None, k, font=(SANS, -int(12 * k), "bold"))
         self._refresh_all_button()
 
@@ -879,9 +884,10 @@ class App:
         lines = [c.create_text(X(500), Y(526 + j * 32), text="", anchor="w", fill=TEXT, font=(SANS, -int(14 * k)))
                  for j in range(3)]
         self.lbl_addon_info = InfoLines(c, lines)
-        self.buttons["Dossier de l'add-on"] = CanvasButton(
-            self, X(1030), Y(536), int(200 * k), int(46 * k), t("Dossier de l'add-on"),
-            lambda: self.open_addon_folder("qe"), "blue", "icone_etapes.png", k, font=(SANS, -int(13 * k), "bold"))
+        # Même bouton « Dossier AddOns » que la page Gold Lens / same button as on the Gold Lens page
+        self.buttons["Dossier AddOns"] = CanvasButton(
+            self, X(1030), Y(536), int(200 * k), int(46 * k), t("Dossier AddOns"),
+            self.open_addons, "blue", "icone_coffre.png", k, font=(SANS, -int(13 * k), "bold"))
         self._footer(c, k, X, Y, t("En jeu : /reload après une mise à jour. Les fichiers pour l'IA sont enregistrés "
                                    "dans Téléchargements, toujours dans leur dernière version."))
 
@@ -907,14 +913,17 @@ class App:
         self._draw_grid()
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             c.bind(ev, self._on_wheel)
-        w1, w2, gap = 200, 232, 40
-        x0 = 860 - (w1 + w2 + gap) / 2
+        w1, w2, w3, gap = 190, 222, 200, 24
+        x0 = 860 - (w1 + w2 + w3 + 2 * gap) / 2
         self.buttons["Album photo"] = CanvasButton(self, X(x0), Y(618), int(w1 * k), int(54 * k), t("Album photo"),
                                                    lambda: self.show_album(self._grid_page * self.GRID), "blue",
                                                    "icone_appareil.png", k, font=(SANS, -int(13 * k), "bold"))
         self.buttons["Dossier des photos"] = CanvasButton(self, X(x0 + w1 + gap), Y(618), int(w2 * k), int(54 * k),
                                                           t("Dossier des photos"), self.open_photos_folder, "blue",
                                                           "icone_pellicule.png", k, font=(SANS, -int(13 * k), "bold"))
+        self.buttons["Dossier AddOns"] = CanvasButton(self, X(x0 + w1 + w2 + 2 * gap), Y(618), int(w3 * k), int(54 * k),
+                                                      t("Dossier AddOns"), self.open_addons, "blue", "icone_coffre.png", k,
+                                                      font=(SANS, -int(13 * k), "bold"))
         self.lbl_addon_info = None
         self._footer(c, k, X, Y, t("Les légendes viennent du carnet de l'add-on : le jeu l'enregistre à la "
                                    "déconnexion ou au /reload. Molette ou flèches : photos suivantes."))
@@ -1138,13 +1147,6 @@ class App:
             webbrowser.open("file://" + (os.path.dirname(p) if select else p))
         return True
 
-    def open_addon_folder(self, key):
-        d = AD.addon_dir(self.cfg["wow"].get("addons", ""), key)
-        if not os.path.isdir(d):
-            messagebox.showinfo(core.APP_NAME, t("L'add-on n'est pas encore installé."))
-            return
-        self._open_path(d)
-
     def open_photos_folder(self):
         d = AD.screenshots_dir(self.cfg["wow"].get("addons", ""))
         if not d or not os.path.isdir(d):
@@ -1218,7 +1220,29 @@ class App:
                 w.destroy()
 
     # ------------------------------------------------------------------ assistant
-    def start_wizard(self, step=0):
+    def open_settings_menu(self):
+        """Menu du bouton Paramètres : ouvrir directement une seule section (sans repasser par
+        les autres), ou relancer l'assistant complet. / Settings menu: open one section directly."""
+        if not core.is_ready(self.cfg):
+            self.start_wizard(0)
+            return
+        m = tk.Menu(self.root, tearoff=0, bg=PANEL2, fg=TEXT, activebackground=GOLD, activeforeground="#1a1a1a",
+                    font=(SANS, 11), bd=1, relief="solid")
+        for i, name in enumerate(self.STEPS):
+            m.add_command(label=t(name), command=lambda i_=i: self.start_wizard(i_, single=True))
+        m.add_separator()
+        m.add_command(label=t("Tout reconfigurer (assistant en 4 étapes)"), command=lambda: self.start_wizard(0))
+        self._settings_menu = m
+        b = self.buttons.get("Paramètres")
+        x, y = (b.x, b.y + b.h) if b is not None and hasattr(b, "x") else (0, 0)
+        try:
+            m.tk_popup(int(self.canvas.winfo_rootx() + x), int(self.canvas.winfo_rooty() + y + 2))
+        finally:
+            m.grab_release()
+
+    def start_wizard(self, step=0, single=False):
+        # single : une seule section, avec « Enregistrer » (menu Paramètres) / one section only
+        self.single = single
         c = self.cfg
         old = core.find_old_config() if c["app"].get("assistant_fait") != "1" else None
         forevers = core.find_forever_dirs()
@@ -1257,11 +1281,15 @@ class App:
         head.pack(fill="x", padx=10, pady=(4, 0))
         dots = tk.Frame(head, bg=PANEL)
         dots.pack(side="left")
-        for i, name in enumerate(self.STEPS):
+        single = getattr(self, "single", False)
+        if single:
+            tk.Label(dots, text=t("Paramètres — %s") % t(self.STEPS[self.step]), bg=PANEL, fg=GOLD,
+                     font=FONT_B).pack(side="left")
+        for i, name in enumerate([] if single else self.STEPS):
             col = GOLD if i == self.step else (GREEN if i < self.step else "#5d6f96")
             tk.Label(dots, text="%d  %s" % (i + 1, t(name)), bg=PANEL, fg=col,
                      font=FONT_B if i == self.step else FONT_S).pack(side="left", padx=(0, 16))
-        self.head_right = tk.Label(head, text=t("Étape %d sur 4 — %s") % (self.step + 1, t(self.STEPS[self.step])),
+        self.head_right = tk.Label(head, text="" if single else t("Étape %d sur 4 — %s") % (self.step + 1, t(self.STEPS[self.step])),
                                    bg=PANEL, fg=DIM, font=FONT_S)
         self.head_right.pack(side="right")
         tk.Frame(self.host, bg=TH_GOLD_LINE, height=1).pack(fill="x", padx=10, pady=(6, 0))
@@ -1272,6 +1300,12 @@ class App:
         self.body = inner
         [self._page_install, self._page_source, self._page_market, self._page_auto][self.step](inner)
         nav = self.foot
+        if single:
+            button(nav, "Annuler", self.show_main).pack(side="left")
+            button(nav, "Enregistrer", self._save_single, primary=True).pack(side="right")
+            if first:
+                self._render()
+            return
         if self.step > 0:
             button(nav, t("Précédent"), self._prev).pack(side="left")
         if core.is_ready(self.cfg):
@@ -1282,6 +1316,13 @@ class App:
             button(nav, "Terminer", self._finish, primary=True).pack(side="right")
         if first:
             self._render()
+
+    def _save_single(self):
+        """Enregistre la seule section ouverte (les autres réglages restent tels quels)."""
+        if self.step < 3 and not [self._check_install, self._check_source, self._check_market][self.step]():
+            return
+        # Nouvelle lecture des prix seulement si la source ou le marché a changé
+        self._finish(run_update=self.step in (1, 2))
 
     def _prev(self):
         self.step -= 1
@@ -1579,7 +1620,7 @@ class App:
                                                              h.get("A", "?"), h.get("H", "?"), h.get("N", "?"))]
         Wrap(sm, text="\n".join(lines), bg=PANEL, fg=DIM, font=FONT_S).pack(fill="x")
 
-    def _finish(self):
+    def _finish(self, run_update=True):
         w = self.w
         c = self.cfg
         try:
@@ -1622,10 +1663,12 @@ class App:
             self._start_tray()
         elif not w["tray"].get() and self.tray:
             self._stop_tray()
-        self.update_now()                  # d'abord la mise à jour demandée (une seule exécution)
+        if run_update:
+            self.update_now()              # d'abord la mise à jour demandée (une seule exécution)
         self.scheduler.set_interval(interval)
         self.scheduler.enabled = w["auto"].get()
         self.stats_scheduler.enabled = w["auto"].get()
+        self.single = False
         self.show_main()
         if notes:
             messagebox.showinfo(core.APP_NAME, "\n".join(notes))
@@ -1817,9 +1860,11 @@ class App:
             return
         if self.busy_addon.get("all"):
             b.configure(text=t("Mise à jour en cours…"), state="disabled")
+            b.set_visible(True)
             return
         n = len(self.addons_to_update())
         b.configure(text=t("Mettre à jour les add-ons (%d)") % n if n else t("Mettre à jour les add-ons"), state="normal")
+        b.set_visible(n > 0)
 
     def update_all_addons(self):
         """Vérifie tout de suite les dernières versions, puis met à jour chaque add-on installé

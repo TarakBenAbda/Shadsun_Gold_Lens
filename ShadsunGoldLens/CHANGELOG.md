@@ -1,5 +1,13 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## Application 1.9.3 — 3 décembre 2026
+
+Add-on inchangé (toujours 0.19.2) : seule l'application est publiée.
+
+- **Paramètres par section** : le bouton Paramètres ouvre un menu (Installation, Source des prix, Mon marché, Mise à jour automatique). Chaque section s'ouvre seule, avec « Enregistrer » : par exemple, changer la fréquence de mise à jour sans repasser par les quatre étapes. Les prix ne sont relus que si la source ou le marché change. « Tout reconfigurer » relance l'assistant complet.
+- **« Mettre à jour les add-ons »** ne s'affiche que si un add-on installé n'est pas à jour. Page Gold Lens : Quitter à sa droite.
+- Même bouton **« Dossier AddOns »** sur les trois pages (celui de Gold Lens) ; il remplace « Dossier de l'add-on » sur la page Quest Export et s'ajoute sur la page Photo Mode.
+
 ## Application 1.9.2 — 1er décembre 2026
 
 Add-on inchangé (toujours 0.19.2) : seule l'application est publiée.

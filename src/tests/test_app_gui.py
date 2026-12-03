@@ -327,6 +327,34 @@ pump(root, 0.3)
 texts = [a.canvas.itemcget(i, "text") for i in a.canvas.find_all() if a.canvas.type(i) == "text"]
 check("Anglais : fenêtre principale (état, cartes, informations, versions) sans texte français",
       not [x for x in texts if FRENCH.search(x) and x not in ("Aurelia Shadsun", "Français")], [x for x in texts if FRENCH.search(x)][:6])
+# --- Paramètres par section (1.9.3) -------------------------------------------------------
+a.show_main()
+pump(root, 0.5)
+_upd = []
+_real_update_now = a.update_now
+a.update_now = lambda *x, **kw: _upd.append(1)
+a.start_wizard(3, single=True)
+pump(root, 0.5)
+check("Paramètres : section « Mise à jour automatique » ouverte seule (pas d'étapes, bouton Enregistrer)",
+      a.mode == "wizard" and a.single and a.step == 3
+      and any(isinstance(w_, tk.Button) and w_.cget("text") in ("Enregistrer", "Save") for w_ in a.foot.winfo_children()))
+shot(root, "7b_parametres_section")
+a.w["interval"].set("90")
+a._save_single()
+pump(root, 0.5)
+check("Paramètres : « Enregistrer » garde la nouvelle fréquence, revient à l'accueil, sans relancer les prix",
+      a.mode == "main" and a.cfg["outil"]["intervalle_minutes"] == "90" and not _upd and not a.single,
+      (a.mode, a.cfg["outil"]["intervalle_minutes"], _upd))
+a.update_now = _real_update_now
+a.open_settings_menu()
+pump(root, 0.2)
+_m = a._settings_menu
+_labels = [_m.entrycget(i, "label") for i in range(_m.index("end") + 1) if _m.type(i) == "command"]
+_m.unpost()
+check("Menu Paramètres : les 4 sections et « Tout reconfigurer »",
+      _labels[:4] == [appmod.t(x) for x in a.STEPS] and len(_labels) == 5
+      and _labels[4] == appmod.t("Tout reconfigurer (assistant en 4 étapes)"), _labels)
+
 # --- Pages Quest Export et Photo Mode (1.9.0) ------------------------------------------
 import sgl_addons as AD   # noqa: E402
 a.set_language("auto")
@@ -372,8 +400,8 @@ check("Quest Export : page affichée, titre, version installée et nouvelle vers
       (a.lbl_addon_state.cget("text"), a.btn_addon.cget("text")))
 check("Quest Export : trois fichiers pour l'IA (Claude, ChatGPT, autre IA)",
       sorted(a.ai_buttons) == ["autre", "chatgpt", "claude"] and "Claude" in txt and "ChatGPT" in txt and "Autre IA" in txt)
-check("Quest Export : seulement « Dossier de l'add-on » (ni Quitter, ni notes de version), lien GitHub du projet",
-      sorted(a.buttons) == ["Dossier de l'add-on"]
+check("Quest Export : seulement « Dossier AddOns » (comme Gold Lens, ni Quitter ni notes de version), lien GitHub",
+      sorted(a.buttons) == ["Dossier AddOns"]
       and a.canvas.itemcget(a.github_link, "text") == "GitHub", sorted(a.buttons))
 _msgs = []
 appmod.messagebox.showinfo = lambda *x, **k: _msgs.append(x)
@@ -403,7 +431,7 @@ pump(root, 0.8)
 shot(root, "9_photo_mode")
 check("Photo Mode : page affichée, add-on non installé, bouton « Installer » dans le bandeau, pas de Quitter",
       a.mode == "pm" and a.btn_addon.cget("text") == "Installer" and "non installé" in a.lbl_addon_state.cget("text")
-      and sorted(a.buttons) == ["Album photo", "Dossier des photos"],
+      and sorted(a.buttons) == ["Album photo", "Dossier AddOns", "Dossier des photos"],
       a.lbl_addon_state.cget("text"))
 check("Photo Mode : 5 photos trouvées, légende tirée du carnet",
       len(a._photos) == 5 and AD.caption(a._photos[0])[0] == "Aurelia — Forêt d'Elwynn, Comté-de-l'Or (40.5, 65.3)",
@@ -461,16 +489,17 @@ os.makedirs(os.path.join(addons_dir, "ShadsunPhotoMode"), exist_ok=True)
 with open(os.path.join(addons_dir, "ShadsunPhotoMode", "ShadsunPhotoMode.toc"), "w") as f:
     f.write("## Version: 1.4.2\n")
 a._refresh_all_button()
-check("Bouton commun sur chaque page : « Mettre à jour les add-ons (1) » (Photo Mode pas à jour)",
-      a.addons_to_update() == ["pm"] and a.btn_all.cget("text") == "Mettre à jour les add-ons (1)", (a.addons_to_update(), a.btn_all.cget("text")))
+check("Bouton commun sur chaque page : « Mettre à jour les add-ons (1) », visible (Photo Mode pas à jour)",
+      a.addons_to_update() == ["pm"] and a.btn_all.cget("text") == "Mettre à jour les add-ons (1)"
+      and a.canvas.itemcget(a.btn_all.bg, "state") != "hidden", (a.addons_to_update(), a.btn_all.cget("text")))
 _real_online = appmod.core.online_info
 appmod.core.online_info = lambda force=False, api_url=None, now=None: None
 _msgs.clear()
 a.btn_all.invoke()
 pump(root, 1.5)
 appmod.core.online_info = _real_online
-check("« Mettre à jour les add-ons » : Photo Mode mis à jour, message, compteur remis à zéro",
-      any("Shadsun Photo Mode 1.4.3" in str(m) for m in _msgs) and a.btn_all.cget("text") == "Mettre à jour les add-ons",
+check("« Mettre à jour les add-ons » : Photo Mode mis à jour, message, bouton caché (tout est à jour)",
+      any("Shadsun Photo Mode 1.4.3" in str(m) for m in _msgs) and a.canvas.itemcget(a.btn_all.bg, "state") == "hidden",
       (_msgs[-1:], a.btn_all.cget("text")))
 a.set_language("en")
 for _key in ("qe", "pm"):

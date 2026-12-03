@@ -1,4 +1,4 @@
-# Shadsun Gold Lens — application de bureau 1.9.2
+# Shadsun Gold Lens — application de bureau 1.9.3
 
 Auteur : Tarak Ben Abda — novembre 2026
 

@@ -578,3 +578,10 @@ EN.update({
     'Mis à jour :\n%s\n\nEn jeu : /reload.': 'Updated:\n%s\n\nIn game: /reload.',
     'Tous les add-ons installés sont à jour.': 'All installed add-ons are up to date.',
 })
+
+# 1.9.3 : paramètres par section / settings by section
+EN.update({
+    'Tout reconfigurer (assistant en 4 étapes)': 'Reconfigure everything (4-step wizard)',
+    'Paramètres — %s': 'Settings — %s',
+    'Enregistrer': 'Save',
+})
