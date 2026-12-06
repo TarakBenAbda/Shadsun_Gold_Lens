@@ -101,7 +101,7 @@ end
 function NUI.Build(parent, mode, rowsCount)
     local AN, MK, A = ns.Anomalies, ns.Market, ns.Arbitrage
     rowsCount = rowsCount or 16
-    local WIDTH = NUI.WIDTH
+    local WIDTH = mode == "window" and 812 or NUI.WIDTH   -- 0.24 : toute la largeur de la fenêtre
     local tableKey = "anom_" .. (mode == "ah" and "ah" or "window")
     local cols = makeCols(mode)
     local page = CreateFrame("Frame", nil, parent)
@@ -193,12 +193,39 @@ function NUI.Build(parent, mode, rowsCount)
         GameTooltip:AddDoubleLine(TR("Gain net total"), U.Money(totals.gain, true, true), 1, 1, 1, 1, 1, 1)
         GameTooltip:AddDoubleLine(TR("Coût d'achat à l'HDV"), U.Money(totals.spend, true), 1, 1, 1, 1, 1, 1)
         GameTooltip:AddLine(TR("Selon les filtres en cours. Vérifiez chaque prix dans l'HDV avant d'acheter."), 0.63, 0.66, 0.71, true)
+        if page.thresholds and page.thresholds.text then GameTooltip:AddLine(page.thresholds.text, 0.63, 0.66, 0.71, true) end
         GameTooltip:Show()
     end)
     totalBox:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local thr = W.Text(page, "GameFontDisableSmall", "", "LEFT", WIDTH - 340)
-    thr:SetPoint("LEFT", totalBox, "RIGHT", 8, 0)
-    thr:SetWordWrap(false)
+    -- Plafond des autres HDV et écart minimal à l'habituel (0.24), réglables ici
+    local capDrop = W.Dropdown(page, 250, TR("Autres HDV : "), function()
+        local m = AN.Config().capMode
+        return m == "max" and TR("le plus cher des deux") or (m == "off" and TR("ignorés") or TR("le moins cher"))
+    end, function()
+        local m = AN.Config().capMode
+        return { { text = TR("le moins cher"), value = "min", checked = m == "min" },
+            { text = TR("le plus cher des deux"), value = "max", checked = m == "max" },
+            { text = TR("ignorés"), value = "off", checked = m == "off" } }
+    end, function(v) ns.settings.anomalies.capMode = v; ns.Fire("SETTINGS_CHANGED") end,
+        TR("Revente plafonnée au prix des autres HDV : au-dessus, les acheteurs vont ailleurs. HDV neutre : le moins cher des HDV de faction (ou le plus cher des deux) ; HDV de faction : le neutre."))
+    capDrop:SetPoint("LEFT", totalBox, "RIGHT", 6, 0)
+    page.capDrop = capDrop
+    local ul = W.Text(page, "GameFontNormalSmall", TR("Habituel (%) :"))
+    ul:SetPoint("LEFT", capDrop, "RIGHT", 14, 0)
+    local usualEdit = W.Edit(page, 36, function(self)
+        local v = U.ParseNumber(self:GetText())
+        if v then ns.settings.anomalies.usualGap = math.min(95, math.max(0, v)); ns.Fire("SETTINGS_CHANGED") end
+        self:SetText(U.Dec(ns.settings.anomalies.usualGap or 20))
+    end)
+    usualEdit:SetPoint("LEFT", ul, "RIGHT", 6, 0)
+    usualEdit:SetText(U.Dec(ns.settings.anomalies.usualGap or 20))
+    usualEdit:SetScript("OnEnter", function(self)
+        W.ShowTip(self, TR("Écart minimal à la valeur habituelle"), TR("Prix bas à moins de ce pourcentage sous la valeur habituelle : c'est le prix normal, pas une erreur. 0 = désactivé."))
+    end)
+    usualEdit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    page.usualEdit = usualEdit
+    -- Règle en cours : infobulle du total / current rule in the total tooltip
+    local thr = { SetText = function(self, t) self.text = t end, GetText = function(self) return self.text end }
     page.thresholds = thr
 
     -- --- Tableau / table ---------------------------------------------------------------
@@ -329,12 +356,14 @@ function NUI.Build(parent, mode, rowsCount)
         local tail = ""
         if state.frozen then tail = U.Color(U.colors.warn, TR(" · liste figée")) end
         if state.newPending then tail = tail .. U.Color(U.colors.deal, TR(" · nouveaux résultats : cliquez sur Actualiser")) end
-        status:SetText(table.concat(parts, " · ") .. tail)
+        status:SetText(table.concat(parts, " · ") .. tail .. cf.Note(#list.data))
         if state.newPending then refreshBtn:LockHighlight() else refreshBtn:UnlockHighlight() end
         local c = AN.Config()
         thr:SetText(string.format(TR("Règle : %d unité(s) au plus, %d %% sous l'annonce suivante, gain net d'au moins %s."),
             c.maxUnits, math.floor(c.dropNext * 100 + 0.5), U.Money(c.minGain, true)) .. cf.Note(#list.data))
         dropEdit:Refresh(); unitsEdit:Refresh()
+        if not usualEdit:HasFocus() then usualEdit:SetText(U.Dec(ns.settings.anomalies.usualGap or 20)) end
+        capDrop:Refresh()
     end
 
     local function emptyText()

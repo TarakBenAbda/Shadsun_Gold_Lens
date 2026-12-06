@@ -59,12 +59,18 @@ AUI.Bands = function()
     return TK.Band(map, TK.RoleBand("PNJ"), { "sell", "pnjBuy", "pnjSell" })
 end
 AUI.WIDTH = 730
+AUI.COLS = COLS
 
 function AUI.Build(parent, rowsCount, opts)
     opts = opts or {}
     local panel = CreateFrame("Frame", nil, parent)
     rowsCount = rowsCount - 1   -- 0.22 : une ligne pour la bande des rôles
-    panel:SetSize(AUI.WIDTH, 146 + rowsCount * 20)
+    -- 0.24 : largeur selon la fenêtre (812 px dans la fenêtre principale)
+    local WIDTH = opts.width or AUI.WIDTH
+    -- Colonnes propres à chaque tableau (positions et largeurs différentes)
+    local COLS = {}
+    for i, c in ipairs(AUI.COLS) do local t = {} for k, v in pairs(c) do t[k] = v end COLS[i] = t end
+    panel:SetSize(WIDTH, 146 + rowsCount * 20)
     local A = ns.Arbitrage
     local state = { mode = "all", minGain = 1, frozen = false }
     local extra = ns.TK.NewExtra(false)
@@ -181,7 +187,7 @@ function AUI.Build(parent, rowsCount, opts)
     panel.extraButton = extraBtn
     panel.extra = extra
 
-    local status = W.Text(panel, "GameFontHighlightSmall", "", "LEFT", AUI.WIDTH - 110)
+    local status = W.Text(panel, "GameFontHighlightSmall", "", "LEFT", WIDTH - 110)
     status:SetPoint("TOPLEFT", 0, -84)
     status:SetSpacing(2)
 
@@ -193,7 +199,7 @@ function AUI.Build(parent, rowsCount, opts)
         sorter.Sort(rows)
         header:Update(sorter.Keys())
     end
-    local cs = W.ColumnSet(opts.columnsKey or "arb", COLS, { width = AUI.WIDTH - 14, locked = { name = true, gainUnit = true },
+    local cs = W.ColumnSet(opts.columnsKey or "arb", COLS, { width = WIDTH - 14, locked = { name = true, gainUnit = true },
         presets = AUI.PRESETS, default = "std", iconPad = 20, defaultOrder = AUI.DefaultOrder, bands = AUI.Bands,
         reserveFn = ns.TK.IconReserve() })
     panel.columns = cs
@@ -201,7 +207,7 @@ function AUI.Build(parent, rowsCount, opts)
     cs.onSort = function() sortRows(); list:SetData(rows, true) end
     local cf = ns.TK.ColFilters(opts.columnsKey or "arb", COLS, sorter.opts.get)
     panel.colFilters = cf
-    header = W.Header(panel, COLS, -126, AUI.WIDTH - 14, function(key, shift)
+    header = W.Header(panel, COLS, -126, WIDTH - 14, function(key, shift)
         sorter.Click(key, shift)
         sortRows()
         list:SetData(rows, true)
@@ -209,7 +215,7 @@ function AUI.Build(parent, rowsCount, opts)
     panel.header = header
     ns.TK.SortResetButton(header, sorter, function() sortRows(); list:SetData(rows, true) end)
 
-    list = W.List(panel, AUI.WIDTH, {
+    list = W.List(panel, WIDTH, {
         rows = rowsCount, rowHeight = 20,
         create = function(row)
             row.icon = row:CreateTexture(nil, "ARTWORK")

@@ -142,6 +142,7 @@ ns.UI.RegisterTab("options", "Paramètres", function(page)
     local nums3 = {
         { TR("Écart minimal avec l'annonce suivante (%)"), "dropNext", 5, 95 },
         { TR("Unités maximales au prix bas (0 = sans limite)"), "maxUnits", 0, 1000 },
+        { TR("Écart minimal à l'habituel (%, 0 = désactivé)"), "usualGap", 0, 95 },
         { TR("Gain net minimal (po)"), "minGain", 0, 100000 },
     }
     yy = -240

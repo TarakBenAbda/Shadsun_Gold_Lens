@@ -2,6 +2,11 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.24.0 — December 6, 2026
+
+- **Anomalies**: resale capped by the other AHs (neutral: cheaper faction AH by default, or the dearer; faction: neutral), set in the tab; **Depth** counts distinct sellers; a low price within 20 % of the usual value is skipped (adjustable).
+- Main window: AH » Vendor and Anomalies use the full width.
+
 ## 0.23.2 — December 6, 2026
 
 - **Lists**: optional **Vendor** and **Zone** columns (best known vendor; greyed if it does not sell to you).

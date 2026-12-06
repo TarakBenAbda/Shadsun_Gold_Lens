@@ -2723,7 +2723,7 @@ do
     check("Valeur habituelle : simple information (revente 499 pc, pas de plafond)", r and r.resale == 499 and r.usual == 100, r and r.resale)
     -- Suivant isolé : profondeur 1
     r = AN.Analyze(L({ { 10, 1 }, { 100, 1 }, { 300, 1 } }), o())
-    check("Suivant isolé : profondeur 1, raison « suivant isolé »", r and r.depth == 1 and AN.Reason(r):find("suivant isolé", 1, true) ~= nil, r and AN.Reason(r))
+    check("Suivant isolé : profondeur 1, raison « un seul vendeur »", r and r.depth == 1 and AN.Reason(r):find("un seul vendeur", 1, true) ~= nil, r and AN.Reason(r))
     -- Vos propres annonces ignorées
     local Lm = L({ { 10, 1 }, { 100, 1 }, { 100, 1 } })
     Lm[1].mine = true
@@ -3057,6 +3057,64 @@ do
         table.concat(lo, ","):find("pnj,vendor,vzone", 1, true) ~= nil, table.concat(lo, ","))
     lc.ResetLayout()
     check("Aucune erreur interne (bloc v0.23.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
+end
+
+-- =============================================================================
+-- 13g. v0.24.0 : plafond des autres HDV, profondeur en vendeurs, prix proche
+--      de l'habituel, tableaux à la largeur de la fenêtre principale
+-- =============================================================================
+do
+    local G = {}
+    local ns = boot({}, G, {})
+    local MK, AN = ns.Market, ns.Anomalies
+    local function L(list)
+        local t = {}
+        for _, x in ipairs(list) do t[#t + 1] = { u = x[1] / x[2], c = x[2], b = x[1], owner = x[3] } end
+        return t
+    end
+    local o = function(extra) local t = { rate = 0.15, depUnit = 0, dropNext = 0.3, maxUnits = 3 } for k, v in pairs(extra or {}) do t[k] = v end return t end
+    -- Claymore du décanat : 9 po 99 au neutre, 22 po 99 ensuite, mais 1 po 10 à l'Alliance
+    local r, why = AN.Analyze(L({ { 99900, 1 }, { 229900, 1, "X" }, { 229900, 1, "X" }, { 229900, 1, "X" } }), o({ cap = 11000, capKey = "A" }))
+    check("Claymore : revente plafonnée à 1 po 10 (Alliance) → pas d'anomalie", r == nil and why == "capped", tostring(why))
+    r = AN.Analyze(L({ { 10, 1 }, { 100, 1, "X" }, { 100, 1, "Y" } }), o({ cap = 60, capKey = "A" }))
+    check("Plafond 60 pc sous l'annonce suivante : revente 59 pc, raison « revente plafonnée »",
+        r and r.resale == 59 and r.capped and AN.Reason(r):find("revente plafonnée", 1, true) ~= nil, r and r.resale)
+    r = AN.Analyze(L({ { 10, 1 }, { 100, 1, "X" }, { 100, 1, "X" }, { 105, 1, "X" } }), o())
+    check("Profondeur en vendeurs : 3 annonces d'un même vendeur = 1", r and r.depth == 1, r and r.depth)
+    r = AN.Analyze(L({ { 10, 1 }, { 100, 1, "X" }, { 100, 1, "Y" }, { 105, 1, "Z" } }), o())
+    check("Profondeur en vendeurs : 3 vendeurs différents = 3", r and r.depth == 3, r and r.depth)
+    r, why = AN.Analyze(L({ { 95, 1 }, { 200, 1 }, { 200, 1 } }), o({ usual = 100, usualGap = 0.2 }))
+    check("Prix bas à 5 % sous l'habituel (seuil 20 %) : prix normal, écarté", r == nil and why == "normal", tostring(why))
+    check("Écart à l'habituel 0 = désactivé : retenu", AN.Analyze(L({ { 95, 1 }, { 200, 1 }, { 200, 1 } }), o({ usual = 100, usualGap = 0 })) ~= nil)
+    -- Plafond selon l'HDV
+    local now = time()
+    local function ext(d) return { time = now, total = 3, char = "Forever AH", source = "api", d = d } end
+    MK.ext = { A = ext({ [7005] = MK.Pack(110, 5) }), H = ext({ [7005] = MK.Pack(78, 5) }), N = ext({ [7005] = MK.Pack(999, 1) }) }
+    MK.extStatus = "ok"
+    MK.InvalidateSnap()
+    local c1, k1 = AN.Ceiling("N", 7005, nil, "min")
+    local c2, k2 = AN.Ceiling("N", 7005, nil, "max")
+    local c3, k3 = AN.Ceiling("A", 7005, nil, "min")
+    check("Plafond du neutre : « le moins cher » = Horde 78 pc, « le plus cher des deux » = Alliance 110 pc",
+        c1 == 78 and k1 == "H" and c2 == 110 and k2 == "A", tostring(c1) .. " " .. tostring(c2))
+    check("Plafond de l'HDV de faction : le neutre (999 pc) ; « ignorés » : aucun", c3 == 999 and k3 == "N" and AN.Ceiling("N", 7005, nil, "off") == nil)
+    -- Onglet : liste « Autres HDV » et écart à l'habituel modifiables
+    ns.UI.Show("opp")
+    local opp = ns.UI.pages.opp
+    opp.SetDirection("anom")
+    local wp = opp.anom
+    check("Réglages par défaut : autres HDV « le moins cher », écart à l'habituel 20 %", ns.settings.anomalies.capMode == "min" and ns.settings.anomalies.usualGap == 20)
+    wp.usualEdit:SetText("0")
+    wp.usualEdit.__scripts.OnEnterPressed(wp.usualEdit)
+    check("Écart à l'habituel modifiable dans l'onglet", ns.settings.anomalies.usualGap == 0)
+    -- Largeur de la fenêtre principale utilisée
+    check("Fenêtre principale : Anomalies et HDV » PNJ à 812 px de large", wp:GetWidth() == 812 and opp.reverse:GetWidth() == 812,
+        wp:GetWidth() .. " / " .. opp.reverse:GetWidth())
+    local last
+    for _, c in ipairs(opp.reverse.columns.Layout()) do last = c end
+    check("HDV » PNJ : colonnes jusqu'au bord droit (plus d'espace vide)", last and last.vx + last.vw >= 812 - 14 - opp.reverse.columns.reserve - 4,
+        last and (last.vx + last.vw))
+    check("Aucune erreur interne (bloc v0.24.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
 end
 
 -- =============================================================================

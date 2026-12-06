@@ -16,6 +16,9 @@
 --      10 % du prix suivant (1 = « suivant isolé », prix de revente moins sûr).
 --      Armes et armures : chaque variante à suffixe (« … de l'aigle ») est
 --      comparée à elle-même (nom complet de l'annonce).
+--      0.24 : revente plafonnée par les autres HDV (neutre : le moins cher des
+--      HDV de faction, réglable ; faction : le neutre), profondeur comptée en
+--      vendeurs différents, prix bas proche de l'habituel écarté (réglable).
 --      Lecture seule : l'achat reste manuel, jamais automatique.
 -- EN : Abnormally low listings found in the full AH scan (read only).
 -- =============================================================================
@@ -37,10 +40,45 @@ local function cfg()
     return {
         dropNext = (tonumber(s.dropNext) or 30) / 100,
         maxUnits = math.floor(tonumber(s.maxUnits) or 3),
+        -- Plafond des autres HDV : "min" (le moins cher), "max" (le plus cher des deux), "off"
+        capMode = (s.capMode == "max" or s.capMode == "off") and s.capMode or "min",
+        usualGap = (tonumber(s.usualGap) or 20) / 100,
         minGain = math.floor((tonumber(s.minGain) or 1) * 10000 + 0.5),
     }
 end
 AN.Config = cfg
+function AN.CfgKey(c) return table.concat({ c.dropNext, c.maxUnits, c.minGain, c.capMode, c.usualGap }, ":") end
+
+-- Plafond de revente d'après les autres HDV / resale ceiling from the other AHs
+--  - HDV neutre : chaque acheteur compare avec l'HDV de sa faction ; « min » =
+--    le moins cher des deux (strict), « max » = le plus cher des deux ;
+--  - HDV de faction : ses acheteurs peuvent passer par le neutre → minimum du neutre.
+-- Retourne prix, HDV du plafond, ou nil, nil, inconnu (vrai si aucun prix).
+function AN.Ceiling(key, id, variant, mode)
+    if mode == "off" then return nil end
+    local MK = ns.Market
+    local function minOn(k)
+        local snap = MK.Snap(k)
+        if not snap then return nil end
+        if variant then return (MK.VarItem(snap, id, variant)) end
+        return (MK.Item(snap, id))
+    end
+    if key == "N" then
+        local a, h = minOn("A"), minOn("H")
+        if not a and not h then return nil, nil, true end
+        if a and h then
+            if mode == "max" then if a >= h then return a, "A" end return h, "H" end
+            if a <= h then return a, "A" end
+            return h, "H"
+        end
+        -- Un seul côté connu : plafond prudent seulement en mode « min »
+        if mode == "min" then if a then return a, "A" end return h, "H" end
+        return nil, nil, true
+    end
+    local n = minOn("N")
+    if not n then return nil, nil, true end
+    return n, "N"
+end
 
 -- Stockage par royaume et par HDV (partagé par le compte) / per realm and AH
 local function store(create)
@@ -84,8 +122,13 @@ function AN.Analyze(L, o)
     end
     if not k then return nil, "nogap" end
     local low, nextU = L[1].u, L[k + 1].u
+    -- Prix bas proche de la valeur habituelle : c'est le prix normal (0.24, réglable)
+    if o.usual and (o.usualGap or 0) > 0 and low >= o.usual * (1 - o.usualGap) - 1e-9 then return nil, "normal" end
     local resale = math.floor(nextU) - 1
-    if resale <= L[k].u then return nil, "resale" end
+    -- Plafond des autres HDV (0.24) : au-dessus, les acheteurs vont ailleurs
+    local capped = false
+    if o.cap and o.cap - 1 < resale then resale, capped = math.floor(o.cap) - 1, true end
+    if resale <= L[k].u then return nil, capped and "capped" or "resale" end
     local gain, qty, spend, deals = 0, 0, 0, 0
     for i = 1, k do
         local x = L[i]
@@ -94,16 +137,26 @@ function AN.Analyze(L, o)
         if net > 0 then gain, qty, spend, deals = gain + net, qty + x.c, spend + x.b, deals + 1 end
     end
     if gain <= 0 then return nil, "gain" end
-    -- Profondeur : annonces au prix suivant (à 10 % près) / depth at the next price
-    local depth = 0
-    for i = k + 1, n do if L[i].u <= nextU * (1 + AN.DEPTH_PCT) + 1e-9 then depth = depth + 1 end end
+    -- Profondeur : vendeurs différents au prix suivant (à 10 % près) (0.24) ;
+    -- annonce sans vendeur connu = un vendeur / distinct sellers at the next price
+    local depth, seen = 0, {}
+    for i = k + 1, n do
+        if L[i].u <= nextU * (1 + AN.DEPTH_PCT) + 1e-9 then
+            local who = L[i].owner
+            if not who then depth = depth + 1
+            elseif not seen[who] then seen[who] = true; depth = depth + 1 end
+        end
+    end
     local r = {
         low = math.floor(low + 0.5), next = math.floor(nextU + 0.5), usual = o.usual, resale = resale,
         gain = gain, qty = qty, spend = spend, deals = deals, lowN = k, n = n, depth = depth,
         roi = spend > 0 and (gain / spend * 100) or nil, spd = o.spd,
         pctNext = math.floor((1 - low / nextU) * 100 + 0.5),
+        cap = o.cap and math.floor(o.cap + 0.5) or nil, capKey = o.capKey, capped = capped or nil,
     }
     local why = { "next", "units" }
+    if capped then why[#why + 1] = "capped" end
+    if o.capUnknown then why[#why + 1] = "nocap" end
     if depth < 2 then why[#why + 1] = "isolated" end
     r.why = table.concat(why, ",")
     return r
@@ -115,7 +168,10 @@ function AN.Reason(r)
     for code in tostring(r.why or ""):gmatch("[^,]+") do
         if code == "next" then out[#out + 1] = string.format(TR("%d %% sous l'annonce suivante"), r.pctNext or 0)
         elseif code == "units" then out[#out + 1] = string.format(TR("%d unité(s) au prix bas"), r.qty or 0)
-        elseif code == "isolated" then out[#out + 1] = TR("suivant isolé : prix de revente moins sûr")
+        elseif code == "isolated" then out[#out + 1] = TR("un seul vendeur au prix suivant : prix de revente moins sûr")
+        elseif code == "capped" then
+            out[#out + 1] = string.format(TR("revente plafonnée : %s à %s"), r.capKey and ns.Market.Label(r.capKey) or "?", U.Money(r.cap or 0, true))
+        elseif code == "nocap" then out[#out + 1] = TR("prix des autres HDV inconnus")
         -- Codes des versions 0.21-0.22 (résultats enregistrés) / older codes
         elseif code == "usual" then out[#out + 1] = string.format(TR("%d %% sous l'habituel"), r.pctUsual or 0)
         elseif code == "nousual" then out[#out + 1] = TR("habituel inconnu")
@@ -141,14 +197,17 @@ local function evalItem(id, it, key, rate, c, snap, out)
         local g = it.gear and it.names and it.names[i] or ""
         local L = groups[g]
         if not L then L = {}; groups[g] = L end
-        L[#L + 1] = { u = it.buyouts[i] / it.counts[i], c = it.counts[i], b = it.buyouts[i], mine = it.mine and it.mine[i] or nil }
+        L[#L + 1] = { u = it.buyouts[i] / it.counts[i], c = it.counts[i], b = it.buyouts[i], mine = it.mine and it.mine[i] or nil,
+            owner = it.owners and it.owners[i] or nil }
     end
     for name, L in pairs(groups) do
         -- Variante à suffixe : indicateurs de l'objet de base non applicables
         local variant = (name ~= "" and info and name ~= info.name) and name or nil
         if name ~= "" and not info then variant = name end
+        local cap, capKey, capUnknown = AN.Ceiling(key, id, variant, c.capMode)
         local r = AN.Analyze(L, { rate = rate, depUnit = depUnit, dropNext = c.dropNext, maxUnits = c.maxUnits,
-            usual = (not variant) and usual or nil, spd = (not variant) and spd or nil })
+            usual = (not variant) and usual or nil, spd = (not variant) and spd or nil,
+            usualGap = c.usualGap, cap = cap, capKey = capKey, capUnknown = capUnknown })
         if r and r.gain >= c.minGain then
             r.id, r.key, r.variant = id, key, variant
             out[#out + 1] = r
@@ -163,7 +222,7 @@ function AN.Start(items, key, readAt, total, silent)
     for id in pairs(items) do ids[#ids + 1] = id end
     table.sort(ids)
     local c = cfg()
-    AN.lastCfg = c.dropNext .. ":" .. c.maxUnits .. ":" .. c.minGain
+    AN.lastCfg = AN.CfgKey(c)
     local rate = ns.Market.Rate(key)
     local snap = ns.Market.Snap(key)
     local out = {}
@@ -250,7 +309,7 @@ end
 -- Seuils changés dans les Paramètres : nouvelle analyse de la dernière lecture
 ns.On("SETTINGS_CHANGED", function()
     local c = cfg()
-    if AN.lastCfg and AN.lastCfg ~= (c.dropNext .. ":" .. c.maxUnits .. ":" .. c.minGain) then AN.Rerun() end
+    if AN.lastCfg and AN.lastCfg ~= AN.CfgKey(c) then AN.Rerun() end
 end)
 
 -- Relance l'analyse sur la dernière lecture (seuils changés, HDV ouvert) (0.23)

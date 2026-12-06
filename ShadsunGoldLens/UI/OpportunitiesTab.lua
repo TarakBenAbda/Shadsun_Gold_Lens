@@ -38,7 +38,7 @@ ns.UI.RegisterTab("opp", "Opportunités", function(root)
     local fwd = ns.OppUI.Build(root, "window")
     fwd:SetPoint("TOPLEFT", 0, top)
     pages.forward, root.forward = fwd, fwd
-    local reverse = ns.ArbUI.Build(root, 15)
+    local reverse = ns.ArbUI.Build(root, 15, { width = 812 })
     reverse:SetPoint("TOPLEFT", 0, top)
     reverse:Hide()
     pages.reverse, root.reverse = reverse, reverse

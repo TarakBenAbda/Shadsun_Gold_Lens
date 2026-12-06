@@ -270,9 +270,14 @@ function A.ReadReplicate(force)
                 local n = #it.buyouts + 1
                 it.buyouts[n] = buyout
                 it.counts[n] = count
-                if owner and mine[owner] then
-                    it.mine = it.mine or {}
-                    it.mine[n] = true
+                if owner then
+                    -- Vendeur de l'annonce (0.24 : profondeur comptée en vendeurs)
+                    it.owners = it.owners or {}
+                    it.owners[n] = owner
+                    if mine[owner] then
+                        it.mine = it.mine or {}
+                        it.mine[n] = true
+                    end
                 end
                 -- Armes et armures : le nom complet distingue la version simple
                 -- des variantes à suffixe (« … de l'aigle »).

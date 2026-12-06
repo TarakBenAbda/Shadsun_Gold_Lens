@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.23.2 et application 1.9.3
+# Rapport de tests — Shadsun Gold Lens 0.24.0 et application 1.9.3
 
 Auteur : Tarak Ben Abda — 6 décembre 2026.
 
@@ -441,6 +441,8 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 |---|---|
 | Métier requis lu dans l'infobulle (« Cuisine (50) requis » → Cuisine 50) ; niveau requis et niveau d'objet | réussi |
 | 0.20 : bloc de prix commun (Achat / Rachat PNJ ; Prix, Qté, V/j des HDV Alliance, neutre, Horde) : valeurs PNJ » HDV et HDV » HDV, ordre après la stratégie, masqué par défaut, recalculé après un nouveau relevé | réussi |
+| 0.24 : Claymore (9 po 99 neutre, 22 po 99 ensuite, 1 po 10 Alliance) écartée par le plafond ; plafond sous la suivante (revente 59 pc) ; profondeur en vendeurs (1 et 3) ; prix à 5 % sous l'habituel écarté, retenu si 0 % ; plafond du neutre « le moins cher » / « le plus cher des deux », faction = neutre, « ignorés » | réussi |
+| 0.24 : réglages de l'onglet (Autres HDV, Habituel (%)) ; HDV » PNJ et Anomalies à 812 px dans la fenêtre principale, colonnes jusqu'au bord | réussi |
 | 0.23.2 : Listes — colonnes facultatives « Marchand » et « Zone » après « PNJ », sous la bande PNJ | réussi |
 | 0.23.1 : « Sacs » = sacs et banque (7 + 40 = 47) ; Listes : colonnes facultatives « Sacs » et « En vente » après « Possédé » | réussi |
 | 0.23 : erreurs de mise en vente — 1 u. à 10 pc contre 100 pc (revente 99 pc, gain 84 pc, profondeur 3), paliers, prix réguliers écartés, écart 25 % écarté et 35 % retenu (seuil 30 %), lot de 20 écarté (3 au plus) et retenu sans limite, valeur habituelle sans effet, suivant isolé, votre annonce ignorée, dépôt retiré | réussi |

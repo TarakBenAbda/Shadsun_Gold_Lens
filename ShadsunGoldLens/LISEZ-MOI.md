@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.23.2 — WoW Forever
+# Shadsun Gold Lens 0.24.0 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -220,17 +220,21 @@ Règle (0.23) :
 - l'annonce la moins chère porte **peu d'unités** : **3 au plus** par défaut (0 = sans limite) ; un gros lot bas n'est pas une erreur ;
 - son prix unitaire est **au moins 30 % sous l'annonce suivante** ;
 - **vos propres annonces** (vos personnages du serveur) ne comptent pas ;
-- **gain net minimal : 1 po**.
+- **gain net minimal : 1 po** ;
+- (0.24) le prix bas n'est pas **à moins de 20 % sous la valeur habituelle** (sinon c'est le prix normal) ; réglable avec **Habituel (%)**, 0 = désactivé ;
+- (0.24) **revente plafonnée par les autres HDV** : au-dessus, les acheteurs vont ailleurs. HDV neutre : prix le plus bas de l'HDV Alliance et de l'HDV Horde (**le moins cher**, par défaut) ou le plus cher des deux ; HDV de faction : prix le plus bas du neutre. Liste **Autres HDV** en bas à gauche de l'onglet (le moins cher, le plus cher des deux, ignorés). Exemple : Claymore du décanat à 9 po 99 au neutre, suivante à 22 po 99, mais 1 po 10 à l'Alliance et 78 pa à la Horde → revente plafonnée sous 78 pa, pas d'anomalie.
 
-Les deux premiers seuils se changent directement en haut de l'onglet (**Écart min. (%)**, **Unités max.**) ou dans Paramètres › Calculs. Si l'HDV est encore ouvert, l'analyse est refaite tout de suite sur la dernière lecture.
+Les seuils se changent directement dans l'onglet (**Écart min. (%)**, **Unités max.** en haut ; **Autres HDV** et **Habituel (%)** en bas) ou dans Paramètres › Calculs. Si l'HDV est encore ouvert, l'analyse est refaite tout de suite sur la dernière lecture.
 
 Calcul : toutes les annonces sous la marche de prix (paliers) sont comptées. **Revente conseillée** : 1 pc sous l'annonce suivante. **Gain net** = revente − commission de l'HDV (5 % ou 15 %) − dépôt estimé − prix d'achat. La valeur habituelle n'est plus une règle : c'est une simple colonne d'information.
 
-**Profondeur** : nombre d'annonces à moins de 10 % du prix suivant. **1 = suivant isolé** : le prix de revente est moins sûr ; ces lignes restent en bas de la liste (sauf tri par la profondeur) et leur filet de couleur est orange (vert sinon).
+**Profondeur** : nombre de **vendeurs différents** à moins de 10 % du prix suivant (0.24 ; avant, nombre d'annonces). **1 = un seul vendeur** : le prix de revente est moins sûr ; ces lignes restent en bas de la liste (sauf tri par la profondeur) et leur filet de couleur est orange (vert sinon).
 
 Armes et armures : chaque variante à suffixe (« … de l'aigle ») est comparée à elle-même.
 
 **Variantes à suffixe** (0.22) : chaque scan fait en jeu garde le prix et la quantité de chaque variante (« Robe du gardien de l'esprit », « … de médecine ») à part. HDV » HDV affiche une ligne par variante présente sur les deux HDV ; le nom complet de la variante s'affiche dans les tableaux, et la loupe cherche ce nom exact. PNJ » HDV n'utilise que la version simple (celle que vend le marchand). Les prix de l'application ne distinguent pas les variantes : ces lignes n'apparaissent qu'avec deux scans faits en jeu ; leurs ventes/j et valeur habituelle restent vides.
+
+Chaque nouvelle lecture des annonces d'un HDV remplace ses résultats précédents.
 
 Où les voir :
 

@@ -1,5 +1,14 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.24.0 — 6 décembre 2026
+
+Application inchangée (1.9.3).
+
+- **Anomalies : revente plafonnée par les autres HDV.** Au neutre, la revente ne peut dépasser le prix le plus bas de l'HDV Alliance et de l'HDV Horde (« le moins cher », par défaut ; ou « le plus cher des deux ») ; sur un HDV de faction, celui du neutre. Réglage **Autres HDV** dans l'onglet (aussi « ignorés »). Exemple : Claymore du décanat à 9 po 99 au neutre, 22 po 99 ensuite, mais 1 po 10 à l'Alliance et 78 pa à la Horde → plus d'anomalie.
+- **Profondeur** comptée en **vendeurs différents** au prix suivant (4 annonces d'un même vendeur = 1).
+- **Prix proche de l'habituel** : un prix bas à moins de 20 % sous la valeur habituelle est le prix normal, écarté. Réglable dans l'onglet (**Habituel (%)**) et dans Paramètres › Calculs ; 0 = désactivé.
+- **Fenêtre principale** : HDV » PNJ et Anomalies occupent toute la largeur (plus d'espace vide à droite).
+
 ## 0.23.2 — 6 décembre 2026
 
 Application inchangée (1.9.3).
