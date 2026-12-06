@@ -65,8 +65,9 @@ AP.MODES = {
     { "reverse", "HDV » PNJ", "Acheter à l'HDV, revendre à un marchand (prix de rachat du jeu)." },
     { "forward", "PNJ » HDV", "Acheter chez un marchand, revendre à l'HDV." },
     { "cross", "HDV » HDV", "Acheter sur un HDV, revendre sur un autre HDV du serveur, d'après vos scans." },
+    -- Listes toujours en dernier (0.23)
+    { "anom", "Anomalies", "Erreurs de mise en vente repérées dans la lecture des annonces : peu d'unités bien sous l'annonce suivante, à racheter puis remettre en vente sur cet HDV. Achat manuel." },
     { "lists", "Listes", "Vos listes d'achats : loupe par article et recherche de toute la liste." },
-    { "anom", "Anomalies", "Annonces anormalement basses repérées dans la lecture des annonces : à racheter puis remettre en vente sur cet HDV. Achat manuel." },
 }
 
 local function create()
@@ -92,7 +93,7 @@ local function create()
         if pages[d] and pages[d].Refresh and d == "lists" then pages[d].Refresh() end
     end
     local tabs = W.Segmented(frame, AP.MODES, function() return ns.settings.ah.direction or "reverse" end,
-        function(v) ns.settings.ah.direction = v; applyDirection() end, { 146, 146, 146, 146, 150 }, 24, "GameFontNormal")
+        function(v) ns.settings.ah.direction = v; applyDirection() end, { 146, 146, 146, 150, 146 }, 24, "GameFontNormal")
     tabs:SetPoint("TOPLEFT", 14, -98)
     frame.tabs = tabs
     local tabRule = frame:CreateTexture(nil, "ARTWORK")

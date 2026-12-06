@@ -178,7 +178,8 @@ function SUI.Build(parent, mode)
     for _, c in ipairs(COLS) do c.order = ORDER[c.key] end
     -- « all » garde les colonnes d'avant 0.19 ; « full » ajoute les colonnes facultatives.
     local cs = W.ColumnSet("lists_" .. (mode == "ah" and "ah" or "window"), COLS, { width = WIDTH - 14,
-        locked = { name = true, qty = true }, default = "all", iconPad = 20, presets = {
+        locked = { name = true, qty = true }, default = "all", iconPad = 20,
+        reserveFn = mode == "ah" and ns.TK.IconReserve(82, 62) or nil, presets = {
             { "ess", "Essentiel", { "name", "qty", "prog", "pnj", "m1", "m3", "best" } },
             { "all", "Standard", { "name", "qty", "prog", "pnj", "m1", "qA", "m3", "qN", "m2", "qH", "best" } },
             { "full", "Complet" },
@@ -282,6 +283,7 @@ function SUI.Build(parent, mode)
             -- « - » / « + » : quantité voulue (Maj+clic : ±5), comme dans les tableaux.
             row.add = W.AddButton(row, function(self) return self:GetParent().data.id end)
             row.add:SetPoint("RIGHT", mode == "ah" and -42 or -22, 0)
+            if mode == "ah" then row.iconX = { add = -42, closed = -22 } end
             if mode == "ah" then
                 -- À l'HDV : loupe / at the AH: search icon
                 row.search = W.IconButton(row, W.ICON_SEARCH, TR("Rechercher dans l'HDV"),
@@ -384,7 +386,7 @@ function SUI.Build(parent, mode)
             for i, col in ipairs(COLS) do if col.fmt and not col.hidden then c[i]:SetText(col.fmt(d)) end end
             row.sel:SetShown(d.id == selectedItem)
             row.add:Refresh()
-            if row.search then row.search:SetShown(A.ahOpen and true or false) end   -- loupe seulement à l'HDV (0.19)
+            if row.search then row.search:SetShown(A.ahOpen and true or false); ns.TK.CompactIcons(row) end   -- loupe seulement à l'HDV (0.19)
             if row.go then
                 local valid = d.offer and ns.Navigation.Validate(d.offer) and true or false
                 row.go:SetUsable(valid)

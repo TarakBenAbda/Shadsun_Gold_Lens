@@ -242,6 +242,7 @@ function OUI.Build(parent, mode)
     -- Colonnes au choix (mémorisées séparément pour la fenêtre et le panneau de l'HDV)
     local cs = W.ColumnSet("opp_" .. (mode == "ah" and "ah" or "window"), cols, { width = layout.width - 14,
         locked = { name = true, profit = true }, presets = OUI.MakePresets(function() return destKey() end), default = "std", iconPad = 20,
+        reserveFn = mode == "ah" and ns.TK.IconReserve() or nil,
         defaultOrder = function()
             local k = destKey()
             return ns.TK.Keys("name", "prof", "cost", "vendor", "zone", "side", "pnjBuy", "pnjSell", "where", "ah", "p" .. k, "q" .. k, "sales", "s" .. k,
@@ -295,6 +296,7 @@ function OUI.Build(parent, mode)
                 row.search:SetPoint("RIGHT", -2, 0)
                 row.add = W.AddButton(row, function(self) return self:GetParent().data.id end)
                 row.add:SetPoint("RIGHT", -22, 0)
+                row.iconX = { add = -22, closed = -2 }
             else
                 row.add = W.AddButton(row, function(self) return self:GetParent().data.id end)
                 row.add:SetPoint("RIGHT", -2, 0)
@@ -322,7 +324,7 @@ function OUI.Build(parent, mode)
         end,
         update = function(row, d)
             local info = U.ItemInfo(d.id)
-            if info then d.name = info.name else U.RequestItem(d.id) end
+            if info then d.name = info.name else ns.TK.NeedName(list, d.id) end
             local inst = U.ItemInstant(d.id)
             row.icon:SetTexture((info and info.icon) or (inst and inst.icon) or "Interface\\Icons\\INV_Misc_QuestionMark")
             local cells = row.cells
@@ -356,7 +358,7 @@ function OUI.Build(parent, mode)
             cells[16]:SetText(d.value and MK.DeltaText(d.value, true) or U.Color(U.colors.dim, "-"))
             for i, c in ipairs(cols) do if c.fmt and not c.hidden then cells[i]:SetText(c.fmt(d)) end end
             -- Loupe : seulement quand l'HDV est ouvert (0.19)
-            if row.search then row.search:SetShown(ns.Arbitrage.ahOpen and true or false) end
+            if row.search then row.search:SetShown(ns.Arbitrage.ahOpen and true or false); ns.TK.CompactIcons(row) end
             if row.go then
                 local valid = ns.Navigation.Validate(d.offer) and true or false
                 row.go:SetUsable(valid)
@@ -495,13 +497,8 @@ function OUI.Build(parent, mode)
     ns.RegisterEvent("BAG_UPDATE_DELAYED", updateOwned)
     ns.On("INVENTORY_CHANGED", updateOwned)
     ns.On("AUCTIONS_CHANGED", updateOwned)
-    -- Noms en cours de chargement (limité, sans recalcul).
-    local pendingRefresh = false
-    ns.RegisterEvent("GET_ITEM_INFO_RECEIVED", function()
-        if not page:IsVisible() or pendingRefresh then return end
-        pendingRefresh = true
-        C_Timer.After(0.5, function() pendingRefresh = false; if page:IsVisible() then list:Refresh() end end)
-    end)
+    -- Noms en cours de chargement : nouvel affichage seulement s'il en manquait (0.23)
+    ns.TK.WatchNames(page, list)
     -- Recalcul après une lecture complète des annonces (pas à chaque info reçue).
     ns.On("ARBITRAGE_CHANGED", function(reason)
         if reason == nil and computed and page:IsVisible() and not ns.Arbitrage.processing then page.Compute() end

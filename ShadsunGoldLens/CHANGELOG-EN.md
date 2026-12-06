@@ -2,6 +2,12 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.23.0 — December 6, 2026
+
+- **Anomalies: listing errors.** The cheapest listing holds at most 3 units and is at least 30 % below the next listing; your own listings are ignored; usual value is information only; **Depth** replaces confidence. Thresholds editable at the top of the tab; chat details for the 5 best.
+- AH panel: **Lists always last**, Anomalies just before.
+- **Item column** resizable, or **icon only**; **no mandatory column**; **movable Columns window**; icons packed to the right when the AH is closed; one-line headers; missing item names requested and shown without constant redraws.
+
 ## 0.22.0 — December 6, 2026
 
 - **Column layout** in every table: drag a header onto another to move it; drag its right edge to resize (double-click: original width); Columns window: **Column order** and **Default layout**.

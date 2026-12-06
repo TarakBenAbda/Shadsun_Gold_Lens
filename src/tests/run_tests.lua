@@ -149,7 +149,7 @@ local function installGlobals(opts)
         GetNumReplicateItems = function() return #M.listings end,
         GetReplicateItemInfo = function(i)
             local l = M.listings[i + 1]
-            return l.name or (M.items[l.id] and M.items[l.id].name) or "nom", 134400, l.count, 1, true, 1, 0, 0, 0, l.buyout, 0, false, nil, nil, nil, 0, l.id, true
+            return l.name or (M.items[l.id] and M.items[l.id].name) or "nom", 134400, l.count, 1, true, 1, 0, 0, 0, l.buyout, 0, false, nil, l.owner, nil, 0, l.id, true
         end,
     }
     _G.AuctionHouseFrame = M.CreateFrame("Frame", "AuctionHouseFrame", UIParent)
@@ -1134,8 +1134,8 @@ do
 
     -- --- Interface : menus déroulants ------------------------------------------------
     local fr = ShadsunGoldLensAuctionPanel
-    check("Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV, Listes et Anomalies (0.21)", #fr.tabs.buttons == 5 and fr.tabs.buttons[3].__text == "HDV » HDV"
-        and fr.tabs.buttons[4].__text == "Listes" and fr.tabs.buttons[5].__text:find("Anomalies", 1, true) == 1)
+    check("Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV, Anomalies, puis Listes en dernier (0.23)", #fr.tabs.buttons == 5 and fr.tabs.buttons[3].__text == "HDV » HDV"
+        and fr.tabs.buttons[4].__text:find("Anomalies", 1, true) == 1 and fr.tabs.buttons[5].__text == "Listes")
     fr.tabs:Find("forward"):Click()
     local fwd = fr.fwd
     fwd.Compute()
@@ -2197,7 +2197,8 @@ do
     check("Case décochée : « Zone » masquée, mémorisée, modèle personnalisé", not cs.IsShown("zone")
         and ns.settings.columns.opp_window.hidden.zone == true and cs.Preset() == nil)
     cs.Set("name", false)
-    check("Colonne verrouillée (Objet) : jamais masquée", cs.IsShown("name"))
+    check("Plus de colonne obligatoire : « Objet » peut être masquée (0.23)", not cs.IsShown("name"))
+    cs.Set("name", true)
     local vis = cs.Layout()
     local last = vis[#vis]
     check("Disposition : colonnes visibles avant la zone des icônes de ligne (0.16.1)", cs.reserve > 0 and last.vx + last.vw <= 812 - 14 - cs.reserve + 1,
@@ -2241,7 +2242,7 @@ do
         local cv = ccs.Layout()
         local cl = cv[#cv]
         check("HDV » HDV, modèle Standard (0.22) : achat, revente, repère ; rien sous les icônes « - », « + » et loupe",
-            ccs.IsShown("pA") and ccs.IsShown("sN") and ccs.IsShown("qH") and cl.vx + cl.vw <= 812 - 14 - ccs.reserve + 1 and ccs.reserve >= 60, (cl.vx + cl.vw) .. " / " .. ccs.reserve)
+            ccs.IsShown("pA") and ccs.IsShown("sN") and ccs.IsShown("qH") and cl.vx + cl.vw <= 812 - 14 - ccs.reserve + 1 and ccs.reserve >= 40, (cl.vx + cl.vw) .. " / " .. ccs.reserve)
         local nameCol = ccs.cols[1]
         check("Colonne « Objet » resserrée en premier, jamais sous 100 px", nameCol.vw >= 100,
             nameCol.vw .. " " .. cv[2].vw)
@@ -2701,33 +2702,34 @@ do
     local ns = boot({}, G, {})
     local AN, MK, U, W, A = ns.Anomalies, ns.Market, ns.U, ns.W, ns.Arbitrage
     local function L(list) local t = {} for _, x in ipairs(list) do t[#t + 1] = { u = x[1] / x[2], c = x[2], b = x[1] } end return t end
-    local base = { rate = 0.05, depUnit = 0, dropNext = 0.5, dropUsual = 0.4 }
+    local base = { rate = 0.05, depUnit = 0, dropNext = 0.3, maxUnits = 3 }
     local function o(extra) local t = {} for k, v in pairs(base) do t[k] = v end for k, v in pairs(extra or {}) do t[k] = v end return t end
-    -- 1 annonce à 10 pc, puis 100, 105, 110 pc ; habituel 100 pc, 2 ventes/j
-    local r = AN.Analyze(L({ { 10, 1 }, { 100, 1 }, { 105, 1 }, { 110, 1 } }), o({ usual = 100, spd = 2 }))
-    check("Anomalie : 10 pc contre 100 pc (suivant et habituel) → revente 99 pc, confiance haute",
-        r and r.low == 10 and r.next == 100 and r.resale == 99 and r.conf == 3 and r.pctNext == 90, r and r.resale)
+    -- 0.23 : erreur de mise en vente — 1 annonce à 10 pc, puis 100, 105, 110 pc
+    local r = AN.Analyze(L({ { 10, 1 }, { 100, 1 }, { 105, 1 }, { 110, 1 } }), o())
+    check("Erreur de mise en vente : 1 u. à 10 pc, suivante 100 pc → revente 99 pc, profondeur 3",
+        r and r.low == 10 and r.next == 100 and r.resale == 99 and r.depth == 3 and r.pctNext == 90, r and r.resale)
     check("Gain net = 99 − commission 5 pc (arrondie au-dessus) − 10 = 84 pc", r and r.gain == 84 and r.qty == 1, r and r.gain)
-    -- Paliers : 2 annonces basses (10 et 20 pc), 4 normales à 100 pc
-    r = AN.Analyze(L({ { 20, 1 }, { 10, 1 }, { 100, 1 }, { 100, 1 }, { 101, 1 }, { 102, 1 } }), o({ usual = 100, spd = 3 }))
+    -- Paliers : 2 annonces basses (10 et 20 pc), puis 100 pc
+    r = AN.Analyze(L({ { 20, 1 }, { 10, 1 }, { 100, 1 }, { 100, 1 }, { 101, 1 }, { 102, 1 } }), o())
     check("Paliers : les deux annonces sous la marche sont comptées (2 u.)", r and r.lowN == 2 and r.qty == 2 and r.low == 10, r and r.lowN)
-    -- Pas de marche : marché régulier
-    check("Prix réguliers (10, 11, 12, 13) : pas d'anomalie", AN.Analyze(L({ { 10, 1 }, { 11, 1 }, { 12, 1 }, { 13, 1 } }), o()) == nil)
-    -- Marche de 40 % seulement (seuil 50 %)
-    check("Écart de 40 % avec l'annonce suivante : sous le seuil de 50 %", AN.Analyze(L({ { 60, 1 }, { 100, 1 }, { 100, 1 } }), o()) == nil)
-    -- Habituel connu mais pas assez bas : 50 pc contre habituel 60 pc
-    check("Prix bas mais à moins de 40 % sous l'habituel : écarté", AN.Analyze(L({ { 50, 1 }, { 200, 1 }, { 200, 1 } }), o({ usual = 60 })) == nil)
-    -- Revente plafonnée à 110 % de l'habituel
-    r = AN.Analyze(L({ { 10, 1 }, { 500, 1 }, { 500, 1 } }), o({ usual = 100, spd = 2 }))
-    check("Revente plafonnée à 110 % de l'habituel (500 → 110 pc), confiance moyenne (suivant éloigné)",
-        r and r.resale == 110 and r.conf == 2 and AN.Reason(r):find("éloignée", 1, true) ~= nil, r and r.resale)
-    -- Majorité d'annonces basses : c'est le marché, pas une anomalie
-    check("Plus d'annonces basses que d'annonces normales : écarté", AN.Analyze(L({ { 10, 1 }, { 10, 1 }, { 10, 1 }, { 100, 1 } }), o()) == nil)
-    -- Habituel inconnu : confiance basse avec 2 annonces
-    r = AN.Analyze(L({ { 10, 1 }, { 100, 1 } }), o())
-    check("Habituel inconnu, 2 annonces : confiance basse, raison « habituel inconnu »", r and r.conf == 1 and AN.Reason(r):find("habituel inconnu", 1, true) ~= nil)
+    check("Prix réguliers (10, 11, 12, 13) : pas d'erreur", AN.Analyze(L({ { 10, 1 }, { 11, 1 }, { 12, 1 }, { 13, 1 } }), o()) == nil)
+    check("Écart de 25 % : sous le seuil de 30 %", AN.Analyze(L({ { 75, 1 }, { 100, 1 }, { 100, 1 } }), o()) == nil)
+    check("Écart de 35 % : retenu (seuil 30 %)", AN.Analyze(L({ { 65, 1 }, { 100, 1 }, { 100, 1 } }), o()) ~= nil)
+    -- Unités : un lot de 20 au prix bas n'est pas une erreur
+    check("Lot de 20 unités au prix bas : écarté (3 au plus)", AN.Analyze(L({ { 200, 20 }, { 100, 1 }, { 100, 1 } }), o()) == nil)
+    check("Unités max. 0 = sans limite : le lot de 20 est retenu", AN.Analyze(L({ { 200, 20 }, { 100, 1 }, { 100, 1 } }), o({ maxUnits = 0 })) ~= nil)
+    -- La valeur habituelle n'est plus une règle
+    r = AN.Analyze(L({ { 10, 1 }, { 500, 1 }, { 500, 1 } }), o({ usual = 100 }))
+    check("Valeur habituelle : simple information (revente 499 pc, pas de plafond)", r and r.resale == 499 and r.usual == 100, r and r.resale)
+    -- Suivant isolé : profondeur 1
+    r = AN.Analyze(L({ { 10, 1 }, { 100, 1 }, { 300, 1 } }), o())
+    check("Suivant isolé : profondeur 1, raison « suivant isolé »", r and r.depth == 1 and AN.Reason(r):find("suivant isolé", 1, true) ~= nil, r and AN.Reason(r))
+    -- Vos propres annonces ignorées
+    local Lm = L({ { 10, 1 }, { 100, 1 }, { 100, 1 } })
+    Lm[1].mine = true
+    check("Votre annonce à bas prix : ignorée", AN.Analyze(Lm, o()) == nil)
     -- Dépôt compté
-    r = AN.Analyze(L({ { 10, 1 }, { 100, 1 }, { 100, 1 } }), o({ usual = 100, spd = 2, depUnit = 6 }))
+    r = AN.Analyze(L({ { 10, 1 }, { 100, 1 }, { 100, 1 } }), o({ depUnit = 6 }))
     check("Dépôt de 6 pc retiré du gain (84 → 78 pc)", r and r.gain == 78, r and r.gain)
 
     -- Lecture des annonces → analyse en tranches, enregistrement, alerte
@@ -2754,7 +2756,9 @@ do
     local variantFalse = false
     for _, x in ipairs(last and last.list or {}) do if x.id == 25 then variantFalse = true end end
     check("Variante à suffixe chère : pas comparée à l'objet de base (pas de fausse anomalie)", not variantFalse)
-    check("Ligne de chat : « Anomalies : 1 annonce(s) anormalement basse(s) »", printed[#printed] and printed[#printed]:find("Anomalies : 1 annonce", 1, true) ~= nil, printed[#printed])
+    local alertLine = printed[#printed - 1] or ""
+    check("Chat : « Erreurs de mise en vente : 1 », puis le détail (lien, quantité, prix, gain)", alertLine:find("Erreurs de mise en vente : 1", 1, true) ~= nil
+        and (printed[#printed] or ""):find("1 u. à", 1, true) ~= nil, alertLine .. " / " .. tostring(printed[#printed]))
     check("Résultats gardés dans ShadsunGoldLensGlobal (par royaume et par HDV)", G.anomalies or ShadsunGoldLensGlobal.anomalies)
     U.Print = oldPrint
 
@@ -2766,11 +2770,11 @@ do
     local ap = fr.anom
     check("Tableau Anomalies : 1 ligne, loupe affichée (HDV ouvert)", #ap.list.data == 1 and ap.list.rows[1].search:IsShown(), #ap.list.data)
     check("Résumé : nombre d'anomalies et seuils", strip(ap.status:GetText() or ""):find("1 anomalie(s)", 1, true) ~= nil
-        and strip(ap.thresholds:GetText() or ""):find("Seuils : 50 %", 1, true) ~= nil, strip(ap.status:GetText() or ""))
-    -- Filtre de colonne : Confiance
-    ap.colFilters.Set("conf", { op = "in", set = { ["3"] = true } })
+        and strip(ap.thresholds:GetText() or ""):find("Règle : 3 unité(s) au plus, 30 %", 1, true) ~= nil, strip(ap.thresholds:GetText() or ""))
+    -- Filtre de colonne : Profondeur au moins 5
+    ap.colFilters.Set("depth", { op = "ge", a = 5 })
     ap.Refresh()
-    check("Filtre « Confiance : Haute » appliqué au tableau Anomalies", #ap.list.data == (water.conf == 3 and 1 or 0))
+    check("Filtre de colonne « Profondeur au moins 5 » appliqué au tableau Anomalies", #ap.list.data == 0)
     ap.colFilters.ClearAll(); ap.Refresh()
 
     -- Fenêtre principale : dernier scan de chaque HDV
@@ -2925,23 +2929,23 @@ do
     local realm = U.Realm()
     r[realm] = r[realm] or {}
     r[realm][key] = { time = now, total = 10, list = {
-        { id = 159, low = 2, next = 100, qty = 1, gain = 80, spend = 2, conf = 1, why = "next,nousual", pctNext = 98, n = 2, lowN = 1 },
-        { id = 2589, low = 5, next = 100, qty = 2, gain = 50, spend = 10, conf = 3, why = "next,usual", pctNext = 95, pctUsual = 90, n = 6, lowN = 1 },
-        { id = 7005, low = 9, next = 90, qty = 1, gain = 40, spend = 9, conf = 2, why = "next,usual", pctNext = 90, pctUsual = 85, n = 5, lowN = 1 },
+        { id = 159, low = 2, next = 100, qty = 1, gain = 80, spend = 2, depth = 1, why = "next,units,isolated", pctNext = 98, n = 2, lowN = 1 },
+        { id = 2589, low = 5, next = 100, qty = 2, gain = 50, spend = 10, depth = 4, why = "next,units", pctNext = 95, n = 6, lowN = 1 },
+        { id = 7005, low = 9, next = 90, qty = 1, gain = 40, spend = 9, depth = 2, why = "next,units", pctNext = 90, n = 5, lowN = 1 },
     } }
     ns.DB.G.anomalies = r
     ap.Refresh(false)
     local ids = {}
     for _, d in ipairs(ap.list.data) do ids[#ids + 1] = d.id end
-    check("Anomalies : tri par gain, confiance basse en bas (2589, 7005, puis 159)", table.concat(ids, ",") == "2589,7005,159", table.concat(ids, ","))
-    check("Meilleurs gains surlignés (hors confiance basse)", ap.list.data[1].top and ap.list.data[2].top and not ap.list.data[3].top)
+    check("Anomalies : tri par gain, suivant isolé en bas (2589, 7005, puis 159)", table.concat(ids, ",") == "2589,7005,159", table.concat(ids, ","))
+    check("Meilleurs gains surlignés (hors suivant isolé)", ap.list.data[1].top and ap.list.data[2].top and not ap.list.data[3].top)
     local nameCol
     for _, c in ipairs(ap.columns.Layout()) do if c.key == "name" then nameCol = c end end
     check("Anomalies : colonne Objet lisible (au moins 100 px), plus de colonnes comprimées", nameCol and nameCol.vw >= 100, nameCol and nameCol.vw)
-    ap.state.minConf = 2
+    ap.state.minDepth = 2
     ap.Refresh(false)
-    check("Filtre « Confiance : moyenne ou haute » : 2 lignes", #ap.list.data == 2)
-    ap.state.minConf = 1
+    check("Filtre « Profondeur : 2 ou plus » : 2 lignes", #ap.list.data == 2)
+    ap.state.minDepth = 1
     ap.freeze:SetChecked(true); ap.freeze.__scripts.OnClick(ap.freeze)
     ns.Fire("ANOMALIES_CHANGED")
     check("Liste figée : nouveaux résultats signalés, liste inchangée", ap.state.newPending and strip(ap.status:GetText() or ""):find("Actualiser", 1, true) ~= nil)
@@ -2955,6 +2959,90 @@ do
     check("Pendant l'analyse : la liste ne bouge pas", sets2 == 0)
     ap.list.SetData = orig2
     check("Aucune erreur interne (bloc v0.22.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
+end
+
+-- =============================================================================
+-- 13f. v0.23.0 : colonne Objet redimensionnable ou icône seule, aucune colonne
+--      obligatoire, fenêtre « Colonnes » déplaçable, icônes serrées, erreurs
+--      de mise en vente (seuils dans l'onglet, vos annonces ignorées)
+-- =============================================================================
+do
+    local G = {}
+    local ns = boot({}, G, {})
+    local MK, W, U, A, AN = ns.Market, ns.W, ns.U, ns.Arbitrage, ns.Anomalies
+    check("Réglages par défaut : écart 30 %, 3 unités au plus", ns.settings.anomalies.dropNext == 30 and ns.settings.anomalies.maxUnits == 3)
+    ns.UI.Show("opp")
+    local opp = ns.UI.pages.opp
+    opp.SetDirection("reverse")
+    local rv = opp.reverse
+    local cs = rv.columns
+    local nameCell
+    for i, c in ipairs(cs.cols) do if c.key == "name" then nameCell = rv.header.cells[i] end end
+    check("Colonne « Objet » : poignée de largeur (0.23)", nameCell and nameCell.grip ~= nil)
+    rv.header.onResize("name", 120)
+    local nc
+    for _, c in ipairs(cs.Layout()) do if c.key == "name" then nc = c end end
+    check("« Objet » à 120 px : largeur gardée, la place restante va aux autres colonnes", nc and nc.vw == 120, nc and nc.vw)
+    cs.ResetLayout()
+    -- Icône seule
+    cs.Menu(rv.columnsButton)
+    local m = cs.menu
+    m.iconOnly:SetChecked(true); m.iconOnly.__scripts.OnClick(m.iconOnly)
+    for _, c in ipairs(cs.Layout()) do if c.key == "name" then nc = c end end
+    check("« Objet : icône seule » : colonne réduite à l'icône, nom masqué", nc and nc.vw <= 30 and nc.iconOnly, nc and nc.vw)
+    m.iconOnly:SetChecked(false); m.iconOnly.__scripts.OnClick(m.iconOnly)
+    -- Fenêtre déplaçable : position gardée après un déplacement
+    m.__scripts.OnDragStop(m)
+    m:Hide()
+    m:ClearAllPoints(); m:SetPoint("CENTER", UIParent, "CENTER", 123, 0)
+    cs.Menu(rv.columnsButton)
+    check("Fenêtre « Colonnes » déplaçable : elle reste où vous l'avez posée", m.userMoved and m.__point and m.__point[4] == 123)
+    m:Hide()
+    -- Aucune colonne obligatoire
+    cs.Set("gainUnit", false)
+    check("« Gain / u. » peut être masquée (plus de colonne obligatoire)", not cs.IsShown("gainUnit"))
+    cs.ResetLayout()
+    -- Icônes serrées et zone réservée selon la loupe
+    A.ahOpen = false
+    cs.Apply()
+    local r42 = cs.reserve
+    A.ahOpen = true
+    cs.Apply()
+    check("Zone des icônes : 42 px HDV fermé, 62 px HDV ouvert (loupe)", r42 == 42 and cs.reserve == 62, r42 .. " / " .. cs.reserve)
+    A.ahOpen = false
+
+    -- Erreurs de mise en vente : vos annonces ignorées, seuils modifiables dans l'onglet
+    M.listings = { { id = 159, count = 1, buyout = 2, owner = UnitName("player") }, { id = 159, count = 1, buyout = 100 }, { id = 159, count = 1, buyout = 101 },
+        { id = 2589, count = 1, buyout = 60 }, { id = 2589, count = 1, buyout = 100 }, { id = 2589, count = 1, buyout = 100 } }
+    ns.settings.anomalies.minGain = 0.0001
+    M.FireEvent("AUCTION_HOUSE_SHOW")
+    M.RunTimers()
+    A.ReadReplicate(true)
+    M.RunTimers()
+    local key = MK.Current()
+    local ids = {}
+    for _, x in ipairs(AN.Last(key).list) do ids[x.id] = true end
+    check("Votre annonce à 2 pc : ignorée ; étoffe à 60 pc contre 100 pc (40 %) : retenue", not ids[159] and ids[2589])
+    local fr = ShadsunGoldLensAuctionPanel
+    fr.tabs:Find("anom"):Click()
+    local ap = fr.anom
+    ap.dropEdit:SetText("50")
+    ap.dropEdit.__scripts.OnEnterPressed(ap.dropEdit)
+    M.RunTimers()
+    ids = {}
+    for _, x in ipairs(AN.Last(key).list) do ids[x.id] = true end
+    check("Écart min. 50 % saisi dans l'onglet : réglage enregistré, analyse relancée (étoffe écartée)", ns.settings.anomalies.dropNext == 50 and not ids[2589])
+    ns.settings.anomalies.dropNext = 30
+    check("Onglet Anomalies : HDV ouvert, « + » à côté de la loupe ; HDV fermé, « + » au bord droit",
+        (function()
+            local row = ap.list.rows[1]
+            row.search:SetShown(true); ns.TK.CompactIcons(row)
+            local open = row.add.__point and row.add.__point[2]
+            row.search:SetShown(false); ns.TK.CompactIcons(row)
+            local closed = row.add.__point and row.add.__point[2]
+            return open == -22 and closed == -2
+        end)())
+    check("Aucune erreur interne (bloc v0.23.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
 end
 
 -- =============================================================================

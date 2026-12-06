@@ -138,10 +138,10 @@ ns.UI.RegisterTab("options", "Paramètres", function(page)
         "LEFT", 370)
     note2:SetPoint("TOPLEFT", 424, yy - 4)
     -- Anomalies (0.21) : annonces anormalement basses du scan de l'HDV
-    heading(calc, TR("Anomalies (scan de l'HDV)"), 420, -214)
+    heading(calc, TR("Anomalies : erreurs de mise en vente"), 420, -214)
     local nums3 = {
-        { TR("Écart avec l'annonce suivante (%)"), "dropNext", 10, 95 },
-        { TR("Écart avec la valeur habituelle (%)"), "dropUsual", 0, 95 },
+        { TR("Écart minimal avec l'annonce suivante (%)"), "dropNext", 5, 95 },
+        { TR("Unités maximales au prix bas (0 = sans limite)"), "maxUnits", 0, 1000 },
         { TR("Gain net minimal (po)"), "minGain", 0, 100000 },
     }
     yy = -240

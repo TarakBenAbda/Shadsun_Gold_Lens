@@ -5,14 +5,15 @@
 --      repérées dans la lecture des annonces (scan complet de l'HDV), pour
 --      les racheter et les remettre en vente sur le même HDV.
 --
---      Règles (seuils dans Paramètres › Calculs) :
---       - le prix unitaire le plus bas est au moins 50 % sous l'annonce
---         suivante (première « marche » des prix triés) ;
---       - et, si la valeur habituelle (14 jours, application) est connue,
---         au moins 40 % sous cette valeur.
---      Toutes les annonces sous la marche (paliers) sont comptées. Revente
---      conseillée : juste sous l'annonce suivante, plafonnée à 110 % de la
---      valeur habituelle. Gain net = revente − commission − dépôt − achat.
+--      Règle (0.23) : « erreur de mise en vente ». L'annonce la moins chère
+--      porte peu d'unités (3 au plus, réglable) et son prix unitaire est au
+--      moins 30 % (réglable) sous l'annonce suivante. Le marché étant liquide,
+--      l'annonce suivante donne le vrai prix ; la valeur habituelle ne sert
+--      plus de règle (simple information). Vos propres annonces (vos
+--      personnages du serveur) sont ignorées.
+--      Revente conseillée : 1 pc sous l'annonce suivante. Gain net = revente −
+--      commission − dépôt − achat. Profondeur : nombre d'annonces à moins de
+--      10 % du prix suivant (1 = « suivant isolé », prix de revente moins sûr).
 --      Armes et armures : chaque variante à suffixe (« … de l'aigle ») est
 --      comparée à elle-même (nom complet de l'annonce).
 --      Lecture seule : l'achat reste manuel, jamais automatique.
@@ -25,7 +26,8 @@ local AN = {}
 ns.Anomalies = AN
 
 AN.CHUNK = 400              -- objets analysés par image / items per frame
-AN.RESALE_CAP = 1.10        -- revente plafonnée à 110 % de la valeur habituelle
+AN.DEPTH_PCT = 0.10         -- profondeur : annonces à moins de 10 % du prix suivant
+AN.ALERT_LINES = 5          -- lignes de chat détaillées à la fin de l'analyse
 AN.running = false
 AN.progress = nil           -- { done, total }
 AN.partial = nil            -- résultats en cours d'analyse / in-progress results
@@ -33,8 +35,8 @@ AN.partial = nil            -- résultats en cours d'analyse / in-progress resul
 local function cfg()
     local s = ns.settings and ns.settings.anomalies or {}
     return {
-        dropNext = (tonumber(s.dropNext) or 50) / 100,
-        dropUsual = (tonumber(s.dropUsual) or 40) / 100,
+        dropNext = (tonumber(s.dropNext) or 30) / 100,
+        maxUnits = math.floor(tonumber(s.maxUnits) or 3),
         minGain = math.floor((tonumber(s.minGain) or 1) * 10000 + 0.5),
     }
 end
@@ -59,28 +61,30 @@ end
 
 -- -----------------------------------------------------------------------------
 -- Calcul pur, testable hors jeu / pure computation
--- L : { { u = prix unitaire, c = quantité, b = prix total }, ... }
--- o : { usual, rate, depUnit, dropNext, dropUsual, spd }
+-- L : { { u = prix unitaire, c = quantité, b = prix total, mine = vrai }, ... }
+-- o : { rate, depUnit, dropNext, maxUnits (0 = sans limite), usual, spd }
 -- Retourne nil, raison ou un résultat.
 -- -----------------------------------------------------------------------------
 function AN.Analyze(L, o)
+    -- Vos annonces ne comptent ni comme erreur ni comme prix suivant
+    local M = {}
+    for _, x in ipairs(L) do if not x.mine then M[#M + 1] = x end end
+    L = M
     local n = #L
     if n < 2 then return nil, "few" end
     table.sort(L, function(a, b) return a.u < b.u end)
-    -- Marche : L[k] au moins dropNext sous L[k + 1], avec au moins
-    -- autant d'annonces normales que d'annonces basses (sinon c'est le marché).
-    local k
-    local maxLow = math.floor(n / 2)
-    -- La marche la plus haute retenue : paliers bas (10 pc, 20 pc) puis prix normal.
-    for i = 1, math.min(n - 1, math.max(1, maxLow)) do
+    -- Marche : L[k] au moins dropNext sous L[k + 1], avec au plus maxUnits
+    -- unités sous la marche (paliers bas compris). La plus haute marche retenue.
+    local maxU = o.maxUnits or 3
+    local k, units = nil, 0
+    for i = 1, n - 1 do
+        units = units + L[i].c
+        if maxU > 0 and units > maxU then break end
         if L[i].u <= L[i + 1].u * (1 - o.dropNext) + 1e-9 then k = i end
     end
     if not k then return nil, "nogap" end
-    local low, nextU, usual = L[1].u, L[k + 1].u, o.usual
-    if usual and L[k].u > usual * (1 - o.dropUsual) + 1e-9 then return nil, "usual" end
-    -- Revente conseillée : 1 pc sous l'annonce suivante, plafonnée près de l'habituel
+    local low, nextU = L[1].u, L[k + 1].u
     local resale = math.floor(nextU) - 1
-    if usual then resale = math.min(resale, math.floor(usual * AN.RESALE_CAP)) end
     if resale <= L[k].u then return nil, "resale" end
     local gain, qty, spend, deals = 0, 0, 0, 0
     for i = 1, k do
@@ -90,39 +94,29 @@ function AN.Analyze(L, o)
         if net > 0 then gain, qty, spend, deals = gain + net, qty + x.c, spend + x.b, deals + 1 end
     end
     if gain <= 0 then return nil, "gain" end
+    -- Profondeur : annonces au prix suivant (à 10 % près) / depth at the next price
+    local depth = 0
+    for i = k + 1, n do if L[i].u <= nextU * (1 + AN.DEPTH_PCT) + 1e-9 then depth = depth + 1 end end
     local r = {
-        low = math.floor(low + 0.5), next = math.floor(nextU + 0.5), usual = usual, resale = resale,
-        gain = gain, qty = qty, spend = spend, deals = deals, lowN = k, n = n,
+        low = math.floor(low + 0.5), next = math.floor(nextU + 0.5), usual = o.usual, resale = resale,
+        gain = gain, qty = qty, spend = spend, deals = deals, lowN = k, n = n, depth = depth,
         roi = spend > 0 and (gain / spend * 100) or nil, spd = o.spd,
         pctNext = math.floor((1 - low / nextU) * 100 + 0.5),
-        pctUsual = usual and math.floor((1 - low / usual) * 100 + 0.5) or nil,
     }
-    -- Confiance / confidence
-    local normalN = n - k
-    if usual then
-        local coherent = nextU >= usual * 0.6 and nextU <= usual * 1.6
-        if coherent and normalN >= 2 and (o.spd or 0) >= 0.5 then r.conf = 3
-        else r.conf = 2 end
-    else
-        r.conf = (normalN >= 3 and low <= nextU * 0.35) and 2 or 1
-    end
-    -- Raison : codes traduits à l'affichage (changement de langue possible)
-    local why = { "next" }
-    why[#why + 1] = r.pctUsual and "usual" or "nousual"
-    if usual and not (nextU >= usual * 0.6 and nextU <= usual * 1.6) then why[#why + 1] = "far" end
-    if normalN < 2 then why[#why + 1] = "few" end
-    if not o.spd or o.spd < 0.5 then why[#why + 1] = "slow" end
+    local why = { "next", "units" }
+    if depth < 2 then why[#why + 1] = "isolated" end
     r.why = table.concat(why, ",")
     return r
 end
-
-AN.CONF = { [3] = "Haute", [2] = "Moyenne", [1] = "Basse" }
 
 -- Texte de la raison / reason text
 function AN.Reason(r)
     local out = {}
     for code in tostring(r.why or ""):gmatch("[^,]+") do
         if code == "next" then out[#out + 1] = string.format(TR("%d %% sous l'annonce suivante"), r.pctNext or 0)
+        elseif code == "units" then out[#out + 1] = string.format(TR("%d unité(s) au prix bas"), r.qty or 0)
+        elseif code == "isolated" then out[#out + 1] = TR("suivant isolé : prix de revente moins sûr")
+        -- Codes des versions 0.21-0.22 (résultats enregistrés) / older codes
         elseif code == "usual" then out[#out + 1] = string.format(TR("%d %% sous l'habituel"), r.pctUsual or 0)
         elseif code == "nousual" then out[#out + 1] = TR("habituel inconnu")
         elseif code == "far" then out[#out + 1] = TR("annonce suivante éloignée de l'habituel")
@@ -147,14 +141,14 @@ local function evalItem(id, it, key, rate, c, snap, out)
         local g = it.gear and it.names and it.names[i] or ""
         local L = groups[g]
         if not L then L = {}; groups[g] = L end
-        L[#L + 1] = { u = it.buyouts[i] / it.counts[i], c = it.counts[i], b = it.buyouts[i] }
+        L[#L + 1] = { u = it.buyouts[i] / it.counts[i], c = it.counts[i], b = it.buyouts[i], mine = it.mine and it.mine[i] or nil }
     end
     for name, L in pairs(groups) do
-        -- Variante à suffixe : valeur habituelle inconnue (celle de l'objet de base)
+        -- Variante à suffixe : indicateurs de l'objet de base non applicables
         local variant = (name ~= "" and info and name ~= info.name) and name or nil
         if name ~= "" and not info then variant = name end
-        local r = AN.Analyze(L, { usual = (not variant) and usual or nil, rate = rate, depUnit = depUnit,
-            dropNext = c.dropNext, dropUsual = c.dropUsual, spd = (not variant) and spd or nil })
+        local r = AN.Analyze(L, { rate = rate, depUnit = depUnit, dropNext = c.dropNext, maxUnits = c.maxUnits,
+            usual = (not variant) and usual or nil, spd = (not variant) and spd or nil })
         if r and r.gain >= c.minGain then
             r.id, r.key, r.variant = id, key, variant
             out[#out + 1] = r
@@ -163,12 +157,13 @@ local function evalItem(id, it, key, rate, c, snap, out)
 end
 
 -- Lance l'analyse (appelée à la fin de la lecture des annonces).
-function AN.Start(items, key, readAt, total)
+function AN.Start(items, key, readAt, total, silent)
     if not items or not key then return false end
     local ids = {}
     for id in pairs(items) do ids[#ids + 1] = id end
     table.sort(ids)
     local c = cfg()
+    AN.lastCfg = c.dropNext .. ":" .. c.maxUnits .. ":" .. c.minGain
     local rate = ns.Market.Rate(key)
     local snap = ns.Market.Snap(key)
     local out = {}
@@ -197,7 +192,7 @@ function AN.Start(items, key, readAt, total)
             local r = store(true)
             r[key] = { time = readAt, total = total, list = out }
             AN.running, AN.progress, AN.partial = false, nil, nil
-            AN.Alert(key, out)
+            if not silent then AN.Alert(key, out) end
             ns.Fire("ANOMALIES_CHANGED")
         end
     end
@@ -233,14 +228,38 @@ end
 function AN.Alert(key, list)
     local s = ns.settings and ns.settings.anomalies or {}
     if #list == 0 or s.alert == false then return end
-    local best = 0
-    for _, r in ipairs(list) do if r.gain > best then best = r.gain end end
-    U.Print(string.format(TR("Anomalies : %d annonce(s) anormalement basse(s) sur %s, gain net jusqu'à %s. Onglet « Anomalies » du panneau."),
-        #list, ns.Market.Label(key), U.Money(best, true)))
+    local sorted = {}
+    for _, r in ipairs(list) do sorted[#sorted + 1] = r end
+    table.sort(sorted, function(a, b) return a.gain > b.gain end)
+    U.Print(string.format(TR("Erreurs de mise en vente : %d sur %s, gain net jusqu'à %s. Onglet « Anomalies » du panneau."),
+        #list, ns.Market.Label(key), U.Money(sorted[1].gain, true)))
+    -- Détail des meilleures : lien de l'objet, quantité, prix, gain / best ones
+    for i = 1, math.min(AN.ALERT_LINES, #sorted) do
+        local r = sorted[i]
+        local info = U.ItemInfo(r.id)
+        local link = r.variant or (info and info.link) or (info and info.name) or (TR("objet n° ") .. r.id)
+        U.Print(string.format(TR("  %s : %d u. à %s (suivante %s), gain %s"), link, r.qty or 0,
+            U.Money(r.low, true), U.Money(r.next, true), U.Money(r.gain, true)))
+    end
     if s.sound ~= false and PlaySound then
         pcall(PlaySound, (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959)
     end
-    AN.lastAlert = { key = key, n = #list, best = best }
+    AN.lastAlert = { key = key, n = #list, best = sorted[1].gain }
+end
+
+-- Seuils changés dans les Paramètres : nouvelle analyse de la dernière lecture
+ns.On("SETTINGS_CHANGED", function()
+    local c = cfg()
+    if AN.lastCfg and AN.lastCfg ~= (c.dropNext .. ":" .. c.maxUnits .. ":" .. c.minGain) then AN.Rerun() end
+end)
+
+-- Relance l'analyse sur la dernière lecture (seuils changés, HDV ouvert) (0.23)
+function AN.Rerun()
+    local A = ns.Arbitrage
+    if A and A.live and A.liveKey and not A.processing and not AN.running then
+        return AN.Start(A.live.items, A.liveKey, A.live.time, A.live.total, true)
+    end
+    return false
 end
 
 -- Effacer les résultats d'un HDV / clear stored results

@@ -534,6 +534,39 @@ end
 -- Ordre d'affichage : après les colonnes de la stratégie, avant celles de l'objet
 TK.BLOCK_ORDER = { pnjBuy = 80, pnjSell = 80.1, pA = 81, qA = 81.1, sA = 81.2, pN = 82, qN = 82.1, sN = 82.2, pH = 83, qH = 83.1, sH = 83.2 }
 
+-- Noms d'objets pas encore reçus du jeu (« Objet n° 3186 ») : demande des
+-- lignes visibles, puis nouvel affichage (sans retri) quand ils arrivent (0.23).
+function TK.WatchNames(frame, list)
+    local pending = false
+    list.missingNames = false
+    ns.RegisterEvent("GET_ITEM_INFO_RECEIVED", function()
+        if pending or not list.missingNames or not frame:IsVisible() then return end
+        pending = true
+        C_Timer.After(0.5, function()
+            pending = false
+            list.missingNames = false
+            if frame:IsVisible() then list:Refresh() end
+        end)
+    end)
+end
+function TK.NeedName(list, id)
+    list.missingNames = true
+    U.RequestItem(id)
+end
+
+-- Icônes de ligne serrées à droite (0.23) : sans la loupe (HDV fermé), les
+-- boutons « - » / « + » prennent sa place. row.iconX = { add = x HDV ouvert, closed = x sinon }
+function TK.CompactIcons(row)
+    if not (row.add and row.iconX) then return end
+    local open = row.search and row.search:IsShown()
+    row.add:ClearAllPoints()
+    row.add:SetPoint("RIGHT", open and row.iconX.add or row.iconX.closed, 0)
+end
+-- Zone des icônes : 62 px HDV ouvert (loupe, « - », « + »), 42 px sinon
+function TK.IconReserve(open, closed)
+    return function() return (ns.Arbitrage and ns.Arbitrage.ahOpen) and (open or 62) or (closed or 42) end
+end
+
 -- Bandes au-dessus des en-têtes (0.22) : rôle et HDV d'un groupe de colonnes.
 local KCOLOR = { A = "alliance", H = "horde", N = "neutral" }
 function TK.RoleBand(role, key)

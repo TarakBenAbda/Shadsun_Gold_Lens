@@ -5,6 +5,8 @@
 --      lecture des annonces (Core/Anomalies.lua).
 --       - mode "ah" (panneau de l'HDV) : HDV ouvert, loupe de recherche ;
 --       - mode "window" (onglet Opportunités) : dernier scan de chaque HDV.
+--      0.23 : erreurs de mise en vente — seuils modifiables dans l'onglet,
+--      colonne Profondeur (annonces au prix suivant) au lieu de la confiance.
 --      0.22 : mises à jour comme HDV » PNJ (jamais pendant la lecture ou
 --      l'analyse ; « Figer la liste », « Actualiser »), filtres (catégorie,
 --      qualité, nom, gain, confiance, prix max., objets liés), colonnes par
@@ -24,7 +26,9 @@ NUI.KEYS = { "A", "N", "H" }
 
 local function dim(t) return U.Color(U.colors.dim, t) end
 local function money(v) return v and U.MoneyShort(v) or dim("-") end
-NUI.CONF_COLOR = { [3] = "good", [2] = "warn", [1] = "dim" }
+-- Profondeur : 1 annonce au prix suivant = suivant isolé (orange)
+local function depthColor(d) return (d.depth or 0) >= 2 and "good" or "warn" end
+NUI.DepthColor = depthColor
 
 local function makeCols(mode)
     local MK = ns.Market
@@ -51,10 +55,9 @@ local function makeCols(mode)
             end },
         { key = "roi", label = "Rentab.", w = 48, right = true,
             fmt = function(d) return d.roi and (math.floor(d.roi + 0.5) .. " %") or dim("-") end },
-        { key = "conf", label = "Confiance", w = 60,
-            tip = "Haute : valeur habituelle connue, annonce suivante cohérente, ventes régulières. Moyenne : un de ces points manque. Basse : valeur habituelle inconnue et peu d'annonces. Les lignes de confiance basse sont triées en bas.",
-            enum = { { 3, "Haute" }, { 2, "Moyenne" }, { 1, "Basse" } },
-            fmt = function(d) return U.Color(U.colors[NUI.CONF_COLOR[d.conf] or "dim"], TR(AN.CONF[d.conf] or "?")) end },
+        { key = "depth", label = "Profondeur", w = 62, right = true,
+            tip = "Nombre d'annonces à moins de 10 % du prix suivant. 1 = suivant isolé : le prix de revente est moins sûr ; ces lignes sont triées en bas.",
+            fmt = function(d) return U.Color(U.colors[depthColor(d)], tostring(d.depth or "?")) end },
         { key = "reason", label = "Raison", w = 150,
             tip = "Détail de la détection ; aussi dans l'infobulle de l'icône.",
             fmt = function(d) return dim(AN.Reason(d)) end },
@@ -65,31 +68,31 @@ local function makeCols(mode)
             enumGet = function(d) return d.key end,
             fmt = function(d) return MK.ColorLabel(d.key, true) end })
     end
-    local ORDER = { name = 1, hdv = 2, low = 3, qty = 4, next = 5, usual = 6, spd = 7, resale = 8, gain = 9, roi = 10, conf = 11, reason = 12 }
+    local ORDER = { name = 1, hdv = 2, low = 3, qty = 4, next = 5, depth = 6, usual = 7, spd = 8, resale = 9, gain = 10, roi = 11, reason = 12 }
     ns.TK.AddCommonCols(cols, ORDER)
     for _, c in ipairs(cols) do c.order = ORDER[c.key] end
     return cols
 end
 
 NUI.PRESETS = {
-    { "ess", "Essentiel", { "name", "hdv", "low", "next", "resale", "gain", "conf" } },
-    { "std", "Standard", { "name", "hdv", "low", "qty", "next", "usual", "spd", "resale", "gain", "roi", "conf" } },
+    { "ess", "Essentiel", { "name", "hdv", "low", "qty", "next", "gain" } },
+    { "std", "Standard", { "name", "hdv", "low", "qty", "next", "depth", "spd", "resale", "gain", "roi" } },
     { "all", "Complet" },
 }
-NUI.ORDER = { "name", "hdv", "low", "qty", "next", "usual", "spd", "resale", "gain", "roi", "conf", "reason" }
+NUI.ORDER = { "name", "hdv", "low", "qty", "next", "depth", "usual", "spd", "resale", "gain", "roi", "reason" }
 function NUI.Bands()
     local TK = ns.TK
     local map = TK.Band({}, { TR("Annonces basses"), U.colors.good }, { "low", "qty" })
-    TK.Band(map, { TR("Marché"), U.colors.text }, { "next", "usual", "spd" })
+    TK.Band(map, { TR("Marché"), U.colors.text }, { "next", "depth", "usual", "spd" })
     return TK.Band(map, { TR("Revente"), U.colors.title }, { "resale", "gain", "roi" })
 end
 
--- Tri : les lignes de confiance basse restent en bas, sauf tri par la confiance.
+-- Tri : les lignes au suivant isolé restent en bas, sauf tri par la profondeur.
 function NUI.SinkLow(rows, sorter)
     local k = sorter.Keys()
-    if k[1] and k[1][1] == "conf" then return end
+    if k[1] and k[1][1] == "depth" then return end
     local hi, lo = {}, {}
-    for _, d in ipairs(rows) do if d.conf == 1 then lo[#lo + 1] = d else hi[#hi + 1] = d end end
+    for _, d in ipairs(rows) do if (d.depth or 0) < 2 then lo[#lo + 1] = d else hi[#hi + 1] = d end end
     wipe(rows)
     for _, d in ipairs(hi) do rows[#rows + 1] = d end
     for _, d in ipairs(lo) do rows[#rows + 1] = d end
@@ -105,7 +108,7 @@ function NUI.Build(parent, mode, rowsCount)
     page:SetSize(WIDTH, 146 + rowsCount * 20)
     local rows = {}
     local list, header
-    local state = { frozen = false, newPending = false, minGain = nil, maxPrice = nil, minConf = 1 }
+    local state = { frozen = false, newPending = false, minGain = nil, maxPrice = nil, minDepth = 1 }
     local filt = ns.Filters.New()
     local extra = ns.TK.NewExtra(false)
     page.state = state
@@ -125,41 +128,62 @@ function NUI.Build(parent, mode, rowsCount)
     freeze:SetPoint("RIGHT", refreshBtn, "LEFT", -96, 0)
     page.freeze = freeze
 
-    -- --- Ligne 2 : gain min., confiance min., prix max., total ------------------
-    local gl = W.Text(page, "GameFontNormalSmall", TR("Gain min. (po) :"))
-    gl:SetPoint("TOPLEFT", 0, -34)
-    local gainEdit = W.Edit(page, 50, function(self)
-        state.minGain = U.ParseMoney(self:GetText())
-        self:SetText(state.minGain and U.Dec(state.minGain / 10000) or "")
-        page.Refresh(false)
-    end)
-    gainEdit:SetPoint("LEFT", gl, "RIGHT", 8, 0)
+    -- --- Ligne 2 : seuils de détection (modifiables ici) et filtres ----------------
+    -- Écart minimal et unités maximales : réglages de la détection (Paramètres ›
+    -- Calculs), appliqués tout de suite à la dernière lecture si l'HDV est ouvert.
+    local function numEdit(label, w, get, set, anchor, gap)
+        local l = W.Text(page, "GameFontNormalSmall", label)
+        if anchor then l:SetPoint("LEFT", anchor, "RIGHT", gap or 14, 0) else l:SetPoint("TOPLEFT", 0, -34) end
+        local e = W.Edit(page, w, function(self) set(self:GetText()); self:SetText(get()) end)
+        e:SetPoint("LEFT", l, "RIGHT", 6, 0)
+        e:SetText(get())
+        e.Refresh = function(self) if not self:HasFocus() then self:SetText(get()) end end
+        return e
+    end
+    local function setting(key, v, minV, maxV)
+        v = U.ParseNumber(v)
+        if not v then return end
+        ns.settings.anomalies[key] = math.min(maxV, math.max(minV, v))
+        ns.Fire("SETTINGS_CHANGED")
+    end
+    local dropEdit = numEdit(TR("Écart min. (%) :"), 36, function() return U.Dec(ns.settings.anomalies.dropNext or 30) end,
+        function(v) setting("dropNext", v, 5, 95) end)
+    page.dropEdit = dropEdit
+    local unitsEdit = numEdit(TR("Unités max. :"), 36, function() return U.Dec(ns.settings.anomalies.maxUnits or 3) end,
+        function(v) setting("maxUnits", math.floor(U.ParseNumber(v) or 3), 0, 1000) end, dropEdit)
+    page.unitsEdit = unitsEdit
+    local gainEdit = numEdit(TR("Gain min. (po) :"), 44, function() return state.minGain and U.Dec(state.minGain / 10000) or "" end,
+        function(v) state.minGain = U.ParseMoney(v); page.Refresh(false) end, unitsEdit, 18)
     page.gainEdit = gainEdit
-    local confDrop = W.Dropdown(page, 190, TR("Confiance : "), function()
-        return state.minConf == 3 and TR("haute") or (state.minConf == 2 and TR("moyenne ou haute") or TR("toutes"))
-    end, function()
-        return { { text = TR("toutes"), value = 1, checked = state.minConf == 1 },
-            { text = TR("moyenne ou haute"), value = 2, checked = state.minConf == 2 },
-            { text = TR("haute"), value = 3, checked = state.minConf == 3 } }
-    end, function(v) state.minConf = v; page.Refresh(false) end, TR("Niveau de confiance minimal des lignes affichées."))
-    confDrop:SetPoint("LEFT", gainEdit, "RIGHT", 16, 0)
-    page.confDrop = confDrop
-    local pl = W.Text(page, "GameFontNormalSmall", TR("Prix max. (po) :"))
-    pl:SetPoint("LEFT", confDrop, "RIGHT", 16, 0)
-    local priceEdit = W.Edit(page, 50, function(self)
-        state.maxPrice = U.ParseMoney(self:GetText())
-        self:SetText(state.maxPrice and U.Dec(state.maxPrice / 10000) or "")
-        page.Refresh(false)
-    end)
-    priceEdit:SetPoint("LEFT", pl, "RIGHT", 8, 0)
+    local priceEdit = numEdit(TR("Prix max. (po) :"), 44, function() return state.maxPrice and U.Dec(state.maxPrice / 10000) or "" end,
+        function(v) state.maxPrice = U.ParseMoney(v); page.Refresh(false) end, gainEdit)
     page.priceEdit = priceEdit
-    -- Gain si toutes les lignes affichées sont réalisées / total of shown rows
+    local depthDrop = W.Dropdown(page, 140, TR("Profondeur : "), function()
+        return state.minDepth == 3 and TR("3 ou plus") or (state.minDepth == 2 and TR("2 ou plus") or TR("toutes"))
+    end, function()
+        return { { text = TR("toutes"), value = 1, checked = state.minDepth == 1 },
+            { text = TR("2 ou plus"), value = 2, checked = state.minDepth == 2 },
+            { text = TR("3 ou plus"), value = 3, checked = state.minDepth == 3 } }
+    end, function(v) state.minDepth = v; page.Refresh(false) end, TR("Nombre minimal d'annonces au prix suivant (à 10 % près)."))
+    depthDrop:SetPoint("TOPRIGHT", -14, -32)
+    page.depthDrop = depthDrop
+    page.confDrop = depthDrop
+
+    -- --- Ligne 3 : catégorie, qualité, nom ; filtres d'objet ----------------------
+    local fbar = ns.Filters.Bar(page, filt, function() page.Refresh(false) end, { 220, 160, 170 })
+    fbar:SetPoint("TOPLEFT", 0, -62)
+    page.filters = fbar
+    local extraBtn = ns.TK.ExtraButton(page, extra, function() page.Refresh(false) end)
+    extraBtn:SetPoint("TOPRIGHT", -14, -62)
+    page.extraButton = extraBtn
+
+    -- --- Ligne 4 : total, règle ; colonnes / total, rule, columns ----------------------
     local totalBox = CreateFrame("Frame", nil, page)
-    totalBox:SetSize(190, 20)
-    totalBox:SetPoint("TOPRIGHT", -14, -34)
+    totalBox:SetSize(220, 20)
+    totalBox:SetPoint("TOPLEFT", 0, -92)
     totalBox:EnableMouse(true)
-    local totalText = W.Text(totalBox, "GameFontNormalSmall", "", "RIGHT", 190)
-    totalText:SetPoint("RIGHT", 0, 0)
+    local totalText = W.Text(totalBox, "GameFontNormalSmall", "", "LEFT", 220)
+    totalText:SetPoint("LEFT", 0, 0)
     totalText:SetWordWrap(false)
     page.totalText = totalText
     local totals = { gain = 0, spend = 0, n = 0 }
@@ -172,18 +196,8 @@ function NUI.Build(parent, mode, rowsCount)
         GameTooltip:Show()
     end)
     totalBox:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-    -- --- Ligne 3 : catégorie, qualité, nom ; filtres d'objet ----------------------
-    local fbar = ns.Filters.Bar(page, filt, function() page.Refresh(false) end, { 220, 160, 170 })
-    fbar:SetPoint("TOPLEFT", 0, -62)
-    page.filters = fbar
-    local extraBtn = ns.TK.ExtraButton(page, extra, function() page.Refresh(false) end)
-    extraBtn:SetPoint("TOPRIGHT", -14, -62)
-    page.extraButton = extraBtn
-
-    -- --- Ligne 4 : seuils, colonnes / thresholds, columns -----------------------------
-    local thr = W.Text(page, "GameFontDisableSmall", "", "LEFT", WIDTH - 110)
-    thr:SetPoint("TOPLEFT", 0, -96)
+    local thr = W.Text(page, "GameFontDisableSmall", "", "LEFT", WIDTH - 340)
+    thr:SetPoint("LEFT", totalBox, "RIGHT", 8, 0)
     thr:SetWordWrap(false)
     page.thresholds = thr
 
@@ -201,7 +215,7 @@ function NUI.Build(parent, mode, rowsCount)
         header:Update(sorter.Keys())
     end
     local cs = W.ColumnSet(tableKey, cols, { width = WIDTH - 14, locked = { name = true, gain = true },
-        presets = NUI.PRESETS, default = "std", iconPad = 20, reserve = 46,
+        presets = NUI.PRESETS, default = "std", iconPad = 20, reserveFn = ns.TK.IconReserve(),
         defaultOrder = function() return NUI.ORDER end, bands = NUI.Bands })
     page.columns = cs
     cs.sorter = sorter
@@ -219,7 +233,7 @@ function NUI.Build(parent, mode, rowsCount)
     list = W.List(page, WIDTH, {
         rows = rowsCount, rowHeight = 20,
         create = function(row)
-            -- Pastille de confiance : filet de couleur à gauche de la ligne
+            -- Pastille de profondeur : filet de couleur à gauche de la ligne
             row.conf = row:CreateTexture(nil, "ARTWORK")
             row.conf:SetSize(3, 16)
             row.conf:SetPoint("LEFT", -6, 0)
@@ -248,6 +262,7 @@ function NUI.Build(parent, mode, rowsCount)
             row.search:SetPoint("RIGHT", -2, 0)
             row.add = W.AddButton(row, function(self) return self:GetParent().data.id end)
             row.add:SetPoint("RIGHT", -22, 0)
+            row.iconX = { add = -22, closed = -2 }
             ns.TK.RowClick(row, function(self) ns.UI.ShowItem(self.data.id) end)
             ns.TK.IconTip(row, function(self)
                 local d = self.data
@@ -255,7 +270,7 @@ function NUI.Build(parent, mode, rowsCount)
                 GameTooltip:SetItemByID(d.id)
                 if d.variant then GameTooltip:AddLine(TR("Variante : ") .. d.variant, 1, 0.82, 0) end
                 GameTooltip:AddLine(" ")
-                GameTooltip:AddDoubleLine(TR("Confiance"), TR(AN.CONF[d.conf] or "?"), 1, 0.82, 0, 1, 1, 1)
+                GameTooltip:AddDoubleLine(TR("Profondeur"), string.format(TR("%d annonce(s) au prix suivant"), d.depth or 0), 1, 0.82, 0, 1, 1, 1)
                 GameTooltip:AddLine(AN.Reason(d), 0.63, 0.66, 0.71, true)
                 GameTooltip:AddLine(string.format(TR("%d annonce(s) basse(s) sur %d · %d unité(s) · coût %s"),
                     d.lowN or 0, d.n or 0, d.qty or 0, U.Money(d.spend or 0, true)), 0.5, 0.9, 0.6, true)
@@ -267,20 +282,22 @@ function NUI.Build(parent, mode, rowsCount)
         end,
         update = function(row, d)
             local info = U.ItemInfo(d.id)
-            if info then d.name = info.name end
+            if info then d.name = info.name else ns.TK.NeedName(list, d.id) end
             local inst = U.ItemInstant(d.id)
             row.icon:SetTexture((info and info.icon) or (inst and inst.icon) or "Interface\\Icons\\INV_Misc_QuestionMark")
-            local r, g, b = U.HexColor(U.colors[NUI.CONF_COLOR[d.conf] or "dim"])
+            local r, g, b = U.HexColor(U.colors[depthColor(d)])
             row.conf:SetColorTexture(r, g, b, 0.9)
             row.top:SetShown(d.top and true or false)
             local cells = row.cells
             cells[1]:SetText(U.QualityName(d.id, d.variant or d.name or ns.Data.names[d.id]) or (TR("Objet n° ") .. d.id))
             for i, c in ipairs(cols) do if c.fmt and not c.hidden then cells[i]:SetText(c.fmt(d)) end end
             row.search:SetShown(A.ahOpen and true or false)
+            ns.TK.CompactIcons(row)
         end,
     })
     list:SetPoint("TOPLEFT", 0, -146)
     page.list = list
+    ns.TK.WatchNames(page, list)
     cs.Bind(header, list, 20)
     ns.TK.BindFilters(header, list, cf, cs, sorter, function() page.Refresh(true) end)
     cs.Apply()
@@ -315,13 +332,13 @@ function NUI.Build(parent, mode, rowsCount)
         status:SetText(table.concat(parts, " · ") .. tail)
         if state.newPending then refreshBtn:LockHighlight() else refreshBtn:UnlockHighlight() end
         local c = AN.Config()
-        thr:SetText(string.format(TR("Seuils : %d %% sous l'annonce suivante, %d %% sous l'habituel, gain net d'au moins %s (Paramètres › Calculs)."),
-            math.floor(c.dropNext * 100 + 0.5), math.floor(c.dropUsual * 100 + 0.5), U.Money(c.minGain, true))
-            .. cf.Note(#list.data))
+        thr:SetText(string.format(TR("Règle : %d unité(s) au plus, %d %% sous l'annonce suivante, gain net d'au moins %s."),
+            c.maxUnits, math.floor(c.dropNext * 100 + 0.5), U.Money(c.minGain, true)) .. cf.Note(#list.data))
+        dropEdit:Refresh(); unitsEdit:Refresh()
     end
 
     local function emptyText()
-        if ns.Filters.Active(filt) or state.minGain or state.maxPrice or state.minConf > 1 or ns.TK.ExtraCount(extra) > 0 then
+        if ns.Filters.Active(filt) or state.minGain or state.maxPrice or state.minDepth > 1 or ns.TK.ExtraCount(extra) > 0 then
             return TR("Aucune ligne avec ces filtres.")
         end
         return mode == "ah" and TR("Aucune anomalie. Lisez les annonces (scan complet) : l'analyse se fait à la fin de la lecture.")
@@ -340,16 +357,16 @@ function NUI.Build(parent, mode, rowsCount)
                 d.key = key
                 d.name = d.name or ns.Data.names[d.id]
                 ns.TK.FillItem(d)
-                if (d.conf or 1) >= state.minConf and (not state.minGain or d.gain >= state.minGain)
+                if (d.depth or 1) >= state.minDepth and (not state.minGain or d.gain >= state.minGain)
                     and (not state.maxPrice or d.low <= state.maxPrice) and not ns.TK.IsIgnored(d.id)
                     and ns.Filters.Match(filt, d.id, d.variant or d.name) and ns.TK.MatchExtra(extra, d) then
                     rows[#rows + 1] = d
                 end
             end
         end
-        -- Trois meilleurs gains (hors confiance basse) / best three gains
+        -- Trois meilleurs gains (hors suivant isolé) / best three gains
         local best = {}
-        for _, d in ipairs(rows) do if d.conf ~= 1 then best[#best + 1] = d end end
+        for _, d in ipairs(rows) do if (d.depth or 0) >= 2 then best[#best + 1] = d end end
         table.sort(best, function(a, b) return a.gain > b.gain end)
         for i = 1, math.min(3, #best) do best[i].top = true end
         sortRows()

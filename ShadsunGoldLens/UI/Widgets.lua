@@ -733,6 +733,7 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
         h:SetPoint("LEFT", c.x, 0)
         local fs = W.Text(h, "GameFontNormalSmall", c.label, c.right and "RIGHT" or "LEFT", c.w)
         fs:SetPoint(c.right and "RIGHT" or "LEFT", c.right and -10 or 0, 0)
+        fs:SetWordWrap(false)   -- libellé sur une seule ligne (« Qté A ») (0.23)
         if c.right then fs:SetWidth(c.w - 10) end
         h.text = fs
         local arrow = h:CreateTexture(nil, "OVERLAY")
@@ -794,7 +795,7 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
             h:SetScript("OnLeave", function(self) bar:ColorCell(self); GameTooltip:Hide() end)
         end
         -- Poignée de largeur au bord droit de l'en-tête (0.22) / width grip
-        if c.key and not c.flex then
+        if c.key then
             local g = CreateFrame("Button", nil, h)
             g:SetSize(7, 20)
             g:SetPoint("RIGHT", h, "RIGHT", 3, 0)
@@ -910,6 +911,7 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
                 h:ClearAllPoints()
                 h:SetPoint("LEFT", c.vx, 0)
                 h.text:SetWidth(c.right and (c.vw - (h.idx:IsShown() and 18 or 10)) or c.vw)
+                h.text:SetShown(not c.iconOnly)   -- « Objet » en icône seule (0.23)
             end
         end
         self:DrawBands()
@@ -968,6 +970,8 @@ W.FLEX_MIN = 100
 function W.ColumnSet(tableKey, cols, opts)
     local cs = { key = tableKey, cols = cols, opts = opts, binds = {} }
     ns.settings.columns = ns.settings.columns or {}
+    -- 0.23 : plus aucune colonne obligatoire ; toutes peuvent être masquées.
+    opts.locked = nil
     -- Zone réservée à droite pour les icônes des lignes (« - », « + », loupe) :
     -- l'espace laissé par la disposition d'origine (colonnes avec x).
     -- Avant 0.16.1, les colonnes occupaient toute la largeur et passaient sous les icônes.
@@ -1074,16 +1078,19 @@ function W.ColumnSet(tableKey, cols, opts)
     -- Disposition par défaut : modèle par défaut, ordre et largeurs d'origine
     function cs.ResetLayout()
         local st = store()
-        st.order, st.widths = nil, nil
+        st.order, st.widths, st.iconOnly = nil, nil, nil
         cs.ApplyPreset(opts.default)
     end
     function cs.IsCustomLayout()
         local st = store()
-        return st.order ~= nil or (st.widths ~= nil and next(st.widths) ~= nil) or st.preset ~= opts.default
+        return st.order ~= nil or (st.widths ~= nil and next(st.widths) ~= nil) or st.preset ~= opts.default or st.iconOnly ~= nil
     end
     -- Disposition : positions et largeurs des colonnes visibles
     function cs.Layout()
-        store()
+        local st = store()
+        -- Zone des icônes de ligne selon celles réellement affichées (0.23 :
+        -- sans la loupe, HDV fermé, l'espace revient aux colonnes).
+        if opts.reserveFn then cs.reserve = opts.reserveFn() end
         local order = cs.Ordered()
         local bandMap = opts.bands and opts.bands() or {}
         for _, c in ipairs(cols) do c.band = bandMap[c.key] end
@@ -1093,11 +1100,16 @@ function W.ColumnSet(tableKey, cols, opts)
         local flexCut = 0
         for _, c in ipairs(order) do
             c.hidden = not cs.IsShown(c.key)
-            c.uw = cs.Width(c)
+            -- « Objet » en icône seule : nom au survol de l'icône (0.23)
+            c.iconOnly = (c.key == "name" and st.iconOnly) and true or nil
+            c.userW = (not c.iconOnly) and st.widths and st.widths[c.key] and true or nil
+            c.uw = c.iconOnly and ((opts.iconPad or 20) + 4) or cs.Width(c)
+            c.extraW = nil
             if not c.hidden then
                 vis[#vis + 1] = c
                 sum = sum + c.uw + COL_GAP
-                if c.flex then flex = c end
+                -- Largeur choisie à la main : la colonne ne s'étire plus (0.23)
+                if c.flex and not c.userW and not c.iconOnly then flex = c end
             end
         end
         local extra = avail - sum
@@ -1115,9 +1127,19 @@ function W.ColumnSet(tableKey, cols, opts)
             scale = math.max(0.5, (avail - COL_GAP * #vis - fixed) / math.max(1, sum - COL_GAP * #vis - (flex and flex.uw or 0)))
             extra = 0
         end
+        -- Place restante sans colonne extensible : répartie entre les colonnes
+        -- dont la largeur n'a pas été choisie à la main (plus d'espace perdu).
+        if extra > 0 and not flex then
+            local base = 0
+            for _, c in ipairs(vis) do if not c.userW and not c.iconOnly then base = base + c.uw end end
+            if base > 0 then
+                for _, c in ipairs(vis) do if not c.userW and not c.iconOnly then c.extraW = math.floor(extra * c.uw / base) end end
+                extra = 0
+            end
+        end
         local x = start
         for _, c in ipairs(vis) do
-            local w = math.floor(c.uw * scale)
+            local w = math.floor(c.uw * scale) + (c.extraW or 0)
             if c == flex then w = c.uw + extra - flexCut end
             c.vx, c.vw = x, math.max(20, w)
             x = x + c.vw + COL_GAP
@@ -1130,7 +1152,7 @@ function W.ColumnSet(tableKey, cols, opts)
         for i, c in ipairs(cols) do
             local fs = row.cells and row.cells[i]
             if fs then
-                if c.hidden then
+                if c.hidden or c.iconOnly then
                     fs:Hide()
                 else
                     fs:Show()
@@ -1141,6 +1163,10 @@ function W.ColumnSet(tableKey, cols, opts)
                 end
             end
         end
+    end
+    if opts.reserveFn then
+        ns.On("AH_SHOW", function() cs.Apply() end)
+        ns.On("AH_CLOSED", function() cs.Apply() end)
     end
     function cs.Bind(header, list, pad, after)
         cs.binds[#cs.binds + 1] = { header = header, list = list, pad = pad, after = after }
@@ -1171,6 +1197,11 @@ function W.ColumnSet(tableKey, cols, opts)
             m:SetBackdropBorderColor(0.72, 0.58, 0.32, 1)
             m:EnableMouse(true)
             m:SetClampedToScreen(true)
+            -- Fenêtre déplaçable (0.23) : elle reste où vous la posez
+            m:SetMovable(true)
+            m:RegisterForDrag("LeftButton")
+            m:SetScript("OnDragStart", function(self) self:StartMoving() end)
+            m:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); self.userMoved = true end)
             local title = W.Text(m, "GameFontNormal", TR("Colonnes affichées"))
             title:SetPoint("TOPLEFT", 12, -10)
             local close = CreateFrame("Button", nil, m, "UIPanelCloseButton")
@@ -1329,7 +1360,22 @@ function W.ColumnSet(tableKey, cols, opts)
             local rightB = W.Button(m, TR("Vers la droite »"), 140, 20, function() if m.moveKey then cs.Move(m.moveKey, 1) end end)
             rightB:SetPoint("LEFT", left, "RIGHT", 6, 0)
             m.moveLeft, m.moveRight = left, rightB
-            y = y - 30
+            y = y - 28
+            -- « Objet » : icône seule (nom au survol) pour gagner de la place (0.23)
+            local hasName = false
+            for _, c in ipairs(cols) do if c.key == "name" then hasName = true end end
+            if hasName then
+                local io = W.Check(m, TR("Colonne « Objet » : icône seule (nom au survol de l'icône)"),
+                    function() return store().iconOnly and true or false end,
+                    function(v) store().iconOnly = v or nil; cs.Apply() end,
+                    TR("Affiche seulement l'icône de l'objet pour gagner de la place. Le nom reste dans l'infobulle de l'icône."))
+                io:SetPoint("TOPLEFT", 12, y)
+                io.label:SetWidth(ncol * colW - 60)
+                io.label:SetWordWrap(false)
+                m.iconOnly = io
+                y = y - 26
+            end
+            y = y - 4
             m:SetSize(math.max(360, px + 12, ncol * colW + 24), -y + 30)
             local hint = W.Text(m, "GameFontDisableSmall", TR("Glisser un en-tête sur un autre : déplacer ; glisser son bord droit : largeur."), "LEFT", ncol * colW)
             hint:SetPoint("BOTTOMLEFT", 12, 10)
@@ -1338,6 +1384,7 @@ function W.ColumnSet(tableKey, cols, opts)
                 for _, ck in ipairs(m.checks) do ck:SetChecked(cs.IsShown(ck.key)) end
                 for _, dd in ipairs(m.sortDrops) do dd:Refresh() end
                 m.moveDrop:Refresh()
+                if m.iconOnly then m.iconOnly:SetChecked(store().iconOnly and true or false) end
                 m.moveLeft:SetEnabled(m.moveKey ~= nil)
                 m.moveRight:SetEnabled(m.moveKey ~= nil)
                 m.resetLayout:SetEnabled(cs.IsCustomLayout())
@@ -1352,8 +1399,10 @@ function W.ColumnSet(tableKey, cols, opts)
             cs.menu = m
         end
         local m = cs.menu
-        m:ClearAllPoints()
-        m:SetPoint("TOPLEFT", anchor or UIParent, anchor and "BOTTOMLEFT" or "CENTER", 0, -2)
+        if not m.userMoved then
+            m:ClearAllPoints()
+            m:SetPoint("TOPLEFT", anchor or UIParent, anchor and "BOTTOMLEFT" or "CENTER", 0, -2)
+        end
         m:Show()
         m.Sync()
         return m

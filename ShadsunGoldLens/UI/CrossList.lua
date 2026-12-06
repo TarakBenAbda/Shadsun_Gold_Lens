@@ -243,6 +243,7 @@ function XUI.Build(parent, mode)
     for _, c in ipairs(cols) do c.order = ORDER[c.key]; if c.key == "name" then c.flex = true end end
     local cs = W.ColumnSet("cross_" .. (mode == "ah" and "ah" or "window"), cols, { width = layout.width - 14,
         locked = { name = true, realGain = true }, presets = XUI.MakePresets(function() return f.dir end), default = "std", iconPad = 20,
+        reserveFn = ns.TK.IconReserve(),
         defaultOrder = function()
             local b, s, r = XUI.RoleKeys(f.dir)
             local TK = ns.TK
@@ -314,6 +315,7 @@ function XUI.Build(parent, mode)
             row.search:SetPoint("RIGHT", -2, 0)
             row.add = W.AddButton(row, function(self) return self:GetParent().data.id end)
             row.add:SetPoint("RIGHT", -22, 0)
+            row.iconX = { add = -22, closed = -2 }
             -- Clic : fiche ; clic droit : menu (0.19).
             ns.TK.RowClick(row, function(self) ns.UI.ShowItem(self.data.id) end)
             -- Infobulle de l'objet (et détail de l'arbitrage) sur l'icône seulement ;
@@ -359,7 +361,7 @@ function XUI.Build(parent, mode)
         end,
         update = function(row, d)
             local info = U.ItemInfo(d.id)
-            if info then d.name = info.name end
+            if info then d.name = info.name else ns.TK.NeedName(list, d.id) end
             local inst = U.ItemInstant(d.id)
             row.icon:SetTexture((info and info.icon) or (inst and inst.icon) or "Interface\\Icons\\INV_Misc_QuestionMark")
             local c = row.cells
@@ -388,6 +390,7 @@ function XUI.Build(parent, mode)
             for i, col in ipairs(cols) do if col.fmt and not col.hidden then c[i]:SetText(col.fmt(d)) end end
             -- Loupe : seulement quand l'HDV est ouvert (0.19)
             row.search:SetShown(ns.Arbitrage.ahOpen and true or false)
+            ns.TK.CompactIcons(row)
             if row.avisHit then
                 local hidden = true
                 for _, col in ipairs(cols) do if col.key == "avisRank" then hidden = col.hidden end end
@@ -482,12 +485,8 @@ function XUI.Build(parent, mode)
     ns.RegisterEvent("BAG_UPDATE_DELAYED", updateOwned)
     ns.On("INVENTORY_CHANGED", updateOwned)
     ns.On("AUCTIONS_CHANGED", updateOwned)
-    local pendingRefresh = false
-    ns.RegisterEvent("GET_ITEM_INFO_RECEIVED", function()
-        if not page:IsVisible() or pendingRefresh then return end
-        pendingRefresh = true
-        C_Timer.After(0.5, function() pendingRefresh = false; if page:IsVisible() then list:Refresh() end end)
-    end)
+    -- Noms reçus du jeu : nouvel affichage seulement s'il en manquait (0.23)
+    ns.TK.WatchNames(page, list)
     page:SetScript("OnShow", function() page.Compute() end)
     page.Rows = function() return rows end
     sortRows()

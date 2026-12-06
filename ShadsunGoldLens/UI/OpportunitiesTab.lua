@@ -20,7 +20,7 @@ ns.UI.RegisterTab("opp", "Opportunités", function(root)
         { "forward", TR("PNJ » HDV"), TR("Acheter chez un marchand, revendre à l'HDV.") },
         { "reverse", TR("HDV » PNJ"), TR("Acheter à l'HDV, revendre à un marchand (prix de rachat du jeu).") },
         { "cross", TR("HDV » HDV"), TR("Acheter sur un HDV, revendre sur un autre HDV du serveur, d'après vos scans.") },
-        { "anom", TR("Anomalies"), TR("Annonces anormalement basses du dernier scan de chaque HDV (lecture des annonces à l'HDV).") },
+        { "anom", TR("Anomalies"), TR("Erreurs de mise en vente du dernier scan de chaque HDV (lecture des annonces à l'HDV).") },
     }, function() return direction end, function(v)
         direction = v
         for k, p in pairs(pages) do p:SetShown(k == v) end

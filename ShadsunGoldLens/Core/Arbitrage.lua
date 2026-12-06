@@ -243,6 +243,11 @@ function A.ReadReplicate(force)
     local marketKey = ns.Market and ns.Market.Current() or nil
     A.readingKey = marketKey
     local items, index, readAt = {}, 0, time()
+    -- Vos personnages du serveur : leurs annonces sont marquées (anomalies, 0.23)
+    local mine = {}
+    local rc = ns.Inventory and ns.Inventory.RealmChars and ns.Inventory.RealmChars()
+    for name in pairs(rc or {}) do mine[name] = true end
+    if UnitName then mine[UnitName("player") or "?"] = true end
     ns.Fire("ARBITRAGE_PROGRESS")
     local function step()
         if A.cancelRequested then
@@ -253,7 +258,7 @@ function A.ReadReplicate(force)
         end
         local last = math.min(index + speed().chunk, total) - 1
         for i = index, last do
-            local ok, name, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID =
+            local ok, name, _, count, _, _, _, _, _, _, buyout, _, _, _, owner, _, _, itemID =
                 pcall(C_AuctionHouse.GetReplicateItemInfo, i)
             if ok and itemID and type(buyout) == "number" and buyout > 0 and type(count) == "number" and count > 0 then
                 local it = items[itemID]
@@ -265,6 +270,10 @@ function A.ReadReplicate(force)
                 local n = #it.buyouts + 1
                 it.buyouts[n] = buyout
                 it.counts[n] = count
+                if owner and mine[owner] then
+                    it.mine = it.mine or {}
+                    it.mine[n] = true
+                end
                 -- Armes et armures : le nom complet distingue la version simple
                 -- des variantes à suffixe (« … de l'aigle »).
                 if it.gear then it.names[n] = name end

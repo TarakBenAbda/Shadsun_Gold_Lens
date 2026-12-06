@@ -1,5 +1,18 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.23.0 — 6 décembre 2026
+
+Application inchangée (1.9.3).
+
+- **Anomalies : erreurs de mise en vente.** Nouvelle règle : l'annonce la moins chère porte **3 unités au plus** et coûte **au moins 30 % de moins que l'annonce suivante**. Vos propres annonces sont ignorées. La valeur habituelle n'est plus une règle (simple information) et la confiance est remplacée par la **Profondeur** (annonces à moins de 10 % du prix suivant ; 1 = suivant isolé, trié en bas). Revente conseillée : 1 pc sous l'annonce suivante.
+- **Écart min. (%)** et **Unités max.** se changent directement en haut de l'onglet (aussi dans Paramètres › Calculs) ; avec l'HDV ouvert, l'analyse est refaite aussitôt. À la fin de l'analyse, le chat donne le détail des 5 meilleurs gains (lien, quantité, prix, annonce suivante, gain).
+- Panneau de l'HDV : onglet **Listes toujours en dernier**, Anomalies juste avant.
+- **Colonne Objet** redimensionnable comme les autres ; option **icône seule** (nom au survol) dans la fenêtre « Colonnes ». Avec une largeur choisie, la place restante va aux autres colonnes.
+- **Aucune colonne obligatoire** : toutes peuvent être masquées.
+- **Fenêtre « Colonnes » déplaçable** ; elle reste où vous l'avez posée.
+- **Espace récupéré** : HDV fermé, les boutons « - » / « + » prennent la place de la loupe et la zone réservée à droite rétrécit (42 px au lieu de 62).
+- En-têtes sur une seule ligne (« Qté A ») ; noms d'objets manquants (« Objet n° 3186 ») demandés au jeu et affichés dès leur arrivée, sans redessiner la liste en continu (HDV » HDV et PNJ » HDV ne se redessinent plus à chaque information reçue).
+
 ## 0.22.0 — 6 décembre 2026
 
 Application inchangée (1.9.3).

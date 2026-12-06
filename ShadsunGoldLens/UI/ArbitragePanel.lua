@@ -194,7 +194,8 @@ function AUI.Build(parent, rowsCount, opts)
         header:Update(sorter.Keys())
     end
     local cs = W.ColumnSet(opts.columnsKey or "arb", COLS, { width = AUI.WIDTH - 14, locked = { name = true, gainUnit = true },
-        presets = AUI.PRESETS, default = "std", iconPad = 20, defaultOrder = AUI.DefaultOrder, bands = AUI.Bands })
+        presets = AUI.PRESETS, default = "std", iconPad = 20, defaultOrder = AUI.DefaultOrder, bands = AUI.Bands,
+        reserveFn = ns.TK.IconReserve() })
     panel.columns = cs
     cs.sorter = sorter
     cs.onSort = function() sortRows(); list:SetData(rows, true) end
@@ -230,6 +231,7 @@ function AUI.Build(parent, rowsCount, opts)
             row.search:SetPoint("RIGHT", -2, 0)
             row.add = W.AddButton(row, function(self) return self:GetParent().data.id end)
             row.add:SetPoint("RIGHT", -22, 0)
+            row.iconX = { add = -22, closed = -2 }
             -- Clic : fiche ; clic droit : menu ; infobulle sur l'icône seulement (0.19)
             ns.TK.RowClick(row, function(self) ns.UI.ShowItem(self.data.id) end)
             ns.TK.IconTip(row, function(self)
@@ -249,7 +251,7 @@ function AUI.Build(parent, rowsCount, opts)
         end,
         update = function(row, d)
             local info = U.ItemInfo(d.id)
-            if info then d.name = info.name end
+            if info then d.name = info.name else ns.TK.NeedName(list, d.id) end
             local inst = U.ItemInstant(d.id)
             row.icon:SetTexture((info and info.icon) or (inst and inst.icon) or "Interface\\Icons\\INV_Misc_QuestionMark")
             local cells = row.cells
@@ -266,10 +268,12 @@ function AUI.Build(parent, rowsCount, opts)
             for i, c in ipairs(COLS) do if c.fmt and not c.hidden then cells[i]:SetText(c.fmt(d)) end end
             -- Loupe : seulement quand l'HDV est ouvert (0.19)
             row.search:SetShown(A.ahOpen and true or false)
+            ns.TK.CompactIcons(row)
         end,
     })
     list:SetPoint("TOPLEFT", 0, -146)
     panel.list = list
+    ns.TK.WatchNames(panel, list)
     cs.Bind(header, list, 20)
     ns.TK.BindFilters(header, list, cf, cs, sorter, function() panel.Refresh(true) end)
     cs.Apply()

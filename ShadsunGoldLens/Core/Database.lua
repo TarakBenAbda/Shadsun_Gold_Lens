@@ -39,7 +39,8 @@ DB.defaults = {
         minResaleQty = 2,          -- prix de revente porté par moins d'annonces : ignoré (0 = jamais) (0.19)
     },
     -- 0.21 : annonces anormalement basses (seuils en %, gain minimal en po)
-    anomalies = { dropNext = 50, dropUsual = 40, minGain = 1, alert = true, sound = true },
+    -- 0.23 : erreurs de mise en vente — écart avec l'annonce suivante (%), unités max. au prix bas
+    anomalies = { dropNext = 30, maxUnits = 3, minGain = 1, alert = true, sound = true },
     ah = { autoShow = true, speed = "normal", direction = "reverse", merchantBorder = true, borderColor = { 0.2, 1, 0.3 }, listBorder = true, listBorderColor = { 0.35, 0.65, 1 } },
     minimap = { hide = false, minimapPos = 205 },
     windows = {},
@@ -136,6 +137,13 @@ ns.OnInit(function()
     e.commissionNeutral = math.min(math.max(tonumber(e.commissionNeutral) or 15, 0), 50)
     e.repDiscount = math.min(math.max(tonumber(e.repDiscount) or 0, 0), 30)
     G.settings.tooltip.maxLines = math.min(math.max(tonumber(G.settings.tooltip.maxLines) or 9, 3), 20)
+    -- 0.23 : nouvelle règle des anomalies (écart 30 % par défaut au lieu de 50 %)
+    local an = G.settings.anomalies
+    if an and not an.v23 then
+        if an.dropNext == 50 then an.dropNext = 30 end
+        an.dropUsual = nil
+        an.v23 = true
+    end
 
     DB.migratedRows = migrateLegacy(G, C)
     C.schema = DB.SCHEMA
