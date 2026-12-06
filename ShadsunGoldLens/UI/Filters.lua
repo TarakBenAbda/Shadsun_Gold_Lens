@@ -90,20 +90,21 @@ end
 
 -- Menu de catégories / category menu items
 function F.CategoryItems(st)
-    local items = { { text = TR("Toutes les catégories"), value = "ALL", checked = not st.cats or #st.cats == 0 } }
+    local items = { W.MultiToggleItem(), { text = TR("Toutes les catégories"), value = "ALL", checked = not st.cats or #st.cats == 0 } }
+    local multi = W.IsMulti()
     for _, c in ipairs(ns.Categories.Tree()) do
         local cv = { class = c.class }
-        local node = { text = c.name, value = cv, checked = inCats(st, cv), keepOpen = true }
+        local node = { text = c.name, value = cv, checked = inCats(st, cv), keepOpen = multi }
         if #c.subs > 0 then
-            node.children = { { text = TR("Tout : ") .. c.name, value = cv, checked = inCats(st, cv), keepOpen = true } }
+            node.children = { { text = TR("Tout : ") .. c.name, value = cv, checked = inCats(st, cv), keepOpen = multi } }
             for _, s in ipairs(c.subs) do
                 local sv = { class = c.class, sub = s.sub }
-                local sn = { text = s.name, value = sv, checked = inCats(st, sv), keepOpen = true }
+                local sn = { text = s.name, value = sv, checked = inCats(st, sv), keepOpen = multi }
                 if #s.slots > 0 then
-                    sn.children = { { text = TR("Tout : ") .. s.name, value = sv, checked = inCats(st, sv), keepOpen = true } }
+                    sn.children = { { text = TR("Tout : ") .. s.name, value = sv, checked = inCats(st, sv), keepOpen = multi } }
                     for _, sl in ipairs(s.slots) do
                         local lv = { class = c.class, sub = s.sub, slot = sl.slot }
-                        sn.children[#sn.children + 1] = { text = sl.name, value = lv, checked = inCats(st, lv), keepOpen = true }
+                        sn.children[#sn.children + 1] = { text = sl.name, value = lv, checked = inCats(st, lv), keepOpen = multi }
                     end
                 end
                 node.children[#node.children + 1] = sn
@@ -123,9 +124,12 @@ function F.Bar(parent, st, onChange, widths)
     local cat = W.Dropdown(holder, widths[1], TR("Catégorie : "), function() return F.CatLabel(st, maxChars) end,
         function() return F.CategoryItems(st) end,
         function(v)
-            if v == "ALL" then st.cats = nil else F.ToggleCat(st, v) end
+            if v == W.MULTI then W.ToggleMulti(); return end
+            if v == "ALL" then st.cats = nil
+            elseif W.IsMulti() then F.ToggleCat(st, v)
+            else st.cats = { v } end            -- choix unique (par défaut)
             onChange()
-        end, TR("Catégories de l'hôtel des ventes : plusieurs choix possibles (cochez-les). Survolez une catégorie pour ses sous-catégories."))
+        end, TR("Catégories de l'hôtel des ventes. Survolez une catégorie pour ses sous-catégories. Cochez « Sélection multiple », en haut de la liste, pour en choisir plusieurs."))
     cat:SetPoint("TOPLEFT", 0, 0)
     local qOpts = { { "ALL", "Toutes" } }
     for _, o in ipairs(F.QUALITIES) do qOpts[#qOpts + 1] = { o[1], qualityName(o[1]), U.QualityHex(o[1]) } end

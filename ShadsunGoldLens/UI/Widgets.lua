@@ -557,18 +557,44 @@ function W.MultiText(set, opts, maxChars, allText)
     return txt
 end
 
+-- Mode de sélection (0.19.4) : choix unique par défaut ; la case « Sélection
+-- multiple », en tête de chaque liste, permet d'en cocher plusieurs (mémorisé).
+-- Selection mode: single choice by default; the "Multiple selection" box at the
+-- top of every list lets several be ticked (saved).
+W.MULTI = "__MULTI"
+function W.IsMulti() return ns.settings.display and ns.settings.display.multiSelect and true or false end
+function W.MultiToggleItem()
+    return { text = ns.T("Sélection multiple"), value = W.MULTI, checked = W.IsMulti(), keepOpen = true, color = ns.U.colors.title }
+end
+-- Bascule du mode, menu ouvert : les lignes déjà affichées suivent le nouveau mode.
+function W.ToggleMulti()
+    ns.settings.display.multiSelect = not W.IsMulti()
+    local multi = W.IsMulti()
+    local function apply(it)
+        if it.value ~= W.MULTI and it.value ~= "ALL" and it.value ~= nil then it.keepOpen = multi end
+        for _, c in ipairs(it.children or {}) do apply(c) end   -- sous-menus pas encore ouverts
+    end
+    for _, f in ipairs(W.Menu.levels or {}) do
+        for _, b in ipairs(f.buttons or {}) do if b.item then apply(b.item) end end
+    end
+end
+
 function W.MultiDropdown(parent, w, prefix, options, getSet, setSet, tipText, allText)
     local function opts() return type(options) == "function" and options() or options end
     local maxChars = math.max(6, math.floor((w - 30) / 6) - #(ns.T(prefix)))
     local b = W.Dropdown(parent, w, prefix, function() return W.MultiText(getSet(), opts(), maxChars, allText) end, function()
         local set = getSet()
-        local items = { { text = allText or ns.T("Tous"), value = "ALL", checked = not set or not next(set) } }
+        local multi = W.IsMulti()
+        local items = { W.MultiToggleItem(), { text = allText or ns.T("Tous"), value = "ALL", checked = not set or not next(set) } }
         for _, o in ipairs(opts()) do
-            items[#items + 1] = { text = ns.T(o[2]), value = o[1], checked = set and set[o[1]] or false, color = o[3], keepOpen = true }
+            items[#items + 1] = { text = ns.T(o[2]), value = o[1], checked = set and set[o[1]] or false, color = o[3], keepOpen = multi }
         end
         return items
     end, function(v)
+        if v == W.MULTI then W.ToggleMulti(); return end
         if v == "ALL" then setSet(nil); W.Menu.CloseAll(); return end
+        -- Choix unique : seule cette valeur, menu fermé
+        if not W.IsMulti() then setSet({ [v] = true }); return end
         local cur = getSet()
         local set = {}
         if cur then for k, on in pairs(cur) do set[k] = on end end

@@ -2,6 +2,10 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.19.4 — December 6, 2026
+
+- **Multi-choice lists** (Category, Vendor, Faction access, Verdict, Profession): **single choice by default** (one click selects and closes the list). A **Multiple selection** box at the top of each list: ticked, each click ticks or unticks a choice and the list stays open. The mode is saved for all these lists.
+
 ## 0.19.3 — December 6, 2026
 
 - **Sort**: one click on a header sorts one way, the next click the other way (in 0.19.0 the second click kept the descending order).

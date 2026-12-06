@@ -2,7 +2,7 @@
  Shadsun Gold Lens — tests hors jeu / offline tests
  Auteur : Tarak Ben Abda
 ======================================================================
-  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 24 ms · ≈ 554 Ko par HDV dans les SavedVariables
+  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 26 ms · ≈ 554 Ko par HDV dans les SavedVariables
 
   OK    Chargement complet de l'add-on (ordre du .toc, ADDON_LOADED, PLAYER_LOGIN)
   OK    Post-call d'infobulle enregistré une seule fois
@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.050 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.052 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -232,13 +232,18 @@
   OK    Qualité min. Rare : objet bleu accepté, objet blanc refusé
   OK    Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV et Listes
   OK    Menu Catégorie ouvert : « Recette » proposé
-  OK    Filtre « Recette » appliqué ; le menu reste ouvert (sélection multiple, 0.19)
+  OK    Case « Sélection multiple » en tête de liste, décochée par défaut (0.19.4)
+  OK    Choix unique (par défaut) : « Recette » appliqué, menu fermé
   OK    Libellé du filtre : « Catégorie : Recette »
+  OK    Choix unique : un autre choix remplace le premier (« Consommable » seule)
+  OK    Cocher « Sélection multiple » : mode mémorisé, menu ouvert
+  OK    Sélection multiple : décocher Consommable, cocher Recette, menu ouvert
   OK    Survol : sous-menu des sous-catégories (niveau 2)
   OK    Survol : sous-menu des emplacements (niveau 3)
   OK    Deux catégories cochées (Recette + Armure » Tissu » Tête) : « 2 catégories »
   OK    Décocher l'emplacement : de nouveau « Catégorie : Recette »
   OK    « Toutes les catégories » : sélection effacée, menu fermé
+  OK    Décocher « Sélection multiple » : retour au choix unique
   OK    Qualité choisie dans le menu : « Rare »
   OK    Molette : qualité suivante (Épique)
   OK    Clic droit : qualité précédente (Inhabituelle)
@@ -263,7 +268,7 @@
   OK    Autre serveur : aucun scan de « Forever » utilisé
   OK    Scans de plus de 30 jours supprimés au démarrage
   OK    Migrations v0.8.0 et v0.11.0 : infobulle portée de 9 à 12 lignes
-  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (24 ms)
+  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (26 ms)
   OK    Volume : mémoire des deux scans sous 3 Mo (1281 Ko)
   OK    Interface v0.8.0 : aucun caractère absent de la police du jeu
   OK    Aucune erreur interne (bloc v0.8.0)
@@ -510,8 +515,9 @@
   OK    Filtre « objets liés quand ramassés » : masqué par défaut dans PNJ » HDV
   OK    Correspondance des filtres : lié ramassé refusé, niveau 5 hors de 10-20, métier
   OK    Niveau requis min. 6 : la recette (niveau 5) disparaît ; bouton « Filtres (2) »
-  OK    Filtre Métier « Cuisine » (sélection multiple) : seules les recettes de cuisine
+  OK    Filtre Métier « Cuisine » (choix unique) : seules les recettes de cuisine, menu fermé
   OK    Vendeur : Alliance + Neutre cochés (libellé « Alliance, Neutre » ou « 2 choisis »)
+  OK    Mode choix unique rétabli
   OK    HDV » HDV hors de l'HDV : loupe masquée
   OK    HDV » HDV à l'HDV : loupe affichée
   OK    HDV » HDV : quantité et ventes/j de l'HDV d'achat, de revente et repère
@@ -545,4 +551,4 @@
   OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
   OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 540 réussis, 0 échoués
+Résultat : 546 réussis, 0 échoués

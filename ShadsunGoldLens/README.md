@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.19.3 — WoW Forever
+# Shadsun Gold Lens 0.19.4 — WoW Forever
 
 Created by Shadsun. A trading helper between vendors and auction houses (AH) for **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`), in three directions: buy from a vendor and resell at the AH, buy at the AH and sell to a vendor, and buy at one AH to resell at another (Alliance, Horde, neutral).
 
@@ -61,7 +61,7 @@ Available to both factions (medium confidence)
 Tabs: **Item**, **Lists**, **Opportunities** (Vendor » AH, AH » Vendor, AH » AH), **Markets**, **Settings**, **Database & diagnostics**. Window size: "-" / "+" / "100%" buttons at the top right (saved).
 
 - **Item**: search by ID, link (Shift+click) or name; **Ctrl+Alt+click** an item anywhere (bags, bank, loot, AH, chat, add-ons that handle modified clicks) or press the **"Search the hovered item"** key (game Options » Keybindings » AddOns) to open its sheet directly; "-" / "+" buttons for the active list; net profit banner; four cards (Vendor, your faction AH, neutral AH, other faction AH) with price, quantity listed, sales per day and profit if you resell there; owned count, **every vendor** (faction, zone, coordinates, price, stock, conditions, source), TomTom and Map buttons.
-- **Opportunities**: sortable, filterable tables (category, quality, name, vendor faction, faction access, AH data, zone, max buy, min profit, min ROI). **Refresh** recomputes with the latest prices. Category, Vendor, Faction access and Verdict accept **several choices** (tick them; the menu stays open). The **Filters** button adds required level, recipe profession and **Hide bind-on-pickup items** (on by default in Vendor » AH and AH » AH).
+- **Opportunities**: sortable, filterable tables (category, quality, name, vendor faction, faction access, AH data, zone, max buy, min profit, min ROI). **Refresh** recomputes with the latest prices. Category, Vendor, Faction access and Verdict: **one choice** by default; tick **Multiple selection** at the top of the list to choose several (the list then stays open; the mode is saved). The **Filters** button adds required level, recipe profession and **Hide bind-on-pickup items** (on by default in Vendor » AH and AH » AH).
 - **Markets**: one card per AH of the realm (listings, items, character, scan age, **Delete**), resale market, which AH this character's scans go to, your characters on the realm.
 
 ### Table columns and market indicators

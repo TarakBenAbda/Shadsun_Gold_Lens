@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.19.3 et application 1.9.3
+# Rapport de tests — Shadsun Gold Lens 0.19.4 et application 1.9.3
 
 Auteur : Tarak Ben Abda — 6 décembre 2026.
 
@@ -442,6 +442,7 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 | Métier requis lu dans l'infobulle (« Cuisine (50) requis » → Cuisine 50) ; niveau requis et niveau d'objet | réussi |
 | Colonnes par HDV : prix, quantité, ventes/j à la suite ; valeurs PNJ » HDV, HDV » HDV, HDV » PNJ ; masquées par défaut | réussi |
 | Tri sur 3 niveaux : clic, Maj+clic, rangs 1-2 affichés, liste « Ordre de tri », retour à un niveau | réussi |
+| 0.19.4 : listes à choix multiples — choix unique par défaut (un clic remplace et ferme) ; case « Sélection multiple » en tête de liste, mémorisée ; retour au choix unique | réussi |
 | 0.19.3 : clics successifs = décroissant, croissant, décroissant ; « Effacer les tris » (croix d'en-tête et fenêtre Colonnes) ; croix dans la zone des icônes (42 à 90 px libres selon le tableau) | réussi |
 | Infobulle sur l'icône seulement (plus sur la ligne) ; détail de l'avis sur la cellule Avis | réussi |
 | Clic droit : menu ; « Ignorer cet objet » retire la ligne ; rétablissement depuis les Paramètres | réussi |

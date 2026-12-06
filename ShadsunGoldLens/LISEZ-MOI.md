@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.19.3 — WoW Forever
+# Shadsun Gold Lens 0.19.4 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -77,8 +77,8 @@ Sous la barre, quatre onglets : **HDV » PNJ** (en haut à droite : **« Tout r�
 
 **Filtres communs à toutes les listes** :
 
-- **Catégorie** : même arbre que l'onglet « Acheter » de l'HDV — catégorie (Armes, Armure, Conteneur, Consommable, Artisanat, Recette…) » sous-catégorie » emplacement pour les armures (Tête, Torse…). Survolez une catégorie pour ouvrir ses sous-catégories. **Plusieurs choix possibles** : cochez autant de catégories que vous voulez (par exemple Armes et Armure), le menu reste ouvert ; **Toutes les catégories** efface la sélection. Les noms viennent du jeu. Seules les catégories présentes dans vos données sont proposées. Les recettes par profession se trouvent dans **Recette » Couture**, **Recette » Cuisine**…
-- **Vendeur**, **Exclusivité** (PNJ » HDV) et **Avis** (HDV » HDV) : sélection multiple, de la même façon. **Zone**, **Données** et **HDV** restent à choix unique (deux ou trois options qui s'excluent).
+- **Catégorie** : même arbre que l'onglet « Acheter » de l'HDV — catégorie (Armes, Armure, Conteneur, Consommable, Artisanat, Recette…) » sous-catégorie » emplacement pour les armures (Tête, Torse…). Survolez une catégorie pour ouvrir ses sous-catégories. Par défaut, **un seul choix** : cliquer sur une catégorie la sélectionne et ferme la liste. Pour en choisir **plusieurs** (par exemple Armes et Armure), cochez d'abord **Sélection multiple**, en tête de la liste : chaque clic coche ou décoche alors une catégorie et la liste reste ouverte. Ce mode est mémorisé et vaut pour toutes les listes concernées ; décochez-le pour revenir au choix unique. **Toutes les catégories** efface la sélection. Les noms viennent du jeu. Seules les catégories présentes dans vos données sont proposées. Les recettes par profession se trouvent dans **Recette » Couture**, **Recette » Cuisine**…
+- **Vendeur**, **Exclusivité** (PNJ » HDV), **Avis** (HDV » HDV) et **Métier** (bouton Filtres) : même fonctionnement (choix unique, ou plusieurs avec « Sélection multiple »). **Zone**, **Données** et **HDV** restent à choix unique (deux ou trois options qui s'excluent).
 - **Filtres** (bouton à côté de « Colonnes ») : **niveau requis** de … à …, **métier** des recettes (sélection multiple) et **Masquer les objets liés quand ramassés** (coché par défaut dans PNJ » HDV et HDV » HDV : ces objets ne peuvent pas être revendus à l'HDV). Le bouton indique le nombre de filtres actifs : « Filtres (2) ».
 - **Qualité min.** : Médiocre à Légendaire, en couleur.
 - **Nom de l'objet** : recherche pendant la frappe, sans tenir compte des majuscules ni des accents (« epee » trouve « Épée »).

@@ -1142,11 +1142,22 @@ do
     catBtn:Click()
     local recipeItem = W.Menu.Find("Recette")
     check("Menu Catégorie ouvert : « Recette » proposé", recipeItem ~= nil and W.Menu.levels[1]:IsShown())
+    check("Case « Sélection multiple » en tête de liste, décochée par défaut (0.19.4)",
+        W.Menu.levels[1].buttons[1].item.value == W.MULTI and not W.Menu.levels[1].buttons[1].check:IsShown())
     recipeItem:Click()
     local onlyRecipes = #fwd.list.data > 0
     for _, d in ipairs(fwd.list.data) do if ns.U.ItemInstant(d.id).classID ~= 9 then onlyRecipes = false end end
-    check("Filtre « Recette » appliqué ; le menu reste ouvert (sélection multiple, 0.19)", onlyRecipes and W.Menu.levels[1]:IsShown(), #fwd.list.data)
+    check("Choix unique (par défaut) : « Recette » appliqué, menu fermé", onlyRecipes and not W.Menu.levels[1]:IsShown(), #fwd.list.data)
     check("Libellé du filtre : « Catégorie : Recette »", strip(catBtn.__text or "") == "Catégorie : Recette", catBtn.__text)
+    catBtn:Click()
+    W.Menu.Find("Consommable"):Click()
+    check("Choix unique : un autre choix remplace le premier (« Consommable » seule)", strip(catBtn.__text or "") == "Catégorie : Consommable", catBtn.__text)
+    catBtn:Click()
+    W.Menu.Find("Sélection multiple"):Click()
+    check("Cocher « Sélection multiple » : mode mémorisé, menu ouvert", ns.settings.display.multiSelect == true and W.Menu.levels[1]:IsShown())
+    W.Menu.Find("Consommable"):Click()
+    W.Menu.Find("Recette"):Click()
+    check("Sélection multiple : décocher Consommable, cocher Recette, menu ouvert", strip(catBtn.__text or "") == "Catégorie : Recette" and W.Menu.levels[1]:IsShown(), catBtn.__text)
     W.Menu.CloseAll()
     catBtn:Click()
     local armorItem = W.Menu.Find("Armure")
@@ -1164,6 +1175,8 @@ do
     W.Menu.CloseAll()
     catBtn:Click(); W.Menu.Find("Toutes les catégories"):Click()
     check("« Toutes les catégories » : sélection effacée, menu fermé", strip(catBtn.__text or "") == "Catégorie : Toutes" and not W.Menu.levels[1]:IsShown(), catBtn.__text)
+    catBtn:Click(); W.Menu.Find("Sélection multiple"):Click(); W.Menu.CloseAll()
+    check("Décocher « Sélection multiple » : retour au choix unique", ns.settings.display.multiSelect == false)
     -- Sélecteur à choix fixes : menu, molette, clic droit
     local q = fwd.filters.quality
     q:Click()
@@ -1606,6 +1619,7 @@ do
     for _, r in ipairs(cp.list.rows) do if r.data and r.data.id == 159 then avisCell = r.cells[9] end end
     check("Colonne Avis : « Favorable » en vert", avisCell and strip(avisCell.__text) == "Favorable" and avisCell.__text:find("|c", 1, true) ~= nil)
     cp.avisSelector:Click()
+    W.Menu.Find("Sélection multiple"):Click()
     W.Menu.Find("Favorable"):Click()
     local onlyFav = #cp.list.data > 0
     for _, d in ipairs(cp.list.data) do if d.avis ~= "fav" then onlyFav = false end end
@@ -1615,6 +1629,7 @@ do
     for _, d in ipairs(cp.list.data) do if d.avis == "def" then favChk = false end end
     check("Filtre Avis à sélection multiple : Favorable + À vérifier (0.19)", favChk and strip(cp.avisSelector.__text or "") == "Avis : 2 choisis",
         #cp.list.data .. " " .. tostring(cp.avisSelector.__text))
+    W.Menu.Find("Sélection multiple"):Click()
     W.Menu.CloseAll()
     cp.avisSelector:Click()
     W.Menu.Find("Tous"):Click()
@@ -2429,16 +2444,17 @@ do
     cook:Click()
     local onlyCook = #fw.list.data > 0
     for _, d in ipairs(fw.list.data) do if d.profName ~= "Cuisine" then onlyCook = false end end
-    check("Filtre Métier « Cuisine » (sélection multiple) : seules les recettes de cuisine", onlyCook and W.Menu.levels[1]:IsShown(), #fw.list.data)
-    W.Menu.CloseAll()
+    check("Filtre Métier « Cuisine » (choix unique) : seules les recettes de cuisine, menu fermé", onlyCook and not W.Menu.levels[1]:IsShown(), #fw.list.data)
     win.prof:Click(); W.Menu.Find("Tous"):Click()
     win:Hide()
     -- Filtres à sélection multiple : vendeur, exclusivité
     fw.sideFilter:Click()
+    W.Menu.Find("Sélection multiple"):Click()
     W.Menu.Find("Alliance"):Click(); W.Menu.Find("Neutre"):Click()
     check("Vendeur : Alliance + Neutre cochés (libellé « Alliance, Neutre » ou « 2 choisis »)",
         (strip(fw.sideFilter:GetText()) == "Vendeur : Alliance, Neutre" or strip(fw.sideFilter:GetText()) == "Vendeur : 2 choisis"), fw.sideFilter:GetText())
-    W.Menu.CloseAll(); fw.sideFilter:Click(); W.Menu.Find("Toutes factions"):Click()
+    W.Menu.CloseAll(); fw.sideFilter:Click(); W.Menu.Find("Sélection multiple"):Click(); W.Menu.Find("Toutes factions"):Click()
+    check("Mode choix unique rétabli", ns.settings.display.multiSelect == false)
 
     -- Loupe : seulement quand l'HDV est ouvert
     opp.SetDirection("cross")

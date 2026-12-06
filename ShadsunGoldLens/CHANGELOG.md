@@ -1,5 +1,11 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.19.4 — 6 décembre 2026
+
+Application inchangée (1.9.3).
+
+- **Listes à choix multiples** (Catégorie, Vendeur, Exclusivité, Avis, Métier) : **choix unique par défaut** — un clic sélectionne et ferme la liste. Case **Sélection multiple** en tête de chaque liste : cochée, chaque clic coche ou décoche un choix et la liste reste ouverte. Le mode est mémorisé pour toutes ces listes.
+
 ## 0.19.3 — 6 décembre 2026
 
 Application inchangée (1.9.3).

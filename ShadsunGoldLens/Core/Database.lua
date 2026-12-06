@@ -44,7 +44,7 @@ DB.defaults = {
     opportunities = { sortKey = "profit", sortDesc = true },
     lists = { altClick = true, bestFilter = "all", buyableOnly = false },
     columns = {},              -- colonnes affichées par tableau (0.16)
-    display = { coinIcons = true, mainScale = 1 },
+    display = { coinIcons = true, mainScale = 1, multiSelect = false },   -- multiSelect : listes à choix multiples (0.19.4)
     debug = false,
     language = "auto",         -- "auto" | "fr" | "en" (0.17)
 }
