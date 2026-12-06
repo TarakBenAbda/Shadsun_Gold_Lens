@@ -3050,6 +3050,11 @@ do
     for _, c in ipairs(lc.Layout()) do lo[#lo + 1] = c.key end
     check("Listes : colonnes facultatives « Sacs » (sacs et banque) et « En vente », après « Possédé » (0.23.1)",
         hasOwned and saleLbl == "En vente" and table.concat(lo, ","):find("prog,owned,sale", 1, true) ~= nil, table.concat(lo, ","))
+    lc.Set("vendor", true); lc.Set("vzone", true)
+    lo = {}
+    for _, c in ipairs(lc.Layout()) do lo[#lo + 1] = c.key end
+    check("Listes : colonnes facultatives « Marchand » et « Zone » après « PNJ », sous la bande PNJ (0.23.2)",
+        table.concat(lo, ","):find("pnj,vendor,vzone", 1, true) ~= nil, table.concat(lo, ","))
     lc.ResetLayout()
     check("Aucune erreur interne (bloc v0.23.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
 end

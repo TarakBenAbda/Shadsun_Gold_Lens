@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.23.1 — WoW Forever
+# Shadsun Gold Lens 0.23.2 — WoW Forever
 
 Created by Shadsun. A trading helper between vendors and auction houses (AH) for **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`), in three directions: buy from a vendor and resell at the AH, buy at the AH and sell to a vendor, and buy at one AH to resell at another (Alliance, Horde, neutral).
 

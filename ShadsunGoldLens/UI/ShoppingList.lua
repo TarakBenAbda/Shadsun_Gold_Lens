@@ -167,6 +167,21 @@ function SUI.Build(parent, mode)
                 local where = d.bestKey == "pnj" and TR("PNJ") or MK.Short(d.bestKey)
                 return U.Color(U.colors.good, U.MoneyShort(d.best, true)) .. U.Color(U.colors.dim, " " .. where)
             end },
+        -- 0.23.2 : marchand qui vend l'objet (meilleur connu) et sa zone ; grisé
+        -- s'il ne vous le vend pas (autre faction, réputation)
+        { key = "vendor", label = "Marchand", w = 100, menuLabel = "PNJ : marchand",
+            tip = TR("Meilleur marchand connu qui vend l'objet. Grisé : il ne vous le vend pas (autre faction ou réputation). Carte : bouton à gauche de la ligne."),
+            fmt = function(d)
+                local o = d.offer
+                if not (o and o.name) then return U.Color(U.colors.dim, "-") end
+                return o.accessible == false and U.Color(U.colors.dim, o.name) or o.name
+            end },
+        { key = "vzone", label = "Zone", w = 80, menuLabel = "PNJ : zone",
+            tip = TR("Zone du meilleur marchand connu."),
+            fmt = function(d)
+                local o = d.offer
+                return (o and o.map) and U.Color(U.colors.dim, U.MapName(o.map) or "") or U.Color(U.colors.dim, "-")
+            end },
         -- 0.23.1 : « Sacs » (sacs et banque de vos personnages) et « En vente » (HDV), en quantités
         { key = "owned", label = "Sacs", w = 40, right = true, sub = "Vos objets", menuLabel = "Sacs et banque",
             tip = TR("Quantité dans les sacs et la banque de vos personnages du serveur (objets mis en vente non comptés)."),
@@ -174,7 +189,7 @@ function SUI.Build(parent, mode)
     }
     COLS[1].flex = true
     -- 0.20 : bloc de prix commun (PNJ ; prix, qté, ventes/j des trois HDV), niveaux et métier
-    local ORDER = { name = 1, qty = 2, prog = 3, owned = 3.5, sale = 4, max = 5, pnj = 6, m1 = 7, m2 = 8, m3 = 9, best = 10 }
+    local ORDER = { name = 1, qty = 2, prog = 3, owned = 3.5, sale = 4, vendor = 5.6, vzone = 5.7, max = 5, pnj = 6, m1 = 7, m2 = 8, m3 = 9, best = 10 }
     ns.TK.AddCommonCols(COLS, ORDER)
     ns.TK.MarkMoney(COLS, { "max", "pnj", "m1", "m2", "m3", "best" })
     -- 0.22 : colonnes rangées par HDV réel (Alliance, neutre, Horde), bande au-dessus
@@ -190,12 +205,12 @@ function SUI.Build(parent, mode)
         },
         defaultOrder = function()
             local TK = ns.TK
-            return TK.Keys("name", "qty", "prog", "owned", "sale", "max", "pnj", "pnjBuy", "pnjSell",
+            return TK.Keys("name", "qty", "prog", "owned", "sale", "max", "pnj", "vendor", "vzone", "pnjBuy", "pnjSell",
                 slotOf("A"), TK.HdvKeys("A"), slotOf("N"), TK.HdvKeys("N"), slotOf("H"), TK.HdvKeys("H"), "best")
         end,
         bands = function()
             local TK = ns.TK
-            local map = TK.Band({}, TK.RoleBand("PNJ"), { "pnj", "pnjBuy", "pnjSell" })
+            local map = TK.Band({}, TK.RoleBand("PNJ"), { "pnj", "vendor", "vzone", "pnjBuy", "pnjSell" })
             for _, k in ipairs({ "A", "N", "H" }) do
                 TK.Band(map, { MK.Label(k), U.colors[k == "A" and "alliance" or (k == "H" and "horde" or "neutral")] }, TK.Keys(slotOf(k), TK.HdvKeys(k)))
             end
@@ -243,6 +258,8 @@ function SUI.Build(parent, mode)
         prog = function(d) return d.qty > 0 and d.owned / d.qty or 0 end,
         sale = function(d) return d.saleN end,
         owned = function(d) return d.owned end,
+        vendor = function(d) return d.offer and d.offer.name and U.Fold(d.offer.name) or nil end,
+        vzone = function(d) return d.offer and d.offer.map and U.Fold(U.MapName(d.offer.map) or "") or nil end,
         max = function(d) return d.max end,
         best = function(d) return d.best end,
         pnj = function(d) return d.pnj end,
@@ -254,7 +271,7 @@ function SUI.Build(parent, mode)
     SORTERS.ilvl = function(d) return d.ilvl end
     SORTERS.profReq = function(d) return d.profReq and U.Fold(d.profReq) or nil end
     -- Sans tri choisi : ordre de la liste (pas de clé « list » parmi les colonnes)
-    sorter = ns.TK.Sorter("lists_" .. (mode == "ah" and "ah" or "window"), { default = { "order", false }, get = SORTERS })
+    sorter = ns.TK.Sorter("lists_" .. (mode == "ah" and "ah" or "window"), { default = { "order", false }, get = SORTERS, text = { vendor = true, vzone = true } })
     SORTERS.order = function(d) return d.order end
     cs.sorter = sorter
     cs.onSort = function() view.Refresh() end

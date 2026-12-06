@@ -2,6 +2,10 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.23.2 — December 6, 2026
+
+- **Lists**: optional **Vendor** and **Zone** columns (best known vendor; greyed if it does not sell to you).
+
 ## 0.23.1 — December 6, 2026
 
 - **Lists**: optional **Bags** (bags and bank of your characters) and **Listed** (quantity listed at the AH) columns. **Bags** now counts bags and bank of all your characters in every table.

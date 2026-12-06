@@ -986,3 +986,8 @@ E["HDV : en vente"] = "AH: listed"
 E["Quantité dans les sacs et la banque de vos personnages du serveur (objets mis en vente non comptés)."] = "Quantity in the bags and bank of your characters on this realm (listed items not counted)."
 E["Sacs et banque"] = "Bags and bank"
 E["Sacs et banque de vos personnages du serveur (objets mis en vente non comptés). Détail par personnage : infobulle de l'objet."] = "Bags and bank of your characters on this realm (listed items not counted). Per character: item tooltip."
+-- 0.23.2 : marchand dans les listes / vendor in lists
+E["PNJ : marchand"] = "Vendor: name"
+E["PNJ : zone"] = "Vendor: zone"
+E["Meilleur marchand connu qui vend l'objet. Grisé : il ne vous le vend pas (autre faction ou réputation). Carte : bouton à gauche de la ligne."] = "Best known vendor selling the item. Greyed: it does not sell to you (other faction or reputation). Map: button on the left of the row."
+E["Zone du meilleur marchand connu."] = "Zone of the best known vendor."

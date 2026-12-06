@@ -1,5 +1,11 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.23.2 — 6 décembre 2026
+
+Application inchangée (1.9.3).
+
+- **Listes** : colonnes facultatives **Marchand** et **Zone** (meilleur marchand connu qui vend l'objet), sous la bande « PNJ ». Nom grisé si ce marchand ne vous le vend pas (autre faction ou réputation). Triables et filtrables.
+
 ## 0.23.1 — 6 décembre 2026
 
 Application inchangée (1.9.3).
