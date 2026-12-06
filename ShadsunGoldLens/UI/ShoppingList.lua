@@ -27,10 +27,10 @@ ns.ShopUI = SUI
 -- et Copier devant le nom en mode "window").
 local LAYOUTS = {
     -- Colonnes resserrées en 0.15.1 pour loger « - » et « + » en fin de ligne.
-    window = { width = 602, rows = 12, nameX = 42,
+    window = { width = 602, rows = 11, nameX = 42,
         cols = { name = { 42, 94 }, qty = { 138, 32 }, prog = { 172, 52 }, sale = { 226, 34 }, max = { 262, 50 }, pnj = { 314, 52 },
             m1 = { 368, 52 }, m2 = { 422, 52 }, m3 = { 476, 52 } } },
-    ah = { width = 730, rows = 15, nameX = 0,
+    ah = { width = 730, rows = 14, nameX = 0,
         cols = { name = { 0, 150 }, qty = { 152, 40 }, prog = { 194, 60 }, sale = { 256, 40 }, max = { 298, 64 }, pnj = { 364, 64 },
             m1 = { 430, 64 }, m2 = { 496, 64 }, m3 = { 562, 64 } } },
 }
@@ -153,27 +153,53 @@ function SUI.Build(parent, mode)
         { key = "sale", label = "Vente", x = C.sale[1], w = C.sale[2], right = true, tip = TR("Exemplaires mis en vente à l'HDV, pas encore vendus (tous vos personnages du serveur). Relevé exact à chaque visite de l'HDV, corrigé ensuite par les messages de vente et d'expiration ; « ~ » = au plus.") },
         { key = "max", label = TR("Prix max"), x = C.max[1], w = C.max[2], right = true, tip = TR("Prix unitaire maximum que vous acceptez (facultatif).") },
         { key = "pnj", label = "PNJ", x = C.pnj[1], w = C.pnj[2], right = true, tip = TR("Prix d'achat unitaire chez le meilleur marchand connu (base des marchands).") },
-        { key = "m1", label = "Faction", x = C.m1[1], w = C.m1[2], right = true },
-        { key = "m2", label = "Autre", x = C.m2[1], w = C.m2[2], right = true },
-        { key = "m3", label = "Neutre", x = C.m3[1], w = C.m3[2], right = true },
+        { key = "m1", label = "Prix", x = C.m1[1], w = C.m1[2], right = true, menuLabel = "HDV de votre faction : prix",
+            tip = TR("Prix le plus bas ; le moins cher sous votre maximum en vert.") },
+        { key = "m2", label = "Prix", x = C.m2[1], w = C.m2[2], right = true, menuLabel = "HDV de l'autre faction : prix",
+            tip = TR("Prix le plus bas ; le moins cher sous votre maximum en vert.") },
+        { key = "m3", label = "Prix", x = C.m3[1], w = C.m3[2], right = true, menuLabel = "HDV neutre : prix",
+            tip = TR("Prix le plus bas ; le moins cher sous votre maximum en vert.") },
+        -- 0.22 : meilleure offre sous le prix maximum (PNJ ou HDV)
+        { key = "best", label = "Meilleure offre", w = 96, right = true,
+            tip = TR("Le moins cher sous votre prix maximum, PNJ compris (case « Achetable par moi » respectée)."),
+            fmt = function(d)
+                if not d.best then return U.Color(U.colors.dim, "-") end
+                local where = d.bestKey == "pnj" and TR("PNJ") or MK.Short(d.bestKey)
+                return U.Color(U.colors.good, U.MoneyShort(d.best, true)) .. U.Color(U.colors.dim, " " .. where)
+            end },
     }
     COLS[1].flex = true
     -- 0.20 : bloc de prix commun (PNJ ; prix, qté, ventes/j des trois HDV), niveaux et métier
-    local ORDER = { name = 1, qty = 2, prog = 3, sale = 4, max = 5, pnj = 6, m1 = 7, m2 = 8, m3 = 9 }
+    local ORDER = { name = 1, qty = 2, prog = 3, sale = 4, max = 5, pnj = 6, m1 = 7, m2 = 8, m3 = 9, best = 10 }
     ns.TK.AddCommonCols(COLS, ORDER)
-    ns.TK.MarkMoney(COLS, { "max", "pnj", "m1", "m2", "m3" })
+    ns.TK.MarkMoney(COLS, { "max", "pnj", "m1", "m2", "m3", "best" })
+    -- 0.22 : colonnes rangées par HDV réel (Alliance, neutre, Horde), bande au-dessus
+    local function slotOf(key) return key == "N" and "m3" or (key == mine() and "m1" or "m2") end
     for _, c in ipairs(COLS) do c.order = ORDER[c.key] end
     -- « all » garde les colonnes d'avant 0.19 ; « full » ajoute les colonnes facultatives.
     local cs = W.ColumnSet("lists_" .. (mode == "ah" and "ah" or "window"), COLS, { width = WIDTH - 14,
         locked = { name = true, qty = true }, default = "all", iconPad = 20, presets = {
-            { "ess", "Essentiel", { "name", "qty", "prog", "pnj", "m1", "m3" } },
-            { "all", "Standard", { "name", "qty", "prog", "sale", "max", "pnj", "m1", "m2", "m3" } },
+            { "ess", "Essentiel", { "name", "qty", "prog", "pnj", "m1", "m3", "best" } },
+            { "all", "Standard", { "name", "qty", "prog", "pnj", "m1", "qA", "m3", "qN", "m2", "qH", "best" } },
             { "full", "Complet" },
-        } })
+        },
+        defaultOrder = function()
+            local TK = ns.TK
+            return TK.Keys("name", "qty", "prog", "sale", "max", "pnj", "pnjBuy", "pnjSell",
+                slotOf("A"), TK.HdvKeys("A"), slotOf("N"), TK.HdvKeys("N"), slotOf("H"), TK.HdvKeys("H"), "best")
+        end,
+        bands = function()
+            local TK = ns.TK
+            local map = TK.Band({}, TK.RoleBand("PNJ"), { "pnj", "pnjBuy", "pnjSell" })
+            for _, k in ipairs({ "A", "N", "H" }) do
+                TK.Band(map, { MK.Label(k), U.colors[k == "A" and "alliance" or (k == "H" and "horde" or "neutral")] }, TK.Keys(slotOf(k), TK.HdvKeys(k)))
+            end
+            return map
+        end })
     view.columns = cs
     local header
     local sorter   -- tri sur trois niveaux (0.19), créé avec les fonctions de tri plus bas
-    header = W.Header(view, COLS, -86, WIDTH - 14, function(key, shift)
+    header = W.Header(view, COLS, -100, WIDTH - 14, function(key, shift)
         sorter.Click(key, shift)
         view.Refresh()
     end, function(anchor) cs.Menu(anchor) end)
@@ -212,6 +238,7 @@ function SUI.Build(parent, mode)
         prog = function(d) return d.qty > 0 and d.owned / d.qty or 0 end,
         sale = function(d) return d.saleN end,
         max = function(d) return d.max end,
+        best = function(d) return d.best end,
         pnj = function(d) return d.pnj end,
         m1 = function(d) return d.prices[mine()] end,
         m2 = function(d) return d.prices[other()] end,
@@ -365,7 +392,7 @@ function SUI.Build(parent, mode)
             end
         end,
     })
-    list:SetPoint("TOPLEFT", 0, -106)
+    list:SetPoint("TOPLEFT", 0, -120)
     view.itemsList = list
     cs.Bind(header, list, 20)
     ns.TK.BindFilters(header, list, cf, cs, sorter, function() view.Refresh() end)
@@ -378,7 +405,7 @@ function SUI.Build(parent, mode)
     end
 
     -- --- Édition de l'article choisi / edit selected item ---------------------------
-    local yEdit = -106 - layout.rows * 20 - 10
+    local yEdit = -120 - layout.rows * 20 - 10
     local editLbl = W.Text(view, "GameFontNormalSmall", "", "LEFT", mode == "ah" and 300 or 200)
     editLbl:SetPoint("TOPLEFT", 0, yEdit - 4)
     editLbl:SetWordWrap(false)

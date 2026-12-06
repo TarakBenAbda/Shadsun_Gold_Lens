@@ -2,7 +2,7 @@
  Shadsun Gold Lens — tests hors jeu / offline tests
  Auteur : Tarak Ben Abda
 ======================================================================
-  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 39 ms · ≈ 554 Ko par HDV dans les SavedVariables
+  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 40 ms · ≈ 554 Ko par HDV dans les SavedVariables
 
   OK    Chargement complet de l'add-on (ordre du .toc, ADDON_LOADED, PLAYER_LOGIN)
   OK    Post-call d'infobulle enregistré une seule fois
@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.066 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.050 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -268,7 +268,7 @@
   OK    Autre serveur : aucun scan de « Forever » utilisé
   OK    Scans de plus de 30 jours supprimés au démarrage
   OK    Migrations v0.8.0 et v0.11.0 : infobulle portée de 9 à 12 lignes
-  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (39 ms)
+  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (40 ms)
   OK    Volume : mémoire des deux scans sous 3 Mo (1281 Ko)
   OK    Interface v0.8.0 : aucun caractère absent de la police du jeu
   OK    Aucune erreur interne (bloc v0.8.0)
@@ -456,7 +456,7 @@
   OK    PNJ » Faction : revente à l'HDV de votre faction (Alliance), 2 ventes/j
   OK    Colonne « Prix N » : prix de l'HDV neutre, aussi dans PNJ » Faction (0.20)
   OK    PNJ » Neutre : eau revendue au neutre, 10 ventes/j, conseil 30, prix au niveau habituel
-  OK    Colonnes : modèle « Standard » par défaut, « Conseil » masqué, « Ventes/j » affiché
+  OK    Colonnes : modèle « Standard » par défaut (0.22), « Valeur » masquée, « Conseil » et « Ventes/j » affichés
   OK    En-tête : colonne masquée cachée
   OK    Modèle « Complet » : toutes les colonnes, dont « Conseil »
   OK    Case décochée : « Zone » masquée, mémorisée, modèle personnalisé
@@ -471,9 +471,9 @@
   OK    HDV » HDV : gain par jour et conseil (12, plafonné à la quantité disponible : 5)
   OK    Avis : 0,2 vente/j à l'HDV de revente → À vérifier (vente lente)
   OK    Raison lisible de l'avis lent
-  OK    HDV » HDV, modèle Standard : « Vente » affichée, rien sous les icônes « - », « + » et loupe (0.16.1)
-  OK    Colonne « Objet » resserrée en premier (au moins 100 px), autres colonnes à leur largeur
-  OK    Modèle « Standard » enregistré en 0.16.0 : mis à jour (« Vente » réaffichée)
+  OK    HDV » HDV, modèle Standard (0.22) : achat, revente, repère ; rien sous les icônes « - », « + » et loupe
+  OK    Colonne « Objet » resserrée en premier, jamais sous 100 px
+  OK    Modèle « Standard » d'une version précédente : réappliqué (bloc de prix affiché)
   OK    Choix personnalisé : conservé tel quel
   OK    Indicateurs présents : pas d'avertissement dans le résumé
   OK    Âge des indicateurs dans le résumé : « ventes/j il y a 3 h », puis « il y a 2 j » en orange (0.18.2)
@@ -491,8 +491,8 @@
   OK    PNJ » HDV : colonnes Niveau requis 5, Niveau d'objet 10, Métier requis « Cuisine 50 »
   OK    Bloc de prix (0.20) : Qté A (4), V/j A (1,5), Qté N (6), V/j N (2,5)
   OK    Modèle « Complet » : colonnes de la stratégie seulement, bloc de prix et objet à cocher à part (0.20)
-  OK    Bloc de prix : Prix A, Qté A, V/j A puis Prix N, après les colonnes de la stratégie
-  OK    Colonnes facultatives masquées par défaut (modèle Standard)
+  OK    PNJ » Faction (0.22) : HDV de revente groupé — HDV / u., Prix A, Qté A, Ventes/j, V/j A, puis gains ; Prix N à la fin
+  OK    Colonnes facultatives masquées par défaut ; Qté de l'HDV de revente affichée (modèle Standard)
   OK    Fenêtre « Colonnes » : Stratégie, grille Prix par HDV (11 cases), Objet ; fenêtre assez large (0.20)
   OK    Fenêtre « Colonnes » : section « Ordre de tri » à 3 niveaux
   OK    Tri : clic sur « Vendeur », Maj+clic sur « Bénéfice » → 2 niveaux
@@ -580,6 +580,30 @@
   OK    Résumé : les trois HDV, « aucun scan » pour les autres
   OK    Fenêtre « Colonnes » : titres Objet et source, Prix et gain, Marché et conseils, Vos objets, Prix par HDV
   OK    Aucune erreur interne (bloc v0.21.0)
+  OK    HDV » HDV, Faction » Neutre : Objet, achat Alliance, revente neutre, repère Horde, puis gains et avis
+  OK    Bandes au-dessus des en-têtes : « Achat · HDV Alliance », « Revente · HDV neutre », « Repère · HDV Horde »
+  OK    Neutre » Faction : blocs échangés (achat neutre, revente Alliance)
+  OK    Glisser « Rentab. » sur « Gain / u. » : colonne déplacée avant
+  OK    Le clic qui suit le glisser ne trie pas
+  OK    Glisser le bord de « Gain réal. » de 30 px : colonne élargie, largeur mémorisée
+  OK    Double-clic sur le bord : largeur d'origine
+  OK    Fenêtre « Colonnes » : « Vers la gauche » déplace « Avis » d'un cran
+  OK    Bouton « Disposition par défaut » actif après un changement
+  OK    « Disposition par défaut » : ordre, largeurs et colonnes d'origine
+  OK    PNJ » HDV : Objet, PNJ (achat, marchand, zone), revente (prix, qté, ventes/j), gains, conseil
+  OK    HDV » PNJ : prix de rachat en cours d'arrivée → liste inchangée, « Actualiser » signalé
+  OK    Tous les prix arrivés : une seule mise à jour
+  OK    Scan : prix de la variante « … de l'aigle » gardé à part (30 pc) ; objet de base à 5 pc
+  OK    HDV » HDV : ligne propre à la variante (achat 30 pc, revente 90 pc)
+  OK    Loupe d'une variante : recherche exacte de son nom complet (Auctionator)
+  OK    Anomalies : tri par gain, confiance basse en bas (2589, 7005, puis 159)
+  OK    Meilleurs gains surlignés (hors confiance basse)
+  OK    Anomalies : colonne Objet lisible (au moins 100 px), plus de colonnes comprimées
+  OK    Filtre « Confiance : moyenne ou haute » : 2 lignes
+  OK    Liste figée : nouveaux résultats signalés, liste inchangée
+  OK    Liste défigée : mise à jour
+  OK    Pendant l'analyse : la liste ne bouge pas
+  OK    Aucune erreur interne (bloc v0.22.0)
   OK    Langue : client français → français ; réglage « auto » par défaut
   OK    Français : onglets et sous-onglets inchangés
   OK    Traductions : toutes les clés de Locale/frFR.lua ont leur anglais
@@ -600,4 +624,4 @@
   OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
   OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 595 réussis, 0 échoués
+Résultat : 619 réussis, 0 échoués

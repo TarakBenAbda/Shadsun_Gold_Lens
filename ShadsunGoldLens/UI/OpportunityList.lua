@@ -19,7 +19,7 @@ ns.OppUI = OUI
 
 local LAYOUTS = {
     window = {
-        width = 812, rows = 14, nameX = 42,
+        width = 812, rows = 13, nameX = 42,
         bar = { 220, 150, 170 },
         cols = {
             { key = "name", label = "Objet", x = 42, w = 104 },
@@ -42,7 +42,7 @@ local LAYOUTS = {
         },
     },
     ah = {
-        width = 730, rows = 16, nameX = 0,
+        width = 730, rows = 15, nameX = 0,
         bar = { 200, 140, 150 },
         cols = {
             { key = "name", label = "Objet", x = 0, w = 106 },
@@ -90,12 +90,17 @@ for _, l in pairs(LAYOUTS) do
         if c.key == "name" then c.flex = true end
     end
 end
-OUI.PRESETS = {
-    { "ess", "Essentiel", { "name", "vendor", "zone", "cost", "ah", "profit", "roi", "bags" } },
-    { "std", "Standard", { "name", "vendor", "side", "cost", "ah", "profit", "roi", "sales", "gainDay", "bags", "sale" } },
-    { "fast", "Revente rapide", { "name", "vendor", "cost", "ah", "profit", "sales", "gainDay", "advice", "value" } },
-    { "all", "Complet" },
-}
+-- 0.22 : colonnes rangées par rôle — PNJ (achat, marchand, zone), revente
+-- (prix, qté, ventes/j de l'HDV de revente), puis gains. getDest() : "A"|"H"|"N".
+function OUI.MakePresets(getDest)
+    return {
+        { "ess", "Essentiel", { "name", "cost", "vendor", "ah", "profit", "roi" } },
+        { "std", "Standard", function() return { "name", "cost", "vendor", "zone", "ah", "q" .. getDest(), "sales", "profit", "roi", "gainDay", "advice" } end },
+        { "fast", "Revente rapide", function() return { "name", "cost", "vendor", "ah", "q" .. getDest(), "sales", "profit", "gainDay", "advice", "value" } end },
+        { "all", "Complet" },
+    }
+end
+OUI.PRESETS = OUI.MakePresets(function() return "A" end)
 
 -- HDV de revente conseillé : parmi votre HDV de faction et le neutre (ceux où
 -- vous pouvez vendre), celui au meilleur gain par jour. Sans vitesse de vente
@@ -152,7 +157,7 @@ function OUI.Build(parent, mode)
     local cols = layout.cols
     local C, P, E = ns.Catalog, ns.Prices, ns.Economy
     local page = CreateFrame("Frame", nil, parent)
-    page:SetSize(layout.width, 148 + layout.rows * 20)
+    page:SetSize(layout.width, 162 + layout.rows * 20)
     -- side, excl : sélection multiple (nil = tout, sinon {valeur=true}) (0.19)
     local f = { side = nil, excl = nil, ah = "with", zone = "all", status = "all",
         maxCost = nil, minProfit = nil, minROI = nil, onlyProfit = true }
@@ -170,7 +175,7 @@ function OUI.Build(parent, mode)
     local dests = W.Segmented(page, {
         { "F", TR("PNJ » Faction"), TR("Acheter chez un marchand, revendre à l'HDV de votre faction (commission 5 %).") },
         { "N", TR("PNJ » Neutre"), TR("Acheter chez un marchand, revendre à l'HDV neutre (commission 15 %).") },
-    }, function() return f.dest end, function(v) f.dest = v; ns.settings.opportunities.dest = v; page.Compute() end, { 130, 130 })
+    }, function() return f.dest end, function(v) f.dest = v; ns.settings.opportunities.dest = v; page.columns.Apply(); page.Compute() end, { 130, 130 })
     dests:SetPoint("TOPLEFT", 0, 0)
     page.destinations = dests
     page.DestKey = destKey
@@ -236,13 +241,23 @@ function OUI.Build(parent, mode)
     end
     -- Colonnes au choix (mémorisées séparément pour la fenêtre et le panneau de l'HDV)
     local cs = W.ColumnSet("opp_" .. (mode == "ah" and "ah" or "window"), cols, { width = layout.width - 14,
-        locked = { name = true, profit = true }, presets = OUI.PRESETS, default = "std", iconPad = 20 })
+        locked = { name = true, profit = true }, presets = OUI.MakePresets(function() return destKey() end), default = "std", iconPad = 20,
+        defaultOrder = function()
+            local k = destKey()
+            return ns.TK.Keys("name", "prof", "cost", "vendor", "zone", "side", "pnjBuy", "pnjSell", "where", "ah", "p" .. k, "q" .. k, "sales", "s" .. k,
+                "profit", "roi", "gainDay", "advice", "value", "bags", "sale")
+        end,
+        bands = function()
+            local TK, k = ns.TK, destKey()
+            local map = TK.Band({}, TK.RoleBand("PNJ"), { "cost", "vendor", "zone", "side", "pnjBuy", "pnjSell" })
+            return TK.Band(map, TK.RoleBand("Revente", k), TK.Keys("where", "ah", "sales", TK.HdvKeys(k)))
+        end })
     page.columns = cs
     cs.sorter = sorter
     cs.onSort = function() sortRows(); list:SetData(rows, true) end
     local cf = ns.TK.ColFilters("opp_" .. (mode == "ah" and "ah" or "window"), cols, sorter.opts.get)
     page.colFilters = cf
-    header = W.Header(page, cols, -128, layout.width - 14, function(key, shift)
+    header = W.Header(page, cols, -142, layout.width - 14, function(key, shift)
         sorter.Click(key, shift)
         ns.settings.opportunities.sortKey, ns.settings.opportunities.sortDesc = sorter.Primary()
         sortRows()
@@ -349,7 +364,7 @@ function OUI.Build(parent, mode)
             end
         end,
     })
-    list:SetPoint("TOPLEFT", 0, -148)
+    list:SetPoint("TOPLEFT", 0, -162)
     page.list = list
     cs.Bind(header, list, 20)
     page.BindColFilters()

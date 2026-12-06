@@ -142,7 +142,7 @@ function Widget:SetID(i) self.__id = i end
 function Widget:GetID() return self.__id end
 function Widget:Raise() end
 function Widget:Lower() end
-function Widget:IsMouseOver() return false end
+function Widget:IsMouseOver() return self.__mouseOver or false end
 function Widget:SetHitRectInsets() end
 -- Backdrop
 function Widget:SetBackdrop(b) self.__backdrop = b end

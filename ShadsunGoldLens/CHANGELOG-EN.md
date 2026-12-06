@@ -2,6 +2,14 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.22.0 — December 6, 2026
+
+- **Column layout** in every table: drag a header onto another to move it; drag its right edge to resize (double-click: original width); Columns window: **Column order** and **Default layout**.
+- **Columns grouped by role** with a band above the headers (Buy · Alliance AH, Resale · Neutral AH, Reference · Horde AH), following the sub-tab; new default layouts for every table (Lists gain a **Best offer** column).
+- **Refresh**: AH » Vendor no longer redraws every 2 s while vendor prices arrive; Anomalies never updates during the analysis; **Freeze list** and **Refresh** in Anomalies.
+- **Anomalies tab** reworked: readable columns, filters, low confidence sorted to the bottom, 3 best profits highlighted, reason in the tooltip.
+- **Suffixed variants** priced separately in in-game scans; one AH » AH row per variant; exact-name search.
+
 ## 0.21.0 — December 6, 2026
 
 - **Anomalies**, a fourth strategy: abnormally low listings found when reading the AH listings (full scan), to buy and relist on the same AH. At least 50 % below the next listing and, when known, 40 % below the usual value; minimum net profit 1g. Suggested resale 1c below the next listing, capped at 110 % of usual; net profit after cut and deposit; confidence High / Medium / Low with a reason. AH panel **Anomalies** tab (count in the tab name) and **Opportunities › Anomalies** (last scan of each AH). Chat line and sound; settings in Settings › Calculations. Never buys automatically.

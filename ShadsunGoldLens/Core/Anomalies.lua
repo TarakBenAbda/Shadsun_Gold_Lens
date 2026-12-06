@@ -190,7 +190,8 @@ function AN.Start(items, key, readAt, total)
         i = last
         AN.progress.done = i
         if i < #ids then
-            ns.Fire("ANOMALIES_CHANGED")   -- résultats affichés au fil de l'analyse
+            -- Avancement seulement (ligne d'état) : le tableau ne change qu'à la fin.
+            ns.Fire("ANOMALIES_PROGRESS")
             C_Timer.After(0, step)
         else
             local r = store(true)
@@ -200,19 +201,26 @@ function AN.Start(items, key, readAt, total)
             ns.Fire("ANOMALIES_CHANGED")
         end
     end
-    ns.Fire("ANOMALIES_CHANGED")
+    ns.Fire("ANOMALIES_PROGRESS")
     step()
     return true
 end
 
 function AN.Stop() if AN.running then AN.cancel = true end end
 
--- Résultats d'un HDV : analyse en cours, sinon dernier scan enregistré.
+-- Résultats d'un HDV : dernier scan analysé en entier (0.22 : jamais une
+-- analyse en cours, pour que le tableau ne bouge pas pendant l'analyse).
+-- Retourne liste, heure du scan, analyse en cours sur cet HDV (true/false).
 function AN.List(key)
-    if AN.partial and AN.partial.key == key then return AN.partial.list, AN.partial.time, true end
+    local running = AN.partial and AN.partial.key == key or false
     local last = AN.Last(key)
-    if last then return last.list or {}, last.time, false end
-    return {}, nil, false
+    if last then return last.list or {}, last.time, running end
+    return {}, nil, running
+end
+-- Avancement de l'analyse d'un HDV : pourcentage, anomalies trouvées / progress
+function AN.Progress(key)
+    if not (AN.partial and AN.partial.key == key and AN.progress) then return nil end
+    return math.floor(AN.progress.done / math.max(1, AN.progress.total) * 100), #AN.partial.list
 end
 
 -- Nombre d'anomalies d'un HDV (badge de l'onglet) / count for the tab badge

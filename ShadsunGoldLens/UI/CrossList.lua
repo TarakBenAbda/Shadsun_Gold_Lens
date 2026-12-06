@@ -20,24 +20,42 @@ ns.CrossUI = XUI
 
 local LAYOUTS = {
     window = {
-        width = 812, rows = 15, bar = { 220, 150, 170 },
+        width = 812, rows = 14, bar = { 220, 150, 170 },
         x = { name = 0, buy = 148, sell = 218, ref = 288, gain = 358, real = 424, roi = 490, qty = 542, avis = 586, bags = 658, sale = 696 },
         w = { name = 146, buy = 68, sell = 68, ref = 68, gain = 64, real = 64, roi = 50, qty = 42, avis = 70, bags = 36, sale = 36 },
     },
     ah = {
-        width = 730, rows = 17, bar = { 200, 140, 150 },
+        width = 730, rows = 16, bar = { 200, 140, 150 },
         x = { name = 0, buy = 114, sell = 178, ref = 242, gain = 306, real = 368, roi = 430, qty = 478, avis = 516, bags = 582, sale = 618 },
         w = { name = 112, buy = 62, sell = 62, ref = 62, gain = 60, real = 60, roi = 46, qty = 36, avis = 64, bags = 34, sale = 34 },
     },
 }
 
 -- Avis : libellés, couleurs et rang de tri / verdict labels
-XUI.PRESETS = {
-    { "ess", "Essentiel", { "name", "buyUnit", "sellUnit", "realGain", "roi", "avisRank" } },
-    { "std", "Standard", { "name", "buyUnit", "sellUnit", "ref", "realGain", "roi", "qty", "sales", "gainDay", "avisRank", "bags", "sale" } },
-    { "fast", "Revente rapide", { "name", "buyUnit", "sellUnit", "realGain", "sales", "gainDay", "advice", "value", "avisRank" } },
-    { "all", "Complet" },
-}
+-- 0.22 : colonnes rangées par rôle — achat, revente, repère (prix, qté, ventes/j
+-- de chaque HDV), puis gains et avis. Les HDV suivent le sous-onglet.
+-- getDir() : sens du tableau ("FN" ou "NF"), propre à chaque instance.
+function XUI.RoleKeys(dir)
+    local MK = ns.Market
+    local b, s = MK.DirectionPair(dir)
+    local r = MK.PlayerKey() == "A" and "H" or "A"
+    if b == r or s == r then r = nil end
+    return b, s, r
+end
+function XUI.MakePresets(getDir)
+    local TK = ns.TK
+    local function rk() return XUI.RoleKeys(getDir()) end
+    return {
+        { "ess", "Essentiel", function() local b, s = rk(); return { "name", "p" .. b, "p" .. s, "realGain", "roi", "avisRank" } end },
+        { "std", "Standard", function()
+            local b, s, r = rk()
+            return TK.Keys("name", TK.HdvKeys(b), TK.HdvKeys(s), r and TK.HdvKeys(r) or {}, "gain", "realGain", "roi", "avisRank")
+        end },
+        { "fast", "Revente rapide", function() local b, s = rk(); return { "name", "p" .. b, "p" .. s, "s" .. s, "realGain", "gainDay", "advice", "value", "avisRank" } end },
+        { "all", "Complet" },
+    }
+end
+XUI.PRESETS = XUI.MakePresets(function() return "FN" end)
 
 local AVIS = {
     fav = { "Favorable", "good", 3 },
@@ -110,7 +128,7 @@ function XUI.Build(parent, mode)
     local layout = LAYOUTS[mode] or LAYOUTS.window
     local MK = ns.Market
     local page = CreateFrame("Frame", nil, parent)
-    page:SetSize(layout.width, 120 + layout.rows * 20)
+    page:SetSize(layout.width, 134 + layout.rows * 20)
     -- avis : sélection multiple (nil = tous) (0.19)
     local f = { dir = "FN", minGain = nil, minROI = nil, maxBuy = nil, avis = nil }
     local extra = ns.TK.NewExtra(true)
@@ -125,7 +143,7 @@ function XUI.Build(parent, mode)
     local dirs = W.Segmented(page, {
         { "FN", TR("Faction » Neutre"), TR("Acheter à l'HDV de votre faction, revendre à l'HDV neutre (commission 15 %).") },
         { "NF", TR("Neutre » Faction"), TR("Acheter à l'HDV neutre, revendre à l'HDV de votre faction (commission 5 %).") },
-    }, function() return f.dir end, function(v) f.dir = v; page.Compute() end, { 140, 140 })
+    }, function() return f.dir end, function(v) f.dir = v; page.columns.Apply(); page.Compute() end, { 140, 140 })
     dirs:SetPoint("TOPLEFT", 0, 0)
     page.directions = dirs
     local dirHint = W.Text(page, "GameFontDisableSmall", "", "LEFT", layout.width - 508)   -- jusqu'au bouton « Filtres »
@@ -224,7 +242,21 @@ function XUI.Build(parent, mode)
     end
     for _, c in ipairs(cols) do c.order = ORDER[c.key]; if c.key == "name" then c.flex = true end end
     local cs = W.ColumnSet("cross_" .. (mode == "ah" and "ah" or "window"), cols, { width = layout.width - 14,
-        locked = { name = true, realGain = true }, presets = XUI.PRESETS, default = "std", iconPad = 20 })
+        locked = { name = true, realGain = true }, presets = XUI.MakePresets(function() return f.dir end), default = "std", iconPad = 20,
+        defaultOrder = function()
+            local b, s, r = XUI.RoleKeys(f.dir)
+            local TK = ns.TK
+            return TK.Keys("name", "buyUnit", TK.HdvKeys(b), "qty", "sellUnit", TK.HdvKeys(s), "sales", "ref", r and TK.HdvKeys(r) or {},
+                "gain", "realGain", "roi", "gainDay", "advice", "value", "avisRank", "bags", "sale")
+        end,
+        bands = function()
+            local b, s, r = XUI.RoleKeys(f.dir)
+            local TK, map = ns.TK, {}
+            TK.Band(map, TK.RoleBand("Achat", b), TK.Keys("buyUnit", "qty", TK.HdvKeys(b)))
+            TK.Band(map, TK.RoleBand("Revente", s), TK.Keys("sellUnit", "sales", TK.HdvKeys(s)))
+            if r then TK.Band(map, TK.RoleBand("Repère", r), TK.Keys("ref", TK.HdvKeys(r))) end
+            return map
+        end })
     page.columns = cs
 
     -- Tri sur trois niveaux (0.19) / three-level sort
@@ -238,7 +270,7 @@ function XUI.Build(parent, mode)
         sorter.Sort(rows)
         header:Update(sorter.Keys())
     end
-    header = W.Header(page, cols, -100, layout.width - 14, function(key, shift)
+    header = W.Header(page, cols, -114, layout.width - 14, function(key, shift)
         sorter.Click(key, shift)
         sortRows()
         list:SetData(rows, true)
@@ -275,7 +307,8 @@ function XUI.Build(parent, mode)
             end
             row.search = W.IconButton(row, W.ICON_SEARCH, TR("Rechercher dans l'HDV"),
                 TR("Lance la recherche de l'objet dans l'hôtel des ventes ouvert (à utiliser sur l'HDV d'achat)."), function(self)
-                    local _, msg = ns.Arbitrage.Search(self:GetParent().data.id)
+                    local dd = self:GetParent().data
+                    local _, msg = ns.Arbitrage.Search(dd.id, dd.variant)
                     U.Print(msg)
                 end, 18, false)
             row.search:SetPoint("RIGHT", -2, 0)
@@ -330,7 +363,7 @@ function XUI.Build(parent, mode)
             local inst = U.ItemInstant(d.id)
             row.icon:SetTexture((info and info.icon) or (inst and inst.icon) or "Interface\\Icons\\INV_Misc_QuestionMark")
             local c = row.cells
-            c[1]:SetText(U.QualityName(d.id, d.name) or (TR("Objet n° ") .. d.id))
+            c[1]:SetText(U.QualityName(d.id, d.variant or d.name) or (TR("Objet n° ") .. d.id))
             c[2]:SetText(U.MoneyShort(d.buyUnit))
             c[3]:SetText(U.MoneyShort(d.sellUnit))
             if d.ref then
@@ -362,13 +395,13 @@ function XUI.Build(parent, mode)
             end
         end,
     })
-    list:SetPoint("TOPLEFT", 0, -120)
+    list:SetPoint("TOPLEFT", 0, -134)
     page.list = list
     cs.Bind(header, list, 20)
     ns.TK.BindFilters(header, list, cf, cs, sorter, function() page.Compute() end)
     cs.Apply()
     local colBtn = cs.Button(page)
-    colBtn:SetPoint("TOPRIGHT", -14, -80)
+    colBtn:SetPoint("TOPRIGHT", -14, -78)
     page.columnsButton = colBtn
 
     -- --- Calcul / computation -------------------------------------------------------------
@@ -386,6 +419,8 @@ function XUI.Build(parent, mode)
             -- Indicateurs (0.16) : ventes à l'HDV de revente, écarts à la valeur habituelle
             local spd, sellUsual = MK.Stats(Ss, r.id)
             local _, buyUsual = MK.Stats(Bs, r.id)
+            -- Variante à suffixe (0.22) : indicateurs de l'objet de base non applicables
+            if r.variant then spd, sellUsual, buyUsual = nil, nil, nil end
             r.sales, r.buyUsual, r.sellUsual = spd, buyUsual, sellUsual
             -- Quantité et ventes par jour de chaque HDV (0.19)
             r.value, r.sellValue = MK.ValueDelta(r.buyUnit, buyUsual), MK.ValueDelta(r.sellUnit, sellUsual)

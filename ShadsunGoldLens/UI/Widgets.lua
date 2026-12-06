@@ -754,7 +754,28 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
         h.col = c
         if c.key and onSort then
             h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            -- Glisser un en-tête sur un autre : déplace la colonne (0.22)
+            h:RegisterForDrag("LeftButton")
+            h:SetScript("OnDragStart", function(self)
+                if not bar.onMove then return end
+                bar.dragging = self
+                self.text:SetTextColor(1, 1, 1)
+                if SetCursor then pcall(SetCursor, "UI_MOVE_CURSOR") end
+            end)
+            h:SetScript("OnDragStop", function(self)
+                if ResetCursor then pcall(ResetCursor) end
+                if bar.dragging ~= self then return end
+                local target
+                for _, o in ipairs(bar.cells) do
+                    if o ~= self and o:IsShown() and o:IsMouseOver() then target = o end
+                end
+                bar.dropDone = true
+                C_Timer.After(0.1, function() bar.dropDone = nil; bar.dragging = nil end)
+                bar:ColorCell(self)
+                if target and bar.onMove then bar.onMove(c.key, target.key) end
+            end)
             h:SetScript("OnClick", function(self, button)
+                if bar.dropDone then return end
                 if button == "RightButton" and bar.onHeaderMenu then bar.onHeaderMenu(self)
                 elseif button == "RightButton" and onMenu then onMenu(self)
                 else onSort(c.key, IsShiftKeyDown and IsShiftKeyDown() and true or false) end
@@ -766,12 +787,101 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
                 tip(self, c.menuLabel or c.label, (c.tip and (ns.T(c.tip) .. "\n") or "")
                     .. (fdesc and ("|cff73d8ff" .. ns.T("Filtre : ") .. fdesc .. "|r\n") or "")
                     .. ns.T("Cliquez pour trier ; Maj+clic : tri secondaire (3 niveaux au plus).")
+                    .. (bar.onMove and ("\n" .. ns.T("Glisser l'en-tête sur un autre : déplacer la colonne. Glisser son bord droit : largeur.")) or "")
                     .. (bar.onHeaderMenu and ("\n" .. ns.T("Clic droit : trier, filtrer, choisir les colonnes."))
                         or (onMenu and ("\n" .. ns.T("Clic droit : choisir les colonnes et l'ordre de tri.")) or "")))
             end)
             h:SetScript("OnLeave", function(self) bar:ColorCell(self); GameTooltip:Hide() end)
         end
+        -- Poignée de largeur au bord droit de l'en-tête (0.22) / width grip
+        if c.key and not c.flex then
+            local g = CreateFrame("Button", nil, h)
+            g:SetSize(7, 20)
+            g:SetPoint("RIGHT", h, "RIGHT", 3, 0)
+            g:SetFrameLevel(h:GetFrameLevel() + 2)
+            local gt = g:CreateTexture(nil, "OVERLAY")
+            gt:SetWidth(2)
+            gt:SetPoint("TOP", 0, -2)
+            gt:SetPoint("BOTTOM", 0, 2)
+            gt:SetColorTexture(W.GOLD[1], W.GOLD[2], W.GOLD[3], 0.9)
+            gt:Hide()
+            g.tex = gt
+            g:RegisterForClicks("LeftButtonUp")
+            g:SetScript("OnEnter", function(self)
+                if not bar.onResize then return end
+                self.tex:Show()
+                tip(self, ns.T("Largeur de la colonne"), ns.T("Glisser vers la gauche ou la droite. Double-clic : largeur d'origine."))
+            end)
+            g:SetScript("OnLeave", function(self) if not self.drag then self.tex:Hide() end GameTooltip:Hide() end)
+            g:SetScript("OnMouseDown", function(self)
+                if not bar.onResize then return end
+                local x = GetCursorPosition and GetCursorPosition() or 0
+                self.drag = { x = x, w = c.vw or c.w, scale = (bar.GetEffectiveScale and bar:GetEffectiveScale()) or 1 }
+                self:SetScript("OnUpdate", function(me)
+                    local cx = GetCursorPosition and GetCursorPosition() or 0
+                    local nw = math.floor(me.drag.w + (cx - me.drag.x) / me.drag.scale + 0.5)
+                    if not me.last or math.abs(nw - me.last) >= 2 then
+                        me.last = nw
+                        bar.onResize(c.key, nw)
+                    end
+                end)
+            end)
+            g:SetScript("OnMouseUp", function(self)
+                self:SetScript("OnUpdate", nil)
+                self.drag, self.last = nil, nil
+                if not self:IsMouseOver() then self.tex:Hide() end
+            end)
+            g:SetScript("OnDoubleClick", function() if bar.onResize then bar.onResize(c.key, nil) end end)
+            h.grip = g
+        end
         bar.cells[#bar.cells + 1] = h
+    end
+    -- Bande au-dessus des en-têtes : rôle et HDV d'un groupe de colonnes (0.22)
+    -- (« Achat · HDV Alliance »). c.band = { label, couleur } posé par la disposition.
+    bar.bands = {}
+    function bar:DrawBands()
+        for _, b in ipairs(self.bands) do b:Hide() end
+        local vis = {}
+        for _, h in ipairs(self.cells) do if not h.col.hidden and h.col.vx then vis[#vis + 1] = h.col end end
+        table.sort(vis, function(a, b) return a.vx < b.vx end)
+        local n, i = 0, 1
+        while i <= #vis do
+            local c = vis[i]
+            local j = i
+            if c.band then
+                while vis[j + 1] and vis[j + 1].band and vis[j + 1].band[1] == c.band[1] do j = j + 1 end
+                n = n + 1
+                local b = self.bands[n]
+                if not b then
+                    b = CreateFrame("Frame", nil, self)
+                    b.bg = b:CreateTexture(nil, "BACKGROUND")
+                    b.bg:SetAllPoints()
+                    b.line = b:CreateTexture(nil, "BORDER")
+                    b.line:SetHeight(1)
+                    b.line:SetPoint("BOTTOMLEFT", 0, 0)
+                    b.line:SetPoint("BOTTOMRIGHT", 0, 0)
+                    b.text = W.Text(b, "GameFontHighlightSmall", "", "CENTER", 100)
+                    b.text:SetPoint("CENTER", 0, 0)
+                    b.text:SetWordWrap(false)
+                    self.bands[n] = b
+                end
+                local last = vis[j]
+                local w = last.vx + last.vw - c.vx
+                local r, g, bl = U.HexColor(c.band[2] or "e6bf66")
+                b:ClearAllPoints()
+                b:SetPoint("BOTTOMLEFT", self, "TOPLEFT", c.vx, 1)
+                b:SetSize(math.max(10, w), 13)
+                b.bg:SetColorTexture(r, g, bl, 0.16)
+                b.line:SetColorTexture(r, g, bl, 0.8)
+                b.text:SetWidth(math.max(10, w - 4))
+                b.text:SetText(c.band[1])
+                b.text:SetTextColor(r, g, bl)
+                b.label = c.band[1]
+                b:Show()
+            end
+            i = j + 1
+        end
+        self.bandCount = n
     end
     -- Couleur du libellé : bleu clair si la colonne est filtrée (0.20), sinon la
     -- couleur de son HDV (bloc de prix), sinon or. / header label color
@@ -802,6 +912,7 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
                 h.text:SetWidth(c.right and (c.vw - (h.idx:IsShown() and 18 or 10)) or c.vw)
             end
         end
+        self:DrawBands()
     end
     -- Indicateurs de tri : flèche, et rang (1, 2, 3) si plusieurs niveaux.
     -- keys = { {clé, desc}, ... } (tri sur plusieurs niveaux) ou clé, desc.
@@ -851,7 +962,7 @@ for _, k in ipairs({ "cost", "ah", "buyUnit", "sellUnit", "ref", "minUnit", "sel
     "profit", "gain", "realGain", "gainUnit", "roi", "gainDay", "max", "pnj", "m1", "m2", "m3" }) do W.COL_SUB[k] = "Prix et gain" end
 for _, k in ipairs({ "sales", "qty", "advice", "value", "avisRank", "spd", "conf", "reason" }) do W.COL_SUB[k] = "Marché et conseils" end
 for _, k in ipairs({ "bags", "sale", "prog" }) do W.COL_SUB[k] = "Vos objets" end
-W.COLSET_VERSION = 5   -- 0.20 : bloc de prix commun (PNJ, prix / qté / ventes par HDV), niveaux et métier
+W.COLSET_VERSION = 6   -- 0.22 : dispositions par défaut par rôle (achat, revente, repère)
 W.FLEX_MIN = 100
 
 function W.ColumnSet(tableKey, cols, opts)
@@ -862,7 +973,7 @@ function W.ColumnSet(tableKey, cols, opts)
     -- Avant 0.16.1, les colonnes occupaient toute la largeur et passaient sous les icônes.
     local right = 0
     for _, c in ipairs(cols) do if c.x then right = math.max(right, c.x + c.w) end end
-    cs.reserve = opts.reserve or math.max(0, (opts.width or 600) - right)
+    cs.reserve = opts.reserve or (right > 0 and math.max(0, (opts.width or 600) - right)) or 46
     local function store()
         local st = ns.settings.columns[tableKey]
         if type(st) ~= "table" then
@@ -894,9 +1005,10 @@ function W.ColumnSet(tableKey, cols, opts)
         local p
         for _, pr in ipairs(opts.presets or {}) do if pr[1] == id then p = pr end end
         st.hidden = {}
-        if p and p[3] then
+        local pkeys = p and (type(p[3]) == "function" and p[3]() or p[3])
+        if pkeys then
             local keep = {}
-            for _, k in ipairs(p[3]) do keep[k] = true end
+            for _, k in ipairs(pkeys) do keep[k] = true end
             for _, c in ipairs(cols) do
                 if not keep[c.key] and not (opts.locked and opts.locked[c.key]) then st.hidden[c.key] = true end
             end
@@ -909,21 +1021,82 @@ function W.ColumnSet(tableKey, cols, opts)
         if not silent then cs.Apply() end
     end
     function cs.Preset() return store().preset end
+    -- Largeur choisie (glisser le bord de l'en-tête) / user width (0.22)
+    function cs.Width(c)
+        local st = store()
+        return (st.widths and st.widths[c.key]) or c.w
+    end
+    function cs.SetWidth(key, w)
+        local st = store()
+        st.widths = st.widths or {}
+        st.widths[key] = w and math.floor(math.min(400, math.max(24, w))) or nil
+        cs.Apply()
+    end
+    -- Ordre des colonnes : choisi (glisser, flèches), sinon ordre par défaut du
+    -- tableau (selon le sous-onglet), sinon ordre de déclaration. (0.22)
+    function cs.Ordered()
+        local st = store()
+        local list = st.order or (opts.defaultOrder and opts.defaultOrder()) or nil
+        local rank = {}
+        if list then for i, k in ipairs(list) do rank[k] = i end end
+        local order = {}
+        for i, c in ipairs(cols) do c._i = i; order[#order + 1] = c end
+        table.sort(order, function(a, b)
+            local ra, rb = rank[a.key], rank[b.key]
+            if ra and rb then return ra < rb end
+            if ra or rb then return ra ~= nil end
+            return (a.order or a._i) < (b.order or b._i)
+        end)
+        return order
+    end
+    -- Déplace une colonne avant (vers la gauche) ou après (vers la droite) une autre
+    function cs.MoveTo(key, target)
+        if key == target then return end
+        local order = cs.Ordered()
+        local keys, from, to = {}, nil, nil
+        for i, c in ipairs(order) do keys[i] = c.key; if c.key == key then from = i end; if c.key == target then to = i end end
+        if not from or not to then return end
+        table.remove(keys, from)
+        if from < to then to = to - 1 end
+        table.insert(keys, from <= to and to + 1 or to, key)
+        store().order = keys
+        cs.Apply()
+    end
+    -- Un cran à gauche (-1) ou à droite (+1) parmi les colonnes affichées
+    function cs.Move(key, delta)
+        local vis = {}
+        for _, c in ipairs(cs.Ordered()) do if cs.IsShown(c.key) then vis[#vis + 1] = c.key end end
+        for i, k in ipairs(vis) do
+            if k == key and vis[i + delta] then cs.MoveTo(key, vis[i + delta]); return true end
+        end
+        return false
+    end
+    -- Disposition par défaut : modèle par défaut, ordre et largeurs d'origine
+    function cs.ResetLayout()
+        local st = store()
+        st.order, st.widths = nil, nil
+        cs.ApplyPreset(opts.default)
+    end
+    function cs.IsCustomLayout()
+        local st = store()
+        return st.order ~= nil or (st.widths ~= nil and next(st.widths) ~= nil) or st.preset ~= opts.default
+    end
     -- Disposition : positions et largeurs des colonnes visibles
     function cs.Layout()
         store()
-        local order = {}
-        for i, c in ipairs(cols) do c._i = i; order[#order + 1] = c end
-        table.sort(order, function(a, b) return (a.order or a._i) < (b.order or b._i) end)
+        local order = cs.Ordered()
+        local bandMap = opts.bands and opts.bands() or {}
+        for _, c in ipairs(cols) do c.band = bandMap[c.key] end
         local start = cols[1].x or 0
         local avail = (opts.width or 600) - start - cs.reserve
         local vis, sum, flex = {}, 0, nil
         local flexCut = 0
         for _, c in ipairs(order) do
             c.hidden = not cs.IsShown(c.key)
+            c.uw = cs.Width(c)
             if not c.hidden then
                 vis[#vis + 1] = c
-                sum = sum + c.w + COL_GAP
+                sum = sum + c.uw + COL_GAP
                 if c.flex then flex = c end
             end
         end
@@ -931,19 +1104,21 @@ function W.ColumnSet(tableKey, cols, opts)
         local scale = 1
         if extra < 0 and flex then
             -- Trop de colonnes : on resserre d'abord la colonne « Objet » (jusqu'à 100 px)
-            local give = math.min(-extra, math.max(0, flex.w - W.FLEX_MIN))
+            local give = math.min(-extra, math.max(0, flex.uw - W.FLEX_MIN))
             extra = extra + give
             flexCut = give
         end
         if extra < 0 then
-            -- Modèle « Complet » : colonnes resserrées (texte tronqué, jamais de chevauchement)
-            scale = math.max(0.5, (avail - COL_GAP * #vis) / math.max(1, sum - COL_GAP * #vis))
+            -- Trop de colonnes : les autres colonnes sont resserrées (texte tronqué,
+            -- jamais de chevauchement) ; « Objet » garde au moins 100 px (0.22).
+            local fixed = flex and (flex.uw - flexCut) or 0
+            scale = math.max(0.5, (avail - COL_GAP * #vis - fixed) / math.max(1, sum - COL_GAP * #vis - (flex and flex.uw or 0)))
             extra = 0
         end
         local x = start
         for _, c in ipairs(vis) do
-            local w = math.floor(c.w * scale)
-            if c == flex then w = w + extra - flexCut end
+            local w = math.floor(c.uw * scale)
+            if c == flex then w = c.uw + extra - flexCut end
             c.vx, c.vw = x, math.max(20, w)
             x = x + c.vw + COL_GAP
         end
@@ -969,6 +1144,10 @@ function W.ColumnSet(tableKey, cols, opts)
     end
     function cs.Bind(header, list, pad, after)
         cs.binds[#cs.binds + 1] = { header = header, list = list, pad = pad, after = after }
+        if header then
+            header.onMove = function(a, b) cs.MoveTo(a, b) end
+            header.onResize = function(key, w) cs.SetWidth(key, w) end
+        end
     end
     function cs.Apply()
         cs.Layout()
@@ -1009,6 +1188,16 @@ function W.ColumnSet(tableKey, cols, opts)
                 px = px + b:GetWidth() + 4
                 m.presetButtons[#m.presetButtons + 1] = b
             end
+            -- Disposition par défaut : colonnes, ordre et largeurs d'origine (0.22)
+            local reset = W.Button(m, TR("Disposition par défaut"), 0, 20, function() cs.ResetLayout() end)
+            reset:SetWidth(math.max(150, (reset:GetTextWidth() or 130) + 20))
+            reset:SetPoint("TOPLEFT", px + 12, y)
+            reset:SetScript("OnEnter", function(self)
+                W.ShowTip(self, TR("Disposition par défaut"), TR("Remet les colonnes, leur ordre et leurs largeurs d'origine pour ce tableau."))
+            end)
+            reset:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            m.resetLayout = reset
+            px = px + 12 + reset:GetWidth() + 4
             y = y - 30
             m.checks = {}
             -- 0.20 : trois parties — Stratégie (colonnes du tableau), Prix par HDV
@@ -1115,13 +1304,43 @@ function W.ColumnSet(tableKey, cols, opts)
                 end
                 y = y - 30
             end
+            -- Ordre des colonnes : choisir une colonne, puis la déplacer (0.22)
+            local ol = W.Text(m, "GameFontNormal", TR("Ordre des colonnes"))
+            ol:SetPoint("TOPLEFT", 12, y - 2)
+            y = y - 22
+            m.moveKey = nil
+            local function visKeys()
+                local out = {}
+                for _, c in ipairs(cs.Ordered()) do if cs.IsShown(c.key) then out[#out + 1] = c end end
+                return out
+            end
+            local moveDrop = W.Dropdown(m, 260, TR("Colonne : "), function()
+                for _, c in ipairs(cols) do if c.key == m.moveKey then return ns.TK.ColLabel(c) end end
+                return TR("choisir…")
+            end, function()
+                local items = {}
+                for _, c in ipairs(visKeys()) do items[#items + 1] = { text = ns.TK.ColLabel(c), value = c.key, checked = c.key == m.moveKey } end
+                return items
+            end, function(v) m.moveKey = v; m.Sync() end, TR("Colonne à déplacer. Aussi : glisser son en-tête sur un autre."))
+            moveDrop:SetPoint("TOPLEFT", 12, y)
+            m.moveDrop = moveDrop
+            local left = W.Button(m, TR("« Vers la gauche"), 140, 20, function() if m.moveKey then cs.Move(m.moveKey, -1) end end)
+            left:SetPoint("LEFT", moveDrop, "RIGHT", 10, 0)
+            local rightB = W.Button(m, TR("Vers la droite »"), 140, 20, function() if m.moveKey then cs.Move(m.moveKey, 1) end end)
+            rightB:SetPoint("LEFT", left, "RIGHT", 6, 0)
+            m.moveLeft, m.moveRight = left, rightB
+            y = y - 30
             m:SetSize(math.max(360, px + 12, ncol * colW + 24), -y + 30)
-            local hint = W.Text(m, "GameFontDisableSmall", TR("Une colonne masquée reste visible dans l'infobulle de la ligne."), "LEFT", ncol * colW)
+            local hint = W.Text(m, "GameFontDisableSmall", TR("Glisser un en-tête sur un autre : déplacer ; glisser son bord droit : largeur."), "LEFT", ncol * colW)
             hint:SetPoint("BOTTOMLEFT", 12, 10)
             hint:SetWordWrap(false)
             function m.Sync()
                 for _, ck in ipairs(m.checks) do ck:SetChecked(cs.IsShown(ck.key)) end
                 for _, dd in ipairs(m.sortDrops) do dd:Refresh() end
+                m.moveDrop:Refresh()
+                m.moveLeft:SetEnabled(m.moveKey ~= nil)
+                m.moveRight:SetEnabled(m.moveKey ~= nil)
+                m.resetLayout:SetEnabled(cs.IsCustomLayout())
                 local cur = cs.Preset()
                 for _, b in ipairs(m.presetButtons) do
                     -- Modèle en cours : bouton en surbrillance / current preset highlighted

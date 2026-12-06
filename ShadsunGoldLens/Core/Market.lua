@@ -267,7 +267,7 @@ function MK.Snap(key)
     for id, v in pairs(old.d) do d[id] = v; fromOld[id] = true end
     for id, v in pairs(new.d) do d[id] = v; fromOld[id] = nil end
     local snap = { time = new.time, total = new.total, char = new.char, source = new.source, house = new.house,
-                   d = d, v = ext.v, s = ext.s, older = old, fromOld = fromOld }
+                   d = d, v = ext.v, s = ext.s, older = old, fromOld = fromOld, var = own.var }
     mergeCache[key] = { own = own, ext = ext, ot = own.time, et = ext.time, snap = snap }
     return snap
 end
@@ -394,11 +394,26 @@ end
 
 -- Ajoute ou corrige un objet de la photo (prix d'équipement évalués après la
 -- lecture, une fois le nom de l'objet chargé). Late gear prices.
-function MK.Set(key, itemID, price, qty, readAt)
+function MK.Set(key, itemID, price, qty, readAt, var)
     local s = MK.Get(key)
     if not s or (readAt and s.time ~= readAt) then return end
     if price then s.d[itemID] = MK.Pack(price, qty) else s.d[itemID] = nil end
+    if var then
+        s.var = s.var or {}
+        local t = {}
+        for name, v in pairs(var) do t[name] = MK.Pack(v[1], v[2]) end
+        s.var[itemID] = t
+    end
     MK.InvalidateSnap(key)
+end
+
+-- Prix d'une variante à suffixe (scans faits en jeu seulement) (0.22)
+-- Variant price (in-game scans only): unit, qty or nil.
+function MK.VarItem(s, itemID, name)
+    local t = s and s.var and s.var[itemID]
+    local v = t and t[name]
+    if not v then return nil end
+    return MK.Unpack(v)
 end
 
 -- Âge en jours (entier) / age in whole days
@@ -416,13 +431,21 @@ MK.lastCommit = nil
 
 -- Enregistre le résultat d'une lecture (prix unitaires p, quantités q).
 -- Stores a read: unit prices p and quantities q, packed.
-function MK.Commit(key, p, q, readAt, total)
+function MK.Commit(key, p, q, readAt, total, var)
     local r = realmStore(nil, true)
     if not r or not key then return end
     local d = {}
     for id, price in pairs(p) do d[id] = MK.Pack(price, q[id]) end
+    -- Variantes à suffixe : var[id][nom] = prix emballé (0.22)
+    local vv
+    for id, names in pairs(var or {}) do
+        vv = vv or {}
+        local t = {}
+        for name, v in pairs(names) do t[name] = MK.Pack(v[1], v[2]) end
+        vv[id] = t
+    end
     MK.prev[key] = r[key] or false
-    r[key] = { time = readAt or time(), total = total or 0, char = UnitName and UnitName("player") or "?", d = d }
+    r[key] = { time = readAt or time(), total = total or 0, char = UnitName and UnitName("player") or "?", d = d, var = vv }
     MK.lastCommit = { key = key, time = readAt }
     ns.Diag.Log(string.format("Marché enregistré : %s · %s annonces", MK.Label(key), U.Group(total or 0)))
     ns.Fire("MARKET_CHANGED")
@@ -560,6 +583,33 @@ function MK.Cross(pairFilter)
                             buyUnit = buyUnit, sellUnit = sellUnit, cut = cut, gain = gain, roi = roi,
                             qty = qty, sellQty = sellQty, time = oldest, ref = ref, refQty = refQty, refKey = R and refKey or nil,
                             buySrc = bs.source, sellSrc = ss.source, buyTime = bs.time, sellTime = ss.time }
+                    end
+                end
+            end
+            -- Variantes à suffixe (0.22) : même nom complet sur les deux HDV
+            -- (scans faits en jeu seulement : l'API ne distingue pas les variantes).
+            local BV, SV, RV = B.var, S.var, R and R.var
+            if BV and SV then
+                for id, names in pairs(BV) do
+                    local sn = SV[id]
+                    if sn then
+                        for name, bv in pairs(names) do
+                            local sv = sn[name]
+                            if sv and sv > bv then
+                                local buyUnit, qty = unpackV(bv)
+                                local sellUnit, sellQty = unpackV(sv)
+                                local gain, cut, roi = MK.CrossUnit(buyUnit, sellUnit, rate)
+                                if gain > 0 then
+                                    local ref, refQty
+                                    local rv = RV and RV[id] and RV[id][name]
+                                    if rv then ref, refQty = unpackV(rv) end
+                                    rows[#rows + 1] = { id = id, variant = name, buy = pr.buy, sell = pr.sell, pair = tag, direct = pr.direct,
+                                        buyUnit = buyUnit, sellUnit = sellUnit, cut = cut, gain = gain, roi = roi,
+                                        qty = qty, sellQty = sellQty, time = oldest, ref = ref, refQty = refQty, refKey = R and refKey or nil,
+                                        buySrc = "scan", sellSrc = "scan", buyTime = B.time, sellTime = S.time }
+                                end
+                            end
+                        end
                     end
                 end
             end

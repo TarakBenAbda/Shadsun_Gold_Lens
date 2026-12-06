@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.21.0 et application 1.9.3
+# Rapport de tests — Shadsun Gold Lens 0.22.0 et application 1.9.3
 
 Auteur : Tarak Ben Abda — 6 décembre 2026.
 
@@ -441,6 +441,11 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 |---|---|
 | Métier requis lu dans l'infobulle (« Cuisine (50) requis » → Cuisine 50) ; niveau requis et niveau d'objet | réussi |
 | 0.20 : bloc de prix commun (Achat / Rachat PNJ ; Prix, Qté, V/j des HDV Alliance, neutre, Horde) : valeurs PNJ » HDV et HDV » HDV, ordre après la stratégie, masqué par défaut, recalculé après un nouveau relevé | réussi |
+| 0.22 : dispositions par défaut par rôle (HDV » HDV Faction » Neutre et Neutre » Faction, PNJ » HDV) ; bandes « Achat · HDV Alliance », « Revente · HDV neutre », « Repère · HDV Horde » | réussi |
+| 0.22 : glisser un en-tête sur un autre (colonne déplacée, clic suivant sans tri) ; largeur par le bord (mémorisée, double-clic = origine) ; flèches de la fenêtre « Colonnes » ; « Disposition par défaut » | réussi |
+| 0.22 : HDV » PNJ sans mise à jour pendant l'arrivée des prix de rachat, une seule à la fin ; Anomalies sans mise à jour pendant l'analyse, « Figer la liste » et nouveaux résultats signalés | réussi |
+| 0.22 : Anomalies — tri par gain avec confiance basse en bas, 3 meilleurs gains surlignés, colonne Objet d'au moins 100 px, filtre de confiance | réussi |
+| 0.22 : variantes — prix de « … de l'aigle » gardé à part dans le scan, ligne HDV » HDV par variante, recherche exacte Auctionator ; HDV de la lecture fixé avant le calcul | réussi |
 | 0.21 : anomalies — calcul pur : marche de 90 %, revente 99 pc, gain 84 pc (commission arrondie au-dessus), paliers (2 annonces basses), prix réguliers écartés, écart de 40 % sous le seuil, habituel trop proche écarté, revente plafonnée à 110 %, majorité d'annonces basses écartée, confiance basse sans habituel, dépôt retiré | réussi |
 | 0.21 : anomalies — lecture des annonces en jeu simulé : analyse en tranches, enregistrement par royaume et HDV, variante à suffixe comparée à elle-même, ligne de chat ; onglet « Anomalies (1) » du panneau, loupe, résumé et seuils, filtre Confiance ; Opportunités › Anomalies avec colonne HDV et « aucun scan » | réussi |
 | 0.21 : fenêtre « Colonnes » rangée par groupes à titre (Objet et source, Prix et gain, Marché et conseils, Vos objets, Prix par HDV) | réussi |

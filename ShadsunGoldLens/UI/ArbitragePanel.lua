@@ -41,17 +41,30 @@ do
     end
     for _, c in ipairs(COLS) do c.order = ORDER[c.key]; if c.key == "name" then c.flex = true end end
 end
+-- 0.22 : colonnes rangées par rôle — achat (prix, qté, ventes/j de l'HDV),
+-- PNJ (rachat), puis gains. HDV = celui de la lecture des annonces.
+local function arbKey() return ns.Market.Current() end
 AUI.PRESETS = {
     { "ess", "Essentiel", { "name", "minUnit", "sell", "gainUnit", "gain" } },
-    { "std", "Standard", { "name", "minUnit", "sell", "gainUnit", "qty", "gain", "value", "bags", "sale" } },
+    { "std", "Standard", function() local k = arbKey(); return { "name", "minUnit", "q" .. k, "s" .. k, "sell", "gainUnit", "qty", "gain" } end },
     { "all", "Complet" },
 }
+AUI.DefaultOrder = function()
+    local k = arbKey()
+    return ns.TK.Keys("name", "minUnit", "p" .. k, "q" .. k, "s" .. k, "value", "sell", "pnjBuy", "pnjSell", "gainUnit", "qty", "gain", "source", "bags", "sale")
+end
+AUI.Bands = function()
+    local TK, k = ns.TK, arbKey()
+    local map = TK.Band({}, TK.RoleBand("Achat", k), TK.Keys("minUnit", "value", TK.HdvKeys(k)))
+    return TK.Band(map, TK.RoleBand("PNJ"), { "sell", "pnjBuy", "pnjSell" })
+end
 AUI.WIDTH = 730
 
 function AUI.Build(parent, rowsCount, opts)
     opts = opts or {}
     local panel = CreateFrame("Frame", nil, parent)
-    panel:SetSize(AUI.WIDTH, 132 + rowsCount * 20)
+    rowsCount = rowsCount - 1   -- 0.22 : une ligne pour la bande des rôles
+    panel:SetSize(AUI.WIDTH, 146 + rowsCount * 20)
     local A = ns.Arbitrage
     local state = { mode = "all", minGain = 1, frozen = false }
     local extra = ns.TK.NewExtra(false)
@@ -181,13 +194,13 @@ function AUI.Build(parent, rowsCount, opts)
         header:Update(sorter.Keys())
     end
     local cs = W.ColumnSet(opts.columnsKey or "arb", COLS, { width = AUI.WIDTH - 14, locked = { name = true, gainUnit = true },
-        presets = AUI.PRESETS, default = "std", iconPad = 20 })
+        presets = AUI.PRESETS, default = "std", iconPad = 20, defaultOrder = AUI.DefaultOrder, bands = AUI.Bands })
     panel.columns = cs
     cs.sorter = sorter
     cs.onSort = function() sortRows(); list:SetData(rows, true) end
     local cf = ns.TK.ColFilters(opts.columnsKey or "arb", COLS, sorter.opts.get)
     panel.colFilters = cf
-    header = W.Header(panel, COLS, -112, AUI.WIDTH - 14, function(key, shift)
+    header = W.Header(panel, COLS, -126, AUI.WIDTH - 14, function(key, shift)
         sorter.Click(key, shift)
         sortRows()
         list:SetData(rows, true)
@@ -255,7 +268,7 @@ function AUI.Build(parent, rowsCount, opts)
             row.search:SetShown(A.ahOpen and true or false)
         end,
     })
-    list:SetPoint("TOPLEFT", 0, -132)
+    list:SetPoint("TOPLEFT", 0, -146)
     panel.list = list
     cs.Bind(header, list, 20)
     ns.TK.BindFilters(header, list, cf, cs, sorter, function() panel.Refresh(true) end)
@@ -287,7 +300,9 @@ function AUI.Build(parent, rowsCount, opts)
         else histTxt = U.Color(U.colors.dim, TR("non calculé")) end
         status:SetText(TR("Annonces : ") .. liveTxt .. TR("\nHistorique Auctionator : ") .. histTxt
             .. " · " .. U.Color(U.colors.title, #rows .. TR(" ligne(s)")) .. (state.frozen and U.Color(U.colors.warn, TR(" · liste figée")) or "")
+            .. (state.newPending and U.Color(U.colors.deal, TR(" · nouveaux résultats : cliquez sur Actualiser")) or "")
             .. cf.Note(#list.data))
+        if state.newPending then refreshBtn:LockHighlight() else refreshBtn:UnlockHighlight() end
         stopBtn:SetEnabled(A.IsBusy() and true or false)
         src:Refresh()
     end
@@ -302,6 +317,7 @@ function AUI.Build(parent, rowsCount, opts)
 
     -- keep = true : mise à jour en place (position de défilement conservée)
     function panel.Refresh(keep)
+        state.newPending = false
         wipe(rows)
         local INV = ns.Inventory
         local MK = ns.Market
@@ -326,12 +342,23 @@ function AUI.Build(parent, rowsCount, opts)
     end
 
     -- Mises à jour automatiques : jamais pendant la lecture, jamais si figée.
-    ns.On("ARBITRAGE_CHANGED", function()
+    -- 0.22 : les prix de rachat qui arrivent au compte-gouttes après la lecture
+    -- ne redessinent plus la liste toutes les 2 s : « Actualiser » s'allume, et la
+    -- liste se met à jour une seule fois quand tous les prix sont arrivés.
+    ns.On("ARBITRAGE_CHANGED", function(reason)
         if not panel:IsVisible() then return end
-        if state.frozen or A.processing then panel.UpdateStatus() else panel.Refresh(true) end
+        if state.frozen or A.processing then
+            if reason ~= nil or not A.processing then state.newPending = true end
+            panel.UpdateStatus()
+        elseif reason == "prices" and A.PendingPrices() > 0 then
+            state.newPending = true
+            panel.UpdateStatus()
+        else
+            panel.Refresh(true)
+        end
     end)
     ns.On("ARBITRAGE_PROGRESS", function() if panel:IsVisible() then panel.UpdateStatus() end end)
-    ns.On("AH_SHOW", function() if panel:IsVisible() then panel.UpdateStatus() end end)
+    ns.On("AH_SHOW", function() cs.Apply(); if panel:IsVisible() then panel.UpdateStatus() end end)
     ns.On("AH_CLOSED", function() if panel:IsVisible() then list:Refresh(); panel.UpdateStatus() end end)
     panel:SetScript("OnShow", function() panel.Refresh(false) end)
     local function updateStock()

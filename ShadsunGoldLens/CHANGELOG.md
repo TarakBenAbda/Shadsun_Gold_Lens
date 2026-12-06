@@ -1,5 +1,17 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.22.0 — 6 décembre 2026
+
+Application inchangée (1.9.3).
+
+- **Disposition des colonnes**, dans tous les tableaux : glisser un en-tête sur un autre pour déplacer la colonne ; glisser le bord droit d'un en-tête pour changer sa largeur (double-clic : largeur d'origine) ; fenêtre « Colonnes » : rubrique **Ordre des colonnes** (« Vers la gauche », « Vers la droite ») et bouton **Disposition par défaut**. Ordre et largeurs mémorisés par tableau.
+- **Colonnes rangées par rôle**, avec une **bande au-dessus des en-têtes** (« Achat · HDV Alliance », « Revente · HDV neutre », « Repère · HDV Horde »), à la couleur de l'HDV et selon le sous-onglet. Nouvelles dispositions par défaut : HDV » HDV, PNJ » HDV, HDV » PNJ, Listes (colonne **Meilleure offre**) et Anomalies. Les choix de colonnes reviennent une fois à ces dispositions.
+- **Rafraîchissement** : HDV » PNJ ne redessine plus la liste toutes les 2 s pendant l'arrivée des prix de rachat (« Actualiser » s'allume ; mise à jour unique quand tous les prix sont arrivés). Anomalies : aucune mise à jour pendant l'analyse, une seule à la fin ; **Figer la liste** et **Actualiser** comme HDV » PNJ.
+- **Onglet Anomalies** retravaillé : colonnes lisibles (corrige des colonnes comprimées dans la moitié gauche du tableau), filtres (gain min., confiance, prix max., catégorie, qualité, nom, bouton Filtres), confiance basse triée en bas, 3 meilleurs gains surlignés, filet de couleur de confiance, raison dans l'infobulle, total « Tout réaliser ».
+- **Variantes à suffixe** : prix et quantité de chaque variante gardés à part dans les scans faits en jeu ; HDV » HDV affiche une ligne par variante ; nom complet affiché ; la loupe cherche le nom exact (Auctionator).
+- Colonne **Objet** : jamais sous 100 px quand le tableau est plein ; les autres colonnes se resserrent.
+- Correction : une mise à jour tardive d'un objet après une lecture d'annonces pouvait aller dans la photo de l'HDV lu précédemment.
+
 ## 0.21.0 — 6 décembre 2026
 
 Application inchangée (1.9.3).

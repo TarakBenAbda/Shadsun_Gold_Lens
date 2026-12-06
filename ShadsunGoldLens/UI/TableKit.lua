@@ -463,9 +463,15 @@ local function blockData(d)
     for _, h in ipairs(TK.HDV) do
         local snap = MK.Snap(h[1])
         if snap then
-            local p, q = MK.Item(snap, d.id)
-            b["p" .. h[1]], b["q" .. h[1]] = p, q
-            b["s" .. h[1]] = (MK.Stats(snap, d.id))
+            if d.variant then
+                -- Variante à suffixe : son propre prix (scans en jeu) ; ventes/j inconnues
+                local p, q = MK.VarItem(snap, d.id, d.variant)
+                b["p" .. h[1]], b["q" .. h[1]] = p, q
+            else
+                local p, q = MK.Item(snap, d.id)
+                b["p" .. h[1]], b["q" .. h[1]] = p, q
+                b["s" .. h[1]] = (MK.Stats(snap, d.id))
+            end
         end
     end
     local view = ns.Catalog.GetView(d.id)
@@ -527,6 +533,23 @@ function TK.BlockCols()
 end
 -- Ordre d'affichage : après les colonnes de la stratégie, avant celles de l'objet
 TK.BLOCK_ORDER = { pnjBuy = 80, pnjSell = 80.1, pA = 81, qA = 81.1, sA = 81.2, pN = 82, qN = 82.1, sN = 82.2, pH = 83, qH = 83.1, sH = 83.2 }
+
+-- Bandes au-dessus des en-têtes (0.22) : rôle et HDV d'un groupe de colonnes.
+local KCOLOR = { A = "alliance", H = "horde", N = "neutral" }
+function TK.RoleBand(role, key)
+    local label = key and (TR(role) .. " · " .. ns.Market.Label(key)) or TR(role)
+    return { label, key and U.colors[KCOLOR[key]] or U.colors.title }
+end
+function TK.HdvKeys(key) return { "p" .. key, "q" .. key, "s" .. key } end
+function TK.Band(map, band, keys) for _, k in ipairs(keys) do map[k] = band end return map end
+-- Concatène des listes de clés / concatenate key lists
+function TK.Keys(...)
+    local out = {}
+    for _, l in ipairs({ ... }) do
+        if type(l) == "table" then for _, k in ipairs(l) do out[#out + 1] = k end else out[#out + 1] = l end
+    end
+    return out
+end
 
 -- Ajoute le bloc et les colonnes d'objet à un tableau ; ordre fourni ou complété.
 function TK.AddCommonCols(cols, order)

@@ -117,7 +117,7 @@ local function create()
     shop:SetPoint("TOPLEFT", 14, top)
     frame.lists, pages.lists = shop, shop
     -- Anomalies (0.21) : HDV ouvert, résultats au fil de l'analyse
-    local anom = ns.AnomUI.Build(frame, "ah", 19)
+    local anom = ns.AnomUI.Build(frame, "ah", 16)
     anom:SetPoint("TOPLEFT", 14, top)
     frame.anom, pages.anom = anom, anom
     -- Badge du nombre d'anomalies sur l'onglet / count badge

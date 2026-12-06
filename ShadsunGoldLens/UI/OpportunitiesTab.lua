@@ -46,7 +46,7 @@ ns.UI.RegisterTab("opp", "Opportunités", function(root)
     cross:SetPoint("TOPLEFT", 0, top)
     cross:Hide()
     pages.cross, root.cross = cross, cross
-    local anom = ns.AnomUI.Build(root, "window", 17)
+    local anom = ns.AnomUI.Build(root, "window", 14)
     anom:SetPoint("TOPLEFT", 0, top)
     anom:Hide()
     pages.anom, root.anom = anom, anom

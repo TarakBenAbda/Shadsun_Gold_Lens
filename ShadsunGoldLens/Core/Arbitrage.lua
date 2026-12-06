@@ -160,6 +160,9 @@ A.liveDirty = false
 -- uniquement les annonces de la version simple (nom identique au nom de base),
 -- car le marchand vend la version simple. Compact, conservé après fermeture.
 A.liveUnit, A.liveQty = {}, {}
+-- Variantes à suffixe (« … de l'aigle ») : prix et quantité par nom complet (0.22)
+-- A.liveVar[id][nom] = { prix, qté }
+A.liveVar = {}
 
 function A.IsGear(itemID)
     local inst = U.ItemInstant(itemID)
@@ -168,15 +171,25 @@ end
 
 local function evalMarket(id, it, baseName)
     local minUnit, qty = nil, 0
+    local var
     for i = 1, #it.buyouts do
+        local unit = it.buyouts[i] / it.counts[i]
         if not it.gear or it.names[i] == baseName then
-            local unit = it.buyouts[i] / it.counts[i]
             if not minUnit or unit < minUnit then minUnit = unit end
             qty = qty + it.counts[i]
+        elseif baseName and it.names[i] then
+            -- Variante : son propre prix minimum et sa quantité
+            var = var or {}
+            local v = var[it.names[i]]
+            if not v then v = { unit, 0 }; var[it.names[i]] = v end
+            if unit < v[1] then v[1] = unit end
+            v[2] = v[2] + it.counts[i]
         end
     end
     A.liveUnit[id] = minUnit and math.floor(minUnit + 0.5) or nil
     A.liveQty[id] = minUnit and qty or nil
+    if var then for _, v in pairs(var) do v[1] = math.floor(v[1] + 0.5) end end
+    A.liveVar[id] = var
 end
 
 local function evalLive(id)
@@ -189,7 +202,7 @@ local function evalLive(id)
         evalMarket(id, it, info.name)
         -- Photo déjà enregistrée : prix de la version simple ajouté ensuite.
         if A.liveKey and ns.Market and not A.processing then
-            ns.Market.Set(A.liveKey, id, A.liveUnit[id], A.liveQty[id], A.live and A.live.time)
+            ns.Market.Set(A.liveKey, id, A.liveUnit[id], A.liveQty[id], A.live and A.live.time, A.liveVar[id])
         end
     end
     if not sell then return end
@@ -206,7 +219,7 @@ end
 
 local function buildLiveResults()
     A.liveMap = {}
-    A.liveUnit, A.liveQty = {}, {}
+    A.liveUnit, A.liveQty, A.liveVar = {}, {}, {}
     if A.live then
         for id in pairs(A.live.items) do evalLive(id) end
     end
@@ -265,10 +278,12 @@ function A.ReadReplicate(force)
             A.live = { time = readAt, total = total, items = items }
             A.liveTime, A.liveTotal = readAt, total
             A.processing, A.progress, A.readingKey = false, nil, nil
+            -- HDV de la lecture fixé AVANT le calcul : une mise à jour tardive d'un
+            -- objet ne peut pas aller dans la photo d'un autre HDV (0.22).
+            A.liveKey = marketKey
             buildLiveResults()
             -- Photo du marché enregistrée pour l'HDV choisi (partagée par le compte).
-            A.liveKey = marketKey
-            if ns.Market and marketKey then ns.Market.Commit(marketKey, A.liveUnit, A.liveQty, readAt, total) end
+            if ns.Market and marketKey then ns.Market.Commit(marketKey, A.liveUnit, A.liveQty, readAt, total, A.liveVar) end
             -- Anomalies (0.21) : annonces anormalement basses, analysées en tranches
             if ns.Anomalies and marketKey then ns.Anomalies.Start(items, marketKey, readAt, total) end
             A.Results("live")
@@ -448,14 +463,19 @@ end
 -- Recherche d'un objet dans l'HDV / AH search for an item
 -- 1. API publique d'Auctionator (onglet Achats) ; 2. barre de recherche Blizzard.
 -- -----------------------------------------------------------------------------
-function A.Search(itemID)
+function A.Search(itemID, variant)
     local info = U.ItemInfo(itemID)
-    local name = info and info.name or ns.Data.names[itemID]
+    local name = variant or (info and info.name) or ns.Data.names[itemID]
     if not name then U.RequestItem(itemID); return false, TR("Nom de l'objet en cours de chargement, réessayez.") end
     if not A.ahOpen then return false, TR("Ouvrez l'hôtel des ventes.") end
+    local a = Auctionator and Auctionator.API and Auctionator.API.v1
+    -- Variante (0.22) : recherche exacte de son nom complet
+    if variant and a and type(a.MultiSearchExact) == "function" then
+        local ok = pcall(a.MultiSearchExact, ns.callerID, { variant })
+        if ok then return true, TR("Recherche Auctionator : ") .. variant end
+    end
     -- Recherche NON exacte : affiche aussi les variantes à suffixe
     -- (« Bâtarde aiguisée de l'aigle »…), comme une recherche manuelle.
-    local a = Auctionator and Auctionator.API and Auctionator.API.v1
     if a and type(a.MultiSearch) == "function" then
         local ok = pcall(a.MultiSearch, ns.callerID, { name })
         if ok then return true, TR("Recherche Auctionator : ") .. name end

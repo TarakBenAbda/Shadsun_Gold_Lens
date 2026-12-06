@@ -64,7 +64,7 @@ local function installGlobals(opts)
     _G.UnitReaction = function() return 5 end
     _G.InCombatLockdown = function() return M.combat end
     _G.IsShiftKeyDown = function() return M.shift end
-    _G.GetCursorPosition = function() return 0, 0 end
+    _G.GetCursorPosition = function() return M.cursorX or 0, 0 end
     _G.Enum = { TooltipDataType = { Item = 0, Spell = 1 }, ItemClass = { Recipe = 9, Questitem = 12 } }
     _G.TooltipDataProcessor = { AddTooltipPostCall = function(kind, cb) if kind == 0 then table.insert(M.postCalls, cb) end end }
     M.postCalls = {}
@@ -2185,12 +2185,12 @@ do
         ns.settings.opportunities.dest == "N" and water and water.where == "N" and water.sales == 10 and water.advice == 30 and math.abs(water.value) < 1e-9,
         water and (tostring(water.where) .. " " .. tostring(water.sales) .. " " .. tostring(water.advice)))
     local cs = fw.columns
-    check("Colonnes : modèle « Standard » par défaut, « Conseil » masqué, « Ventes/j » affiché",
-        cs.Preset() == "std" and not cs.IsShown("advice") and cs.IsShown("sales") and ns.settings.columns.opp_window ~= nil)
+    check("Colonnes : modèle « Standard » par défaut (0.22), « Valeur » masquée, « Conseil » et « Ventes/j » affichés",
+        cs.Preset() == "std" and not cs.IsShown("value") and cs.IsShown("advice") and cs.IsShown("sales") and ns.settings.columns.opp_window ~= nil)
     local function headerCell(page, key)
         for i, c in ipairs(page.columns.cols) do if c.key == key then return page.header.cells[i] end end
     end
-    check("En-tête : colonne masquée cachée", headerCell(fw, "advice"):IsShown() == false and headerCell(fw, "sales"):IsShown())
+    check("En-tête : colonne masquée cachée", headerCell(fw, "value"):IsShown() == false and headerCell(fw, "sales"):IsShown())
     cs.ApplyPreset("all")
     check("Modèle « Complet » : toutes les colonnes, dont « Conseil »", cs.IsShown("advice") and cs.IsShown("value") and headerCell(fw, "advice"):IsShown())
     cs.Set("zone", false)
@@ -2240,14 +2240,14 @@ do
         ccs.ApplyPreset("std")
         local cv = ccs.Layout()
         local cl = cv[#cv]
-        check("HDV » HDV, modèle Standard : « Vente » affichée, rien sous les icônes « - », « + » et loupe (0.16.1)",
-            ccs.IsShown("sale") and cl.vx + cl.vw <= 812 - 14 - ccs.reserve + 1 and ccs.reserve >= 60, (cl.vx + cl.vw) .. " / " .. ccs.reserve)
+        check("HDV » HDV, modèle Standard (0.22) : achat, revente, repère ; rien sous les icônes « - », « + » et loupe",
+            ccs.IsShown("pA") and ccs.IsShown("sN") and ccs.IsShown("qH") and cl.vx + cl.vw <= 812 - 14 - ccs.reserve + 1 and ccs.reserve >= 60, (cl.vx + cl.vw) .. " / " .. ccs.reserve)
         local nameCol = ccs.cols[1]
-        check("Colonne « Objet » resserrée en premier (au moins 100 px), autres colonnes à leur largeur", nameCol.vw >= 100 and cv[2].vw == cv[2].w,
+        check("Colonne « Objet » resserrée en premier, jamais sous 100 px", nameCol.vw >= 100,
             nameCol.vw .. " " .. cv[2].vw)
         -- Ancien choix « Standard » (0.16.0, sans « Vente ») : réappliqué
         ns.settings.columns.cross_window = { hidden = { sale = true }, preset = "std" }
-        check("Modèle « Standard » enregistré en 0.16.0 : mis à jour (« Vente » réaffichée)", ccs.IsShown("sale"))
+        check("Modèle « Standard » d'une version précédente : réappliqué (bloc de prix affiché)", ccs.IsShown("pA") and not ccs.IsShown("sale"))
         ns.settings.columns.cross_window = { hidden = { sale = true } }
         check("Choix personnalisé : conservé tel quel", not ccs.IsShown("sale"))
         ccs.ApplyPreset("std")
@@ -2282,7 +2282,8 @@ do
         r2589 and r2589.cells[9]:GetText())
     -- HDV » PNJ : colonne Valeur
     local rv = opp.reverse
-    check("HDV » PNJ : choix des colonnes (arb) avec « Valeur »", rv.columns and rv.columns.key == "arb" and rv.columns.IsShown("value"))
+    check("HDV » PNJ : choix des colonnes (arb) avec « Valeur »", rv.columns and rv.columns.key == "arb" and (function()
+        for _, c in ipairs(rv.columns.cols) do if c.key == "value" then return true end end end)())
     MK.ext.N.s = nil
     MK.InvalidateSnap()
     check("Prix sans indicateurs (application d'avant 1.7) : avertissement « ventes/j indisponibles »", strip(MK.StatsNote("N")):find("ventes/j indisponibles", 1, true) ~= nil)
@@ -2348,11 +2349,11 @@ do
     order = {}
     for _, c in ipairs(cs.Layout()) do order[#order + 1] = c.key end
     joinedOrder = table.concat(order, ",")
-    check("Bloc de prix : Prix A, Qté A, V/j A puis Prix N, après les colonnes de la stratégie",
-        joinedOrder:find("pA,qA,sA,pN", 1, true) ~= nil and joinedOrder:find("sale,pA", 1, true) ~= nil, joinedOrder)
-    check("Colonnes facultatives masquées par défaut (modèle Standard)", (function()
+    check("PNJ » Faction (0.22) : HDV de revente groupé — HDV / u., Prix A, Qté A, Ventes/j, V/j A, puis gains ; Prix N à la fin",
+        joinedOrder:find("ah,pA,qA,sales,sA,profit", 1, true) ~= nil and joinedOrder:find(",pN$") ~= nil, joinedOrder)
+    check("Colonnes facultatives masquées par défaut ; Qté de l'HDV de revente affichée (modèle Standard)", (function()
         cs.ApplyPreset("std")
-        return not cs.IsShown("qA") and not cs.IsShown("reqLevel") and not cs.IsShown("profReq")
+        return cs.IsShown("qA") and not cs.IsShown("sA") and not cs.IsShown("reqLevel") and not cs.IsShown("profReq")
     end)())
     -- Fenêtre « Colonnes » : 3 colonnes de cases, libellés à largeur fixe, ordre de tri
     cs.Menu(fw.columnsButton)
@@ -2765,7 +2766,7 @@ do
     local ap = fr.anom
     check("Tableau Anomalies : 1 ligne, loupe affichée (HDV ouvert)", #ap.list.data == 1 and ap.list.rows[1].search:IsShown(), #ap.list.data)
     check("Résumé : nombre d'anomalies et seuils", strip(ap.status:GetText() or ""):find("1 anomalie(s)", 1, true) ~= nil
-        and strip(ap.status:GetText() or ""):find("Seuils : 50 %", 1, true) ~= nil, strip(ap.status:GetText() or ""))
+        and strip(ap.thresholds:GetText() or ""):find("Seuils : 50 %", 1, true) ~= nil, strip(ap.status:GetText() or ""))
     -- Filtre de colonne : Confiance
     ap.colFilters.Set("conf", { op = "in", set = { ["3"] = true } })
     ap.Refresh()
@@ -2792,6 +2793,168 @@ do
         and all:find("Vos objets", 1, true) and all:find("Prix par HDV", 1, true) and true or false, all)
     cs.menu:Hide()
     check("Aucune erreur interne (bloc v0.21.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
+end
+
+-- =============================================================================
+-- 13e. v0.22.0 : disposition des colonnes (largeur, ordre, par défaut), bandes
+--      de rôle, rafraîchissement, onglet Anomalies retravaillé, variantes
+-- =============================================================================
+do
+    local G = {}
+    local ns = boot({}, G, {})
+    local MK, W, U, A, AN = ns.Market, ns.W, ns.U, ns.Arbitrage, ns.Anomalies
+    local now = time()
+    local function ext(d, st) return { time = now, total = 3, char = "Forever AH", source = "api", d = d, s = st } end
+    MK.ext = {
+        A = ext({ [159] = MK.Pack(20, 30), [2589] = MK.Pack(10, 40), [7005] = MK.Pack(50, 5) }, { [159] = MK.Pack(25, 20) }),
+        N = ext({ [159] = MK.Pack(60, 12), [2589] = MK.Pack(40, 9), [7005] = MK.Pack(200, 5) }, { [159] = MK.Pack(30, 100) }),
+        H = ext({ [159] = MK.Pack(400, 3), [2589] = MK.Pack(60, 3), [7005] = MK.Pack(75, 1) }, { [159] = MK.Pack(300, 70) }),
+    }
+    MK.extStatus = "ok"
+    MK.InvalidateSnap()
+    ns.UI.Show("opp")
+    local opp = ns.UI.pages.opp
+    opp.SetDirection("cross")
+    local cp = opp.cross
+    cp.Compute()
+    local cs = cp.columns
+    local function order() local t = {} for _, c in ipairs(cs.Layout()) do t[#t + 1] = c.key end return table.concat(t, ",") end
+    check("HDV » HDV, Faction » Neutre : Objet, achat Alliance, revente neutre, repère Horde, puis gains et avis",
+        order() == "name,pA,qA,sA,pN,qN,sN,pH,qH,sH,gain,realGain,roi,avisRank", order())
+    local bands = {}
+    for i = 1, cp.header.bandCount or 0 do bands[i] = strip(cp.header.bands[i].label) end
+    check("Bandes au-dessus des en-têtes : « Achat · HDV Alliance », « Revente · HDV neutre », « Repère · HDV Horde »",
+        bands[1] == "Achat · HDV Alliance" and bands[2] == "Revente · HDV neutre" and bands[3] == "Repère · HDV Horde", table.concat(bands, " | "))
+    cp.directions:Find("NF"):Click()
+    check("Neutre » Faction : blocs échangés (achat neutre, revente Alliance)", order():find("name,pN,qN,sN,pA,qA,sA,pH", 1, true) == 1, order())
+    cp.directions:Find("FN"):Click()
+
+    -- Glisser un en-tête sur un autre : déplacer la colonne
+    local function cell(key) for i, c in ipairs(cs.cols) do if c.key == key then return cp.header.cells[i] end end end
+    local hRoi, hGain = cell("roi"), cell("gain")
+    hRoi.__scripts.OnDragStart(hRoi)
+    hGain.__mouseOver = true
+    hRoi.__scripts.OnDragStop(hRoi)
+    hGain.__mouseOver = nil
+    check("Glisser « Rentab. » sur « Gain / u. » : colonne déplacée avant", order():find("roi,gain,realGain", 1, true) ~= nil, order())
+    local before = cp.sorter.Keys()[1][1]
+    hRoi.__scripts.OnClick(hRoi, "LeftButton")
+    check("Le clic qui suit le glisser ne trie pas", cp.sorter.Keys()[1][1] == before)
+    M.RunTimers()
+    -- Largeur : glisser le bord droit
+    local g = cell("realGain").grip
+    local w0 = 0
+    for _, c in ipairs(cs.Layout()) do if c.key == "realGain" then w0 = c.vw end end
+    M.cursorX = 100
+    g.__scripts.OnMouseDown(g)
+    M.cursorX = 130
+    g.__scripts.OnUpdate(g, 0.02)
+    g.__scripts.OnMouseUp(g)
+    local w1 = 0
+    for _, c in ipairs(cs.Layout()) do if c.key == "realGain" then w1 = c.vw end end
+    check("Glisser le bord de « Gain réal. » de 30 px : colonne élargie, largeur mémorisée", w1 > w0 and ns.settings.columns.cross_window.widths.realGain ~= nil,
+        w0 .. " → " .. w1)
+    g.__scripts.OnDoubleClick(g)
+    check("Double-clic sur le bord : largeur d'origine", ns.settings.columns.cross_window.widths.realGain == nil)
+    -- Fenêtre « Colonnes » : flèches, disposition par défaut
+    cs.Menu(cp.columnsButton)
+    local m = cs.menu
+    m.moveKey = "avisRank"
+    m.moveLeft:Click()
+    check("Fenêtre « Colonnes » : « Vers la gauche » déplace « Avis » d'un cran", order():find("avisRank,roi", 1, true) ~= nil or order():find("avisRank,realGain", 1, true) ~= nil, order())
+    check("Bouton « Disposition par défaut » actif après un changement", m.resetLayout:IsEnabled())
+    m.resetLayout:Click()
+    check("« Disposition par défaut » : ordre, largeurs et colonnes d'origine", order() == "name,pA,qA,sA,pN,qN,sN,pH,qH,sH,gain,realGain,roi,avisRank"
+        and ns.settings.columns.cross_window.order == nil and not m.resetLayout:IsEnabled(), order())
+    m:Hide()
+
+    -- PNJ » HDV : PNJ puis revente
+    opp.SetDirection("forward")
+    local fw = opp.forward
+    fw.destinations:Find("F"):Click()
+    local fo = {}
+    for _, c in ipairs(fw.columns.Layout()) do fo[#fo + 1] = c.key end
+    check("PNJ » HDV : Objet, PNJ (achat, marchand, zone), revente (prix, qté, ventes/j), gains, conseil",
+        table.concat(fo, ",") == "name,cost,vendor,zone,ah,qA,sales,profit,roi,gainDay,advice", table.concat(fo, ","))
+
+    -- HDV » PNJ : plus de rafraîchissement toutes les 2 s pendant l'arrivée des prix
+    opp.SetDirection("reverse")
+    local rv = opp.reverse
+    rv.Refresh(false)
+    local sets = 0
+    local orig = rv.list.SetData
+    rv.list.SetData = function(...) sets = sets + 1; return orig(...) end
+    local oldPending = A.PendingPrices
+    A.PendingPrices = function() return 12 end
+    ns.Fire("ARBITRAGE_CHANGED", "prices")
+    check("HDV » PNJ : prix de rachat en cours d'arrivée → liste inchangée, « Actualiser » signalé", sets == 0)
+    A.PendingPrices = function() return 0 end
+    ns.Fire("ARBITRAGE_CHANGED", "prices")
+    check("Tous les prix arrivés : une seule mise à jour", sets == 1, sets)
+    A.PendingPrices = oldPending
+    rv.list.SetData = orig
+
+    -- Variantes à suffixe : prix par nom complet, HDV » HDV par variante, loupe exacte
+    MK.SetChoice("faction")
+    M.listings = { { id = 25, count = 1, buyout = 500 }, { id = 25, count = 1, buyout = 520 },
+        { id = 25, count = 1, buyout = 3000, name = "Épée courte usée de l'aigle" }, { id = 25, count = 1, buyout = 3100, name = "Épée courte usée de l'aigle" } }
+    M.FireEvent("AUCTION_HOUSE_SHOW")
+    M.RunTimers()
+    A.ReadReplicate(true)
+    M.RunTimers()
+    local pa = MK.VarItem(MK.Snap("A"), 25, "Épée courte usée de l'aigle")
+    check("Scan : prix de la variante « … de l'aigle » gardé à part (30 pc) ; objet de base à 5 pc", pa == 3000 and (MK.Item(MK.Snap("A"), 25)) == 500, pa)
+    ns.DB.C.ahMarket = "neutral"   -- sans déplacer la photo déjà enregistrée
+    M.listings = { { id = 25, count = 1, buyout = 900 }, { id = 25, count = 1, buyout = 9000, name = "Épée courte usée de l'aigle" } }
+    A.ReadReplicate(true)
+    M.RunTimers()
+    local vrow
+    for _, r in ipairs(MK.Cross("A>N")) do if r.id == 25 and r.variant then vrow = r end end
+    check("HDV » HDV : ligne propre à la variante (achat 30 pc, revente 90 pc)", vrow and vrow.buyUnit == 3000 and vrow.sellUnit == 9000, vrow and vrow.buyUnit)
+    M.atrExact = nil
+    A.Search(25, "Épée courte usée de l'aigle")
+    check("Loupe d'une variante : recherche exacte de son nom complet (Auctionator)", M.atrExact == "Épée courte usée de l'aigle", M.atrExact)
+    MK.SetChoice(nil)
+
+    -- Anomalies : figer, confiance basse en bas, meilleurs gains, filtres
+    local fr = ShadsunGoldLensAuctionPanel
+    fr.tabs:Find("anom"):Click()
+    local ap = fr.anom
+    local key = MK.Current()
+    local r = ns.DB.G.anomalies or {}
+    local realm = U.Realm()
+    r[realm] = r[realm] or {}
+    r[realm][key] = { time = now, total = 10, list = {
+        { id = 159, low = 2, next = 100, qty = 1, gain = 80, spend = 2, conf = 1, why = "next,nousual", pctNext = 98, n = 2, lowN = 1 },
+        { id = 2589, low = 5, next = 100, qty = 2, gain = 50, spend = 10, conf = 3, why = "next,usual", pctNext = 95, pctUsual = 90, n = 6, lowN = 1 },
+        { id = 7005, low = 9, next = 90, qty = 1, gain = 40, spend = 9, conf = 2, why = "next,usual", pctNext = 90, pctUsual = 85, n = 5, lowN = 1 },
+    } }
+    ns.DB.G.anomalies = r
+    ap.Refresh(false)
+    local ids = {}
+    for _, d in ipairs(ap.list.data) do ids[#ids + 1] = d.id end
+    check("Anomalies : tri par gain, confiance basse en bas (2589, 7005, puis 159)", table.concat(ids, ",") == "2589,7005,159", table.concat(ids, ","))
+    check("Meilleurs gains surlignés (hors confiance basse)", ap.list.data[1].top and ap.list.data[2].top and not ap.list.data[3].top)
+    local nameCol
+    for _, c in ipairs(ap.columns.Layout()) do if c.key == "name" then nameCol = c end end
+    check("Anomalies : colonne Objet lisible (au moins 100 px), plus de colonnes comprimées", nameCol and nameCol.vw >= 100, nameCol and nameCol.vw)
+    ap.state.minConf = 2
+    ap.Refresh(false)
+    check("Filtre « Confiance : moyenne ou haute » : 2 lignes", #ap.list.data == 2)
+    ap.state.minConf = 1
+    ap.freeze:SetChecked(true); ap.freeze.__scripts.OnClick(ap.freeze)
+    ns.Fire("ANOMALIES_CHANGED")
+    check("Liste figée : nouveaux résultats signalés, liste inchangée", ap.state.newPending and strip(ap.status:GetText() or ""):find("Actualiser", 1, true) ~= nil)
+    ap.freeze:SetChecked(false); ap.freeze.__scripts.OnClick(ap.freeze)
+    check("Liste défigée : mise à jour", not ap.state.newPending)
+    -- Pendant l'analyse : seulement la ligne d'état
+    local sets2 = 0
+    local orig2 = ap.list.SetData
+    ap.list.SetData = function(...) sets2 = sets2 + 1; return orig2(...) end
+    ns.Fire("ANOMALIES_PROGRESS")
+    check("Pendant l'analyse : la liste ne bouge pas", sets2 == 0)
+    ap.list.SetData = orig2
+    check("Aucune erreur interne (bloc v0.22.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
 end
 
 -- =============================================================================

@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.21.0 — WoW Forever
+# Shadsun Gold Lens 0.22.0 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -95,6 +95,22 @@ Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes, Anomalies) a son pro
 2. Les cases sont rangées par groupes, chacun sous un titre souligné : **Objet et source** (objet, métier, marchand, zone, exclusivité, HDV), **Prix et gain** (achat, revente, repère, bénéfice, rentabilité, gain/j), **Marché et conseils** (ventes/j, quantité conseillée, écart à l'habituel, avis), **Vos objets** (sacs, ventes en cours), **Prix par HDV** (grille : ligne **PNJ** avec Achat et Rachat, puis une ligne par HDV — Alliance, neutre, Horde — avec Prix, Qté, Ventes/j) et **Caractéristiques de l'objet** (niveau requis, niveau d'objet, métier requis).
 3. Cochez ou décochez les colonnes, ou cliquez sur un modèle : **Essentiel**, **Standard** (par défaut), **Revente rapide**, **Complet**. Le modèle Complet affiche toutes les colonnes de la stratégie ; les colonnes du bloc de prix et de l'objet se cochent à part. Les colonnes sont resserrées si besoin (texte tronqué, jamais de chevauchement).
 4. Le choix est mémorisé pour ce tableau, séparément dans la fenêtre principale et dans le panneau de l'HDV.
+
+**Disposition des colonnes** (0.22) :
+
+- **Ordre** : glissez un en-tête et déposez-le sur un autre ; la colonne se place à cet endroit. Ou, dans la fenêtre « Colonnes », rubrique **Ordre des colonnes** : choisissez la colonne, puis **« Vers la gauche** ou **Vers la droite »**.
+- **Largeur** : glissez le bord droit d'un en-tête (un filet doré apparaît au survol). Double-clic sur ce bord : largeur d'origine. La colonne **Objet** prend la place restante et ne descend jamais sous 100 px.
+- **Disposition par défaut** (fenêtre « Colonnes ») : remet les colonnes, leur ordre et leurs largeurs d'origine. Le bouton est grisé quand c'est déjà le cas.
+
+**Colonnes rangées par rôle** : une bande au-dessus des en-têtes indique le rôle et l'HDV de chaque groupe, à la couleur de l'HDV. L'ordre suit le sous-onglet.
+
+| Tableau | Disposition par défaut |
+|---|---|
+| HDV » HDV | Objet · **Achat · HDV x** (Prix, Qté, V/j) · **Revente · HDV y** (Prix, Qté, V/j) · **Repère · HDV z** (Prix, Qté, V/j) · Gain / u., Gain réal., Rentab., Avis. Faction » Neutre et Neutre » Faction échangent les blocs. |
+| PNJ » HDV | Objet · **PNJ** (Achat / u., Vendeur, Zone) · **Revente · HDV x** (HDV / u., Qté, Ventes/j) · Bénéfice, Rentab., Gain/j, Conseil |
+| HDV » PNJ | Objet · **Achat · HDV x** (HDV / u., Qté, V/j) · **PNJ** (PNJ / u.) · Gain / u., Qté, Gain total |
+| Listes | Objet, Voulu, Possédé · **PNJ** · **HDV Alliance**, **HDV neutre**, **HDV Horde** (Prix, Qté) · Meilleure offre |
+| Anomalies | Objet · **Annonces basses** (Prix bas, Qté) · **Marché** (Suivant, Habituel, Ventes/j) · **Revente** (Conseillée, Gain net, Rentab.) · Confiance |
 
 **Filtres de colonne** (comme dans Excel), dans tous les tableaux :
 
@@ -204,13 +220,24 @@ Règles (réglables dans Paramètres › Calculs, rubrique **Anomalies**) :
 
 Calcul : toutes les annonces sous la marche de prix (paliers) sont comptées. **Revente conseillée** : 1 pc sous l'annonce suivante, plafonnée à 110 % de la valeur habituelle. **Gain net** = revente − commission de l'HDV (5 % ou 15 %) − dépôt estimé − prix d'achat. Armes et armures : chaque variante à suffixe (« … de l'aigle ») est comparée à elle-même.
 
+**Variantes à suffixe** (0.22) : chaque scan fait en jeu garde le prix et la quantité de chaque variante (« Robe du gardien de l'esprit », « … de médecine ») à part. HDV » HDV affiche une ligne par variante présente sur les deux HDV ; le nom complet de la variante s'affiche dans les tableaux, et la loupe cherche ce nom exact. PNJ » HDV n'utilise que la version simple (celle que vend le marchand). Les prix de l'application ne distinguent pas les variantes : ces lignes n'apparaissent qu'avec deux scans faits en jeu ; leurs ventes/j et valeur habituelle restent vides.
+
 **Confiance** : **Haute** (valeur habituelle connue, annonce suivante cohérente avec elle, au moins 0,5 vente par jour), **Moyenne** (un de ces points manque), **Basse** (valeur habituelle inconnue et peu d'annonces). La colonne **Raison** détaille le cas (« 90 % sous l'annonce suivante · 88 % sous l'habituel »).
 
 Où les voir :
 
-1. Panneau de l'HDV, onglet **Anomalies** : HDV ouvert ; l'onglet affiche le nombre trouvé, « Anomalies (4) ». **Loupe** : recherche de l'objet dans l'HDV.
+1. Panneau de l'HDV, onglet **Anomalies** : HDV ouvert ; l'onglet affiche le nombre trouvé, « Anomalies (4) ». **Loupe** : recherche de l'objet dans l'HDV (variante : nom complet exact).
 2. Fenêtre principale, **Opportunités › Anomalies** : dernier scan de chaque HDV, avec son âge (colonne **HDV**).
 3. Dans le chat : une ligne et un son à la fin de l'analyse si une anomalie est trouvée (désactivables dans Paramètres › Calculs).
+
+Le tableau (0.22) :
+
+- **Filtres** : Gain min. (po), **Confiance** (toutes, moyenne ou haute, haute), Prix max. (po), Catégorie, Qualité min., Nom, bouton **Filtres** (niveau, métier, objets liés), filtres de colonne.
+- **Tri** : gain net décroissant ; les lignes de **confiance basse restent en bas** (sauf tri par la colonne Confiance).
+- Les **3 meilleurs gains** (hors confiance basse) sont surlignés en doré ; un filet de couleur à gauche de chaque ligne indique la confiance (vert, orange, gris).
+- **Raison** : dans l'infobulle de l'icône (colonne facultative).
+- **Tout réaliser** : gain net total des lignes affichées.
+- **Mises à jour** : jamais pendant la lecture ni l'analyse (seule la ligne d'état avance) ; une seule fois à la fin. **Figer la liste** : plus aucune mise à jour automatique ; « nouveaux résultats : cliquez sur Actualiser » s'affiche et le bouton **Actualiser** s'allume.
 
 **L'achat reste manuel** : l'add-on n'achète jamais. Les annonces datent du scan : vérifiez le prix affiché par l'HDV avant d'acheter (un autre joueur a pu les acheter). Les prix téléchargés par l'application ne contiennent que le prix minimum par objet : la détection ne se fait qu'avec un scan fait en jeu.
 
