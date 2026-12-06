@@ -2,6 +2,11 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.19.3 — December 6, 2026
+
+- **Sort**: one click on a header sorts one way, the next click the other way (in 0.19.0 the second click kept the descending order).
+- **Clear sorts**: small cross at the end of every table header (main window and AH panel) and a button of the same name in the Columns window; back to the default sort, greyed out when already active.
+
 ## 0.19.2 — December 1, 2026
 
 Add-on unchanged (released to ship app 1.9.1).

@@ -2364,6 +2364,27 @@ do
     check("Liste « Ordre de tri » niveau 3 : Rentab. croissant", #keys == 3 and keys[3][1] == "roi" and keys[3][2] == false)
     h.__scripts.OnClick(h, "LeftButton")
     check("Clic simple : retour à un seul niveau (vendeur inversé), rangs masqués", #fw.sorter.Keys() == 1 and fw.sorter.Keys()[1][2] == true and not h.idx:IsShown())
+    -- 0.19.1 : un clic = un sens, le clic suivant = l'autre ; bouton « Effacer les tris »
+    local hp = hc(fw, "profit")
+    hp.__scripts.OnClick(hp, "LeftButton")
+    local d1 = fw.sorter.Keys()[1][2]
+    hp.__scripts.OnClick(hp, "LeftButton")
+    local d2 = fw.sorter.Keys()[1][2]
+    hp.__scripts.OnClick(hp, "LeftButton")
+    local d3 = fw.sorter.Keys()[1][2]
+    check("Clics successifs sur « Bénéfice » : décroissant, croissant, décroissant (0.19.1)", d1 == true and d2 == false and d3 == true, tostring(d1) .. tostring(d2) .. tostring(d3))
+    M.shift = true; h.__scripts.OnClick(h, "LeftButton"); M.shift = false
+    local rb = fw.header.sortReset
+    check("Bouton « Effacer les tris » actif avec un tri sur 2 niveaux", rb and rb:IsEnabled() and #fw.sorter.Keys() == 2)
+    rb.__scripts.OnClick(rb)
+    check("Effacer les tris : retour au tri par défaut (Bénéfice décroissant), bouton grisé, rangs masqués",
+        #fw.sorter.Keys() == 1 and fw.sorter.Keys()[1][1] == "profit" and fw.sorter.Keys()[1][2] == true and not rb:IsEnabled() and not h.idx:IsShown())
+    local okRes = true
+    for _, t in ipairs({ { fw.columns, "PNJ » HDV" }, { opp.cross.columns, "HDV » HDV" }, { opp.reverse and opp.reverse.columns, "HDV » PNJ" } }) do
+        if t[1] and t[1].reserve < 22 then okRes = false end
+    end
+    check("Bouton « Effacer les tris » dans la zone des icônes des lignes (≥ 22 px libres, jamais sur une colonne)", okRes)
+    check("Fenêtre « Colonnes » : bouton « Effacer les tris »", m.sortClear ~= nil)
     m:Hide()
     fw.SortBy("profit", true)
 

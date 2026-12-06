@@ -95,8 +95,11 @@ function TK.Sorter(storeKey, opts)
     function s.Click(key, shift)
         local k = keys()
         if not shift then
-            -- Clic simple : tri unique ; sur la colonne principale, sens inversé.
-            local desc = (k[1][1] == key) and not k[1][2] or defDesc(key)
+            -- Clic simple : tri unique ; sur la colonne principale, sens inversé
+            -- (un clic : un sens, le clic suivant : l'autre). 0.19.1 : corrige
+            -- « a and not b or c » qui retombait toujours sur le sens par défaut.
+            local desc
+            if k[1][1] == key then desc = not k[1][2] else desc = defDesc(key) end
             ns.settings.sorts[storeKey] = { { key, desc } }
             return
         end
@@ -118,6 +121,12 @@ function TK.Sorter(storeKey, opts)
         k[n] = { key, desc and true or false }
     end
     function s.Set(key, desc) ns.settings.sorts[storeKey] = { { key, desc and true or false } } end
+    -- Effacer les tris : retour au tri par défaut du tableau (0.19.1)
+    function s.Reset() ns.settings.sorts[storeKey] = { { opts.default[1], opts.default[2] ~= false } } end
+    function s.IsDefault()
+        local k = keys()
+        return #k == 1 and k[1][1] == opts.default[1] and k[1][2] == (opts.default[2] ~= false)
+    end
     function s.Primary() local k = keys(); return k[1][1], k[1][2] end
     function s.Has(key) for _, e in ipairs(keys()) do if e[1] == key then return true end end return false end
     local function value(d, key)
@@ -142,6 +151,35 @@ function TK.Sorter(storeKey, opts)
     end
     function s.Sort(rows) table.sort(rows, s.Compare) end
     return s
+end
+
+-- Bouton « Effacer les tris » au bout de l'en-tête, dans la zone des icônes
+-- des lignes (jamais sur une colonne). Grisé quand le tri par défaut est actif.
+-- "Clear sorts" button at the end of the header, over the row icons area.
+function TK.SortResetButton(header, sorter, onReset)
+    local b = CreateFrame("Button", nil, header)
+    b:SetSize(16, 16)
+    b:SetPoint("RIGHT", header, "RIGHT", -4, 0)
+    b:SetNormalTexture("Interface\\Buttons\\UI-GroupLoot-Pass-Up")
+    b:SetHighlightTexture("Interface\\Buttons\\UI-GroupLoot-Pass-Highlight", "ADD")
+    b:SetPushedTexture("Interface\\Buttons\\UI-GroupLoot-Pass-Down")
+    function b.Refresh()
+        local def = sorter.IsDefault()
+        b:SetEnabled(not def)
+        b:SetAlpha(def and 0.35 or 1)
+    end
+    b:SetScript("OnClick", function()
+        sorter.Reset()
+        if onReset then onReset() end
+        b.Refresh()
+    end)
+    b:SetScript("OnEnter", function(self)
+        W.ShowTip(self, TR("Effacer les tris"), TR("Retour au tri par défaut du tableau (un seul niveau)."))
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    header.sortReset = b
+    b.Refresh()
+    return b
 end
 
 -- Libellé d'une colonne pour les menus / column label for menus

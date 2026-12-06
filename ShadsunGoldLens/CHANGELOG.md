@@ -1,5 +1,12 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.19.3 — 6 décembre 2026
+
+Application inchangée (1.9.3).
+
+- **Tri** : un clic sur un en-tête trie dans un sens, le clic suivant dans l'autre (en 0.19.0, le second clic gardait l'ordre décroissant).
+- **Effacer les tris** : petite croix au bout de l'en-tête de chaque tableau (PNJ » HDV, HDV » PNJ, HDV » HDV, Listes, fenêtre principale et panneau de l'HDV), et bouton du même nom dans la fenêtre « Colonnes ». Retour au tri par défaut ; la croix est grisée quand il est déjà actif.
+
 ## Application 1.9.3 — 3 décembre 2026
 
 Add-on inchangé (toujours 0.19.2) : seule l'application est publiée.

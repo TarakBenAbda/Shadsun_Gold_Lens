@@ -763,6 +763,7 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
     -- Indicateurs de tri : flèche, et rang (1, 2, 3) si plusieurs niveaux.
     -- keys = { {clé, desc}, ... } (tri sur plusieurs niveaux) ou clé, desc.
     function bar:Update(sortKey, desc)
+        if self.sortReset then self.sortReset.Refresh() end
         local keys = type(sortKey) == "table" and sortKey or { { sortKey, desc } }
         for _, h in ipairs(self.cells) do
             local rank, d
@@ -976,6 +977,13 @@ function W.ColumnSet(tableKey, cols, opts)
             if cs.sorter then
                 local sl = W.Text(m, "GameFontNormal", TR("Ordre de tri"))
                 sl:SetPoint("TOPLEFT", 12, y - 2)
+                local clear = W.Button(m, TR("Effacer les tris"), 130, 20, function()
+                    cs.sorter.Reset()
+                    if cs.onSort then cs.onSort() end
+                    m.Sync()
+                end)
+                clear:SetPoint("LEFT", sl, "RIGHT", 12, 0)
+                m.sortClear = clear
                 y = y - 22
                 local dw = math.floor((ncol * colW - 12) / 3)
                 for n = 1, ns.TK.MAX_SORT do

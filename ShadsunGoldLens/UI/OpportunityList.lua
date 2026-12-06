@@ -244,6 +244,7 @@ function OUI.Build(parent, mode)
     end, function(anchor) cs.Menu(anchor) end)
     page.header = header
     page.SortBy = function(key, desc) sorter.Set(key, desc); sortRows(); list:SetData(rows, true) end
+    ns.TK.SortResetButton(header, sorter, function() sortRows(); list:SetData(rows, true) end)
 
     -- --- Tableau / table ---------------------------------------------------------
     list = W.List(page, layout.width, {

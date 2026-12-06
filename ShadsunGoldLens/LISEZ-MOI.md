@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.19.0 — WoW Forever
+# Shadsun Gold Lens 0.19.3 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -97,9 +97,10 @@ Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes) a son propre choix d
 
 **Tri sur trois niveaux** :
 
-1. Cliquez sur un en-tête : tri principal (un second clic inverse le sens).
+1. Cliquez sur un en-tête : tri principal ; chaque nouveau clic inverse le sens (décroissant, croissant, décroissant…).
 2. **Maj+clic** sur un autre en-tête : tri secondaire, puis tertiaire. Les rangs **1**, **2**, **3** s'affichent à côté des flèches.
 3. Ou, dans la fenêtre « Colonnes », rubrique **Ordre de tri** : trois listes (niveau 1, 2, 3), chaque colonne en ordre croissant ou décroissant.
+4. **Effacer les tris** : la petite croix au bout de l'en-tête de chaque tableau (ou le bouton du même nom dans la fenêtre « Colonnes ») remet le tri par défaut. Elle est grisée quand le tri par défaut est déjà actif.
 
 **Survol et clic sur une ligne** :
 

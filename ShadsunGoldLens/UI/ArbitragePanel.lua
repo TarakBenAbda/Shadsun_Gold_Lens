@@ -191,6 +191,7 @@ function AUI.Build(parent, rowsCount, opts)
         list:SetData(rows, true)
     end, function(anchor) cs.Menu(anchor) end)
     panel.header = header
+    ns.TK.SortResetButton(header, sorter, function() sortRows(); list:SetData(rows, true) end)
 
     list = W.List(panel, AUI.WIDTH, {
         rows = rowsCount, rowHeight = 20,

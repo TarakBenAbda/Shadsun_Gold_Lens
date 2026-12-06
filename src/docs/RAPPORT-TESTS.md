@@ -1,6 +1,6 @@
-# Rapport de tests — Shadsun Gold Lens 0.19.0 et application 1.8.4
+# Rapport de tests — Shadsun Gold Lens 0.19.3 et application 1.9.3
 
-Auteur : Tarak Ben Abda — 1er décembre 2026.
+Auteur : Tarak Ben Abda — 6 décembre 2026.
 
 **L'add-on n'a pas été exécuté dans World of Warcraft.** Tous les tests ci-dessous ont été exécutés hors jeu, avec Lua 5.1 (même version de langage que le client) et un client simulé strict (`tests/wowmock.lua`) : toute méthode de widget absente de l'API réelle provoque une erreur. Une simulation réussie ne prouve pas le fonctionnement dans le client ; elle prouve la logique, l'absence d'erreurs Lua et l'absence de récursion ou de doublons dans le modèle de cycle de vie reproduit. Sortie brute : `sortie-tests.txt`.
 
@@ -442,6 +442,7 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 | Métier requis lu dans l'infobulle (« Cuisine (50) requis » → Cuisine 50) ; niveau requis et niveau d'objet | réussi |
 | Colonnes par HDV : prix, quantité, ventes/j à la suite ; valeurs PNJ » HDV, HDV » HDV, HDV » PNJ ; masquées par défaut | réussi |
 | Tri sur 3 niveaux : clic, Maj+clic, rangs 1-2 affichés, liste « Ordre de tri », retour à un niveau | réussi |
+| 0.19.3 : clics successifs = décroissant, croissant, décroissant ; « Effacer les tris » (croix d'en-tête et fenêtre Colonnes) ; croix dans la zone des icônes (42 à 90 px libres selon le tableau) | réussi |
 | Infobulle sur l'icône seulement (plus sur la ligne) ; détail de l'avis sur la cellule Avis | réussi |
 | Clic droit : menu ; « Ignorer cet objet » retire la ligne ; rétablissement depuis les Paramètres | réussi |
 | Filtres à sélection multiple (catégorie, vendeur, avis) ; « Toutes » efface ; bouton Filtres (niveau, métier, objets liés) | réussi |

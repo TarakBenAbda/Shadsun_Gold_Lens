@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.19.0 — WoW Forever
+# Shadsun Gold Lens 0.19.3 — WoW Forever
 
 Created by Shadsun. A trading helper between vendors and auction houses (AH) for **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`), in three directions: buy from a vendor and resell at the AH, buy at the AH and sell to a vendor, and buy at one AH to resell at another (Alliance, Horde, neutral).
 
@@ -72,7 +72,7 @@ Each table (Vendor » AH, AH » AH, AH » Vendor, Lists) has its own column choi
 2. Tick or untick columns, or pick a preset: **Essential**, **Standard** (default), **Quick flip**, **Full**.
 3. The choice is saved per table, separately in the main window and in the AH panel. With the Full preset, columns are tightened to fit (text truncated, never overlapping).
 
-**Three-level sort**: click a header (click again to reverse); **Shift+click** another header for a secondary, then tertiary sort (ranks 1, 2, 3 next to the arrows); or use **Sort order** in the Columns window.
+**Three-level sort**: click a header (each click reverses the order); the small cross at the end of each table header (or **Clear sorts** in the Columns window) restores the default sort; **Shift+click** another header for a secondary, then tertiary sort (ranks 1, 2, 3 next to the arrows); or use **Sort order** in the Columns window.
 
 **Hover and click a row**: the item tooltip only appears when hovering the item **icon**; in AH » AH, the verdict details also appear when hovering the **Verdict** cell. **Click**: item sheet; **right-click**: menu (open the sheet, add to the active list, search at the AH, **ignore this item** — removed from every table, restore it in Settings › Interface and search). The magnifier only shows while the AH is open.
 

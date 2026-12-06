@@ -2,7 +2,7 @@
  Shadsun Gold Lens — tests hors jeu / offline tests
  Auteur : Tarak Ben Abda
 ======================================================================
-  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 33 ms · ≈ 554 Ko par HDV dans les SavedVariables
+  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 24 ms · ≈ 554 Ko par HDV dans les SavedVariables
 
   OK    Chargement complet de l'add-on (ordre du .toc, ADDON_LOADED, PLAYER_LOGIN)
   OK    Post-call d'infobulle enregistré une seule fois
@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.059 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.050 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -263,7 +263,7 @@
   OK    Autre serveur : aucun scan de « Forever » utilisé
   OK    Scans de plus de 30 jours supprimés au démarrage
   OK    Migrations v0.8.0 et v0.11.0 : infobulle portée de 9 à 12 lignes
-  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (33 ms)
+  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (24 ms)
   OK    Volume : mémoire des deux scans sous 3 Mo (1281 Ko)
   OK    Interface v0.8.0 : aucun caractère absent de la police du jeu
   OK    Aucune erreur interne (bloc v0.8.0)
@@ -411,7 +411,7 @@
   OK    Infobulle : objet vendu seulement en variantes → « dès 4 po (variantes seulement · 2 en vente · API…) »
   OK    Prix d'équipement ajouté au scan après coup : visible dans la photo fusionnée
   OK    HDV » HDV : l'arme du scan Alliance est comparée au neutre
-  OK    Fenêtre principale : médaillon 76 px qui déborde en haut à gauche, zone d'écran élargie
+  OK    Fenêtre principale : médaillon 92 px (même taille que Quest Export et Photo Mode) qui déborde en haut à gauche, zone d'écran élargie
   OK    Titre décalé à droite du médaillon
   OK    Panneau de l'HDV : gemme seule (version simple du logo)
   OK    Médaillon : TGA 128×128, 32 bits, non compressé
@@ -493,6 +493,11 @@
   OK    Lignes triées par vendeur, puis par bénéfice décroissant
   OK    Liste « Ordre de tri » niveau 3 : Rentab. croissant
   OK    Clic simple : retour à un seul niveau (vendeur inversé), rangs masqués
+  OK    Clics successifs sur « Bénéfice » : décroissant, croissant, décroissant (0.19.1)
+  OK    Bouton « Effacer les tris » actif avec un tri sur 2 niveaux
+  OK    Effacer les tris : retour au tri par défaut (Bénéfice décroissant), bouton grisé, rangs masqués
+  OK    Bouton « Effacer les tris » dans la zone des icônes des lignes (≥ 22 px libres, jamais sur une colonne)
+  OK    Fenêtre « Colonnes » : bouton « Effacer les tris »
   OK    PNJ » HDV : pas d'infobulle sur la ligne, seulement sur l'icône
   OK    Infobulle de l'icône : propriétaire = icône
   OK    Clic droit : menu (fiche, liste, HDV, ignorer)
@@ -540,4 +545,4 @@
   OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
   OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 535 réussis, 0 échoués
+Résultat : 540 réussis, 0 échoués

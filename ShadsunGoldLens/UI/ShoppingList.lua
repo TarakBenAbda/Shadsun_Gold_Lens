@@ -239,6 +239,7 @@ function SUI.Build(parent, mode)
     cs.sorter = sorter
     cs.onSort = function() view.Refresh() end
     view.sorter = sorter
+    ns.TK.SortResetButton(header, sorter, function() view.Refresh() end)
 
     list = W.List(view, WIDTH, {
         rows = layout.rows, rowHeight = 20,

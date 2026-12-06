@@ -239,6 +239,7 @@ function XUI.Build(parent, mode)
     end, function(anchor) cs.Menu(anchor) end)
     page.header = header
     page.SortBy = function(key, desc) sorter.Set(key, desc); sortRows(); list:SetData(rows, true) end
+    ns.TK.SortResetButton(header, sorter, function() sortRows(); list:SetData(rows, true) end)
 
     -- Libellés des colonnes de prix selon le sens / price headers per direction
     local function updateHeaders()
