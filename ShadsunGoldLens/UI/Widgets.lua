@@ -250,7 +250,7 @@ W.ICON_REMOVE = "Interface\\Buttons\\UI-StopButton"
 W.ICON_RELOAD = "Interface\\Buttons\\UI-RefreshButton"
 
 -- Cellules « Sacs » et « Vente » / stock cells
-W.TIP_BAGS = "Dans les sacs de ce personnage. Banque et autres personnages : survol de la ligne (infobulle « Possédé »)."
+W.TIP_BAGS = "Sacs et banque de vos personnages du serveur (objets mis en vente non comptés). Détail par personnage : infobulle de l'objet."
 W.TIP_SALE = "Mis en vente à l'HDV, pas encore vendu (tous vos personnages du serveur). Relevé à chaque visite de l'HDV, corrigé par les messages de vente et d'expiration ; « ~ » = au plus."
 function W.BagsText(d)
     local n = d.bags or 0

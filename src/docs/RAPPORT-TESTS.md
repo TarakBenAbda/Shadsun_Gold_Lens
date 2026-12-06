@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.23.0 et application 1.9.3
+# Rapport de tests — Shadsun Gold Lens 0.23.1 et application 1.9.3
 
 Auteur : Tarak Ben Abda — 6 décembre 2026.
 
@@ -441,6 +441,7 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 |---|---|
 | Métier requis lu dans l'infobulle (« Cuisine (50) requis » → Cuisine 50) ; niveau requis et niveau d'objet | réussi |
 | 0.20 : bloc de prix commun (Achat / Rachat PNJ ; Prix, Qté, V/j des HDV Alliance, neutre, Horde) : valeurs PNJ » HDV et HDV » HDV, ordre après la stratégie, masqué par défaut, recalculé après un nouveau relevé | réussi |
+| 0.23.1 : « Sacs » = sacs et banque (7 + 40 = 47) ; Listes : colonnes facultatives « Sacs » et « En vente » après « Possédé » | réussi |
 | 0.23 : erreurs de mise en vente — 1 u. à 10 pc contre 100 pc (revente 99 pc, gain 84 pc, profondeur 3), paliers, prix réguliers écartés, écart 25 % écarté et 35 % retenu (seuil 30 %), lot de 20 écarté (3 au plus) et retenu sans limite, valeur habituelle sans effet, suivant isolé, votre annonce ignorée, dépôt retiré | réussi |
 | 0.23 : lecture en jeu simulé — votre annonce à 2 pc ignorée, étoffe à 40 % retenue ; « Écart min. 50 % » saisi dans l'onglet : réglage enregistré et analyse refaite ; détail des meilleurs gains dans le chat | réussi |
 | 0.23 : colonne Objet redimensionnable et icône seule ; aucune colonne obligatoire ; fenêtre « Colonnes » déplaçable ; zone des icônes 42 / 62 px selon la loupe ; « + » serré à droite ; onglet Listes en dernier | réussi |

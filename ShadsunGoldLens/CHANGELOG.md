@@ -1,5 +1,13 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.23.1 — 6 décembre 2026
+
+Application inchangée (1.9.3).
+
+- **Listes** : colonnes facultatives **Sacs** (sacs et banque de vos personnages du serveur) et **En vente** (quantité mise en vente à l'HDV), juste après « Possédé ». À cocher dans la fenêtre « Colonnes », groupe « Vos objets ».
+- **Sacs** dans tous les tableaux : sacs **et banque** de tous vos personnages du serveur (avant : sacs du personnage connecté seulement).
+- Listes : les en-têtes « Prix » des HDV ne sont plus remplacés par « Alliance » / « Horde » (la bande au-dessus indique l'HDV).
+
 ## 0.23.0 — 6 décembre 2026
 
 Application inchangée (1.9.3).

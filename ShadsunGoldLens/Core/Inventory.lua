@@ -163,7 +163,8 @@ function INV.Bags(itemID)
 end
 
 function INV.Stock(d)
-    d.bags = INV.Bags(d.id)
+    -- 0.23.1 : « Sacs » = sacs et banque de tous vos personnages du serveur
+    d.bags = (INV.Count(d.id))
     local AU = ns.Auctions
     d.sale = AU and AU.Total(d.id) or 0
     d.saleText = AU and AU.Short(d.id) or nil

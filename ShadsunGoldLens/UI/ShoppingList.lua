@@ -150,7 +150,7 @@ function SUI.Build(parent, mode)
         { key = "name", label = "Objet", x = C.name[1], w = C.name[2] },
         { key = "qty", label = "Voulu", x = C.qty[1], w = C.qty[2], right = true, sub = "Vos objets" },
         { key = "prog", label = TR("Possédé"), x = C.prog[1], w = C.prog[2], right = true, tip = TR("Possédé par vos personnages du serveur (sacs et banque) / quantité voulue. Les objets mis en vente ne comptent pas.") },
-        { key = "sale", label = "Vente", x = C.sale[1], w = C.sale[2], right = true, tip = TR("Exemplaires mis en vente à l'HDV, pas encore vendus (tous vos personnages du serveur). Relevé exact à chaque visite de l'HDV, corrigé ensuite par les messages de vente et d'expiration ; « ~ » = au plus.") },
+        { key = "sale", label = "En vente", menuLabel = "HDV : en vente", x = C.sale[1], w = C.sale[2], right = true, tip = TR("Exemplaires mis en vente à l'HDV, pas encore vendus (tous vos personnages du serveur). Relevé exact à chaque visite de l'HDV, corrigé ensuite par les messages de vente et d'expiration ; « ~ » = au plus.") },
         { key = "max", label = TR("Prix max"), x = C.max[1], w = C.max[2], right = true, tip = TR("Prix unitaire maximum que vous acceptez (facultatif).") },
         { key = "pnj", label = "PNJ", x = C.pnj[1], w = C.pnj[2], right = true, tip = TR("Prix d'achat unitaire chez le meilleur marchand connu (base des marchands).") },
         { key = "m1", label = "Prix", x = C.m1[1], w = C.m1[2], right = true, menuLabel = "HDV de votre faction : prix",
@@ -167,10 +167,14 @@ function SUI.Build(parent, mode)
                 local where = d.bestKey == "pnj" and TR("PNJ") or MK.Short(d.bestKey)
                 return U.Color(U.colors.good, U.MoneyShort(d.best, true)) .. U.Color(U.colors.dim, " " .. where)
             end },
+        -- 0.23.1 : « Sacs » (sacs et banque de vos personnages) et « En vente » (HDV), en quantités
+        { key = "owned", label = "Sacs", w = 40, right = true, sub = "Vos objets", menuLabel = "Sacs et banque",
+            tip = TR("Quantité dans les sacs et la banque de vos personnages du serveur (objets mis en vente non comptés)."),
+            fmt = function(d) return (d.owned or 0) > 0 and U.Color(U.colors.title, U.Group(d.owned)) or U.Color(U.colors.dim, "0") end },
     }
     COLS[1].flex = true
     -- 0.20 : bloc de prix commun (PNJ ; prix, qté, ventes/j des trois HDV), niveaux et métier
-    local ORDER = { name = 1, qty = 2, prog = 3, sale = 4, max = 5, pnj = 6, m1 = 7, m2 = 8, m3 = 9, best = 10 }
+    local ORDER = { name = 1, qty = 2, prog = 3, owned = 3.5, sale = 4, max = 5, pnj = 6, m1 = 7, m2 = 8, m3 = 9, best = 10 }
     ns.TK.AddCommonCols(COLS, ORDER)
     ns.TK.MarkMoney(COLS, { "max", "pnj", "m1", "m2", "m3", "best" })
     -- 0.22 : colonnes rangées par HDV réel (Alliance, neutre, Horde), bande au-dessus
@@ -186,7 +190,7 @@ function SUI.Build(parent, mode)
         },
         defaultOrder = function()
             local TK = ns.TK
-            return TK.Keys("name", "qty", "prog", "sale", "max", "pnj", "pnjBuy", "pnjSell",
+            return TK.Keys("name", "qty", "prog", "owned", "sale", "max", "pnj", "pnjBuy", "pnjSell",
                 slotOf("A"), TK.HdvKeys("A"), slotOf("N"), TK.HdvKeys("N"), slotOf("H"), TK.HdvKeys("H"), "best")
         end,
         bands = function()
@@ -238,6 +242,7 @@ function SUI.Build(parent, mode)
         qty = function(d) return d.qty end,
         prog = function(d) return d.qty > 0 and d.owned / d.qty or 0 end,
         sale = function(d) return d.saleN end,
+        owned = function(d) return d.owned end,
         max = function(d) return d.max end,
         best = function(d) return d.best end,
         pnj = function(d) return d.pnj end,
@@ -444,8 +449,6 @@ function SUI.Build(parent, mode)
         local lid = LS.ActiveId()
         if title then title:SetText(l and l.name or "") end
         if selector then selector:Refresh() end
-        header.cells[7].text:SetText(MK.Short(mine()))
-        header.cells[8].text:SetText(MK.Short(other()))
         wipe(rows)
         local done, total = 0, 0
         -- Totaux sur toute la liste (indépendants du filtre d'affichage) :

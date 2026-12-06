@@ -823,7 +823,7 @@ do
     fr.fwd.list.offset = recipeRow - 1
     fr.fwd.list:Refresh()
     local row = fr.fwd.list.rows[1]
-    check("Liste PNJ » HDV : colonne « Sacs » = 2 (sacs du personnage, sans la banque)", strip(row.cells[10].__text or "") == "2", row.cells[10].__text)
+    check("Liste PNJ » HDV : colonne « Sacs » = 3 (sacs et banque, 0.23.1)", strip(row.cells[10].__text or "") == "3", row.cells[10].__text)
     check("Liste PNJ » HDV : colonne « Vente » = « - » (rien en vente)", strip(row.cells[11].__text or "") == "-", row.cells[11].__text)
     check("Liste PNJ » HDV : nom coloré selon la qualité", (row.cells[1].__text or ""):find("^|c") ~= nil)
     M.atrSearch = nil
@@ -1798,8 +1798,8 @@ do
     local dS = ns.Inventory.Stock({ id = 2589 })
     M.owned = { [2589] = { 7, 40 } }
     local dB = ns.Inventory.Stock({ id = 2589 })
-    check("Tableaux : « Sacs » = sacs du personnage (7, sans la banque), « Vente » = ~25",
-        dB.bags == 7 and dB.sale == 25 and strip(W.SaleText(dB)) == "~25" and strip(W.BagsText(dB)) == "7", dB.bags .. " " .. tostring(dB.saleText))
+    check("Tableaux : « Sacs » = sacs et banque (7 + 40 = 47, 0.23.1), « Vente » = ~25",
+        dB.bags == 47 and dB.sale == 25 and strip(W.SaleText(dB)) == "~25" and strip(W.BagsText(dB)) == "47", dB.bags .. " " .. tostring(dB.saleText))
     check("Tableaux : rien en vente = « - », sacs vides = « 0 »", strip(W.SaleText({})) == "-" and strip(W.BagsText({})) == "0" and dS.bags == 0)
     M.owned = { [6325] = { 2, 5 } }
     local labels = {}
@@ -3042,6 +3042,15 @@ do
             local closed = row.add.__point and row.add.__point[2]
             return open == -22 and closed == -2
         end)())
+    local lc = fr.lists.columns
+    local hasOwned, saleLbl
+    for _, c in ipairs(lc.cols) do if c.key == "owned" then hasOwned = c end; if c.key == "sale" then saleLbl = c.label end end
+    lc.Set("owned", true); lc.Set("sale", true)
+    local lo = {}
+    for _, c in ipairs(lc.Layout()) do lo[#lo + 1] = c.key end
+    check("Listes : colonnes facultatives « Sacs » (sacs et banque) et « En vente », après « Possédé » (0.23.1)",
+        hasOwned and saleLbl == "En vente" and table.concat(lo, ","):find("prog,owned,sale", 1, true) ~= nil, table.concat(lo, ","))
+    lc.ResetLayout()
     check("Aucune erreur interne (bloc v0.23.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
 end
 

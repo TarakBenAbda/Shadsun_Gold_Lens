@@ -981,3 +981,8 @@ E["Unités maximales au prix bas (0 = sans limite)"] = "Maximum units at the low
 E["suivant isolé : prix de revente moins sûr"] = "isolated next listing: resale price less certain"
 E["Écart min. (%) :"] = "Min gap (%):"
 E["Écart minimal avec l'annonce suivante (%)"] = "Minimum gap to the next listing (%)"
+-- 0.23.1 : sacs et banque, en vente / bags and bank, listed
+E["HDV : en vente"] = "AH: listed"
+E["Quantité dans les sacs et la banque de vos personnages du serveur (objets mis en vente non comptés)."] = "Quantity in the bags and bank of your characters on this realm (listed items not counted)."
+E["Sacs et banque"] = "Bags and bank"
+E["Sacs et banque de vos personnages du serveur (objets mis en vente non comptés). Détail par personnage : infobulle de l'objet."] = "Bags and bank of your characters on this realm (listed items not counted). Per character: item tooltip."

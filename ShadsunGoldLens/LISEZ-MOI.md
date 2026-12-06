@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.23.0 — WoW Forever
+# Shadsun Gold Lens 0.23.1 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -113,7 +113,7 @@ Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes, Anomalies) a son pro
 | HDV » HDV | Objet · **Achat · HDV x** (Prix, Qté, V/j) · **Revente · HDV y** (Prix, Qté, V/j) · **Repère · HDV z** (Prix, Qté, V/j) · Gain / u., Gain réal., Rentab., Avis. Faction » Neutre et Neutre » Faction échangent les blocs. |
 | PNJ » HDV | Objet · **PNJ** (Achat / u., Vendeur, Zone) · **Revente · HDV x** (HDV / u., Qté, Ventes/j) · Bénéfice, Rentab., Gain/j, Conseil |
 | HDV » PNJ | Objet · **Achat · HDV x** (HDV / u., Qté, V/j) · **PNJ** (PNJ / u.) · Gain / u., Qté, Gain total |
-| Listes | Objet, Voulu, Possédé · **PNJ** · **HDV Alliance**, **HDV neutre**, **HDV Horde** (Prix, Qté) · Meilleure offre |
+| Listes | Objet, Voulu, Possédé · **PNJ** · **HDV Alliance**, **HDV neutre**, **HDV Horde** (Prix, Qté) · Meilleure offre. Colonnes facultatives : **Sacs** (sacs et banque de vos personnages) et **En vente** (quantité mise en vente à l'HDV) |
 | Anomalies | Objet · **Annonces basses** (Prix bas, Qté) · **Marché** (Suivant, Habituel, Ventes/j) · **Revente** (Conseillée, Gain net, Rentab.) · Confiance |
 
 **Filtres de colonne** (comme dans Excel), dans tous les tableaux :
