@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.19.4 et application 1.9.3
+# Rapport de tests — Shadsun Gold Lens 0.20.0 et application 1.9.3
 
 Auteur : Tarak Ben Abda — 6 décembre 2026.
 
@@ -440,7 +440,11 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 | Vérification | Résultat |
 |---|---|
 | Métier requis lu dans l'infobulle (« Cuisine (50) requis » → Cuisine 50) ; niveau requis et niveau d'objet | réussi |
-| Colonnes par HDV : prix, quantité, ventes/j à la suite ; valeurs PNJ » HDV, HDV » HDV, HDV » PNJ ; masquées par défaut | réussi |
+| 0.20 : bloc de prix commun (Achat / Rachat PNJ ; Prix, Qté, V/j des HDV Alliance, neutre, Horde) : valeurs PNJ » HDV et HDV » HDV, ordre après la stratégie, masqué par défaut, recalculé après un nouveau relevé | réussi |
+| 0.20 : saisie des montants (« 1po50 », « 75pa », « 1,5 », « 2g 3s 4c », « 12pc ») ; saisie vide ou illisible = pas de filtre | réussi |
+| 0.20 : clic droit sur un en-tête (Trier, Ajouter au tri, Filtrer…, Effacer…, Colonnes…) ; filtre « au moins » et « entre … et … » sur un montant ; texte « contient » sans majuscules ; filtre sur une colonne masquée ; filtre sur le bloc de prix ; cases à cocher de l'Avis | réussi |
+| 0.20 : en-tête filtré en bleu clair ; croix « Effacer les filtres » ; résumé « 1 filtre de colonne (N affichées) » ; filtres mémorisés par tableau | réussi |
+| 0.20 : fenêtre « Colonnes » en trois parties, grille Prix par HDV (11 cases), aucune case superposée, largeur ≥ 684 px | réussi |
 | Tri sur 3 niveaux : clic, Maj+clic, rangs 1-2 affichés, liste « Ordre de tri », retour à un niveau | réussi |
 | 0.19.4 : listes à choix multiples — choix unique par défaut (un clic remplace et ferme) ; case « Sélection multiple » en tête de liste, mémorisée ; retour au choix unique | réussi |
 | 0.19.3 : clics successifs = décroissant, croissant, décroissant ; « Effacer les tris » (croix d'en-tête et fenêtre Colonnes) ; croix dans la zone des icônes (42 à 90 px libres selon le tableau) | réussi |

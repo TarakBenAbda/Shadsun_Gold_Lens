@@ -1,5 +1,15 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.20.0 — 6 décembre 2026
+
+Application inchangée (1.9.3).
+
+- **Filtres de colonne façon Excel**, dans tous les tableaux (PNJ » HDV, HDV » PNJ, HDV » HDV, Listes ; fenêtre principale et panneau de l'HDV). Clic droit sur un en-tête : **Trier : décroissant / croissant**, **Ajouter au tri (niveau suivant)**, **Filtrer…**, **Effacer le filtre de cette colonne**, **Effacer tous les filtres**, **Effacer les tris**, **Colonnes…**.
+- **Filtrer…** selon la colonne : montants et nombres — **Au moins**, **Au plus**, **Entre … et …** (montants « 1po50 », « 75pa », « 1,5 ») ; texte — **contient**, sans majuscules ni accents ; valeurs fixes (Avis, Exclusivité, HDV, Source) — cases à cocher.
+- En-tête filtré en **bleu clair**, filtre rappelé dans son infobulle ; croix bleue **Effacer les filtres** au bout de l'en-tête, à côté de la croix rouge des tris ; résumé « N filtres de colonne (M affichées) ». Filtres mémorisés par tableau, appliqués même sur une colonne masquée. Les totaux du panneau de l'HDV portent sur les lignes affichées.
+- **Bloc de prix commun** à tous les tableaux : **Achat PNJ**, **Rachat PNJ**, puis pour chaque HDV réel (Alliance, neutre, Horde) **Prix**, **Qté**, **V/j** ; en-têtes « Prix A », « Qté N », « V/j H »… à la couleur de l'HDV. Il remplace les colonnes de quantité et de ventes par rôle de la 0.19 (« HDV de revente », « repère », « Neutre / u. »). Masqué par défaut ; les colonnes de chaque stratégie ne changent pas.
+- **Fenêtre « Colonnes »** en trois parties : **Stratégie** (libellés plus larges, jamais tronqués), **Prix par HDV** (grille PNJ / Alliance / neutre / Horde × Prix, Qté, Ventes/j), **Objet** (niveaux, métier), puis **Ordre de tri**. Libellés plus courts (« Revente : ventes/j »). Le modèle « Complet » affiche toutes les colonnes de la stratégie, sans le bloc de prix. Les choix de colonnes sont remis aux modèles par défaut une fois.
+
 ## 0.19.4 — 6 décembre 2026
 
 Application inchangée (1.9.3).

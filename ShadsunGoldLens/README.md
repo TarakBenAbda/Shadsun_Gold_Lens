@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.19.4 — WoW Forever
+# Shadsun Gold Lens 0.20.0 — WoW Forever
 
 Created by Shadsun. A trading helper between vendors and auction houses (AH) for **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`), in three directions: buy from a vendor and resell at the AH, buy at the AH and sell to a vendor, and buy at one AH to resell at another (Alliance, Horde, neutral).
 
@@ -68,15 +68,18 @@ Tabs: **Item**, **Lists**, **Opportunities** (Vendor » AH, AH » Vendor, AH » 
 
 Each table (Vendor » AH, AH » AH, AH » Vendor, Lists) has its own column choice:
 
-1. **Right-click the table header**, or click the **Columns** button.
-2. Tick or untick columns, or pick a preset: **Essential**, **Standard** (default), **Quick flip**, **Full**.
-3. The choice is saved per table, separately in the main window and in the AH panel. With the Full preset, columns are tightened to fit (text truncated, never overlapping).
+1. Click the **Columns** button, or **right-click a header** then **Columns…**.
+2. The window has three parts: **Strategy** (the table's own columns), **Prices by AH** (grid: a **Vendor** row with Buy and Sell, then one row per AH — Alliance, Neutral, Horde — with Price, Qty, Sales/day) and **Item** (required level, item level, required profession).
+3. Tick or untick columns, or pick a preset: **Essential**, **Standard** (default), **Quick flip**, **Full** (all strategy columns; price block and item columns are ticked separately).
+4. The choice is saved per table, separately in the main window and in the AH panel. Columns are tightened to fit when needed (text truncated, never overlapping).
+
+**Column filters** (Excel-like), in every table: **right-click a header** for **Sort: descending / ascending**, **Add to sort (next level)**, **Filter…**, **Clear this column's filter**, **Clear all filters**, **Clear sorts**, **Columns…**. **Filter…** adapts to the column: amounts and numbers — **At least**, **At most**, **Between … and …** (amounts typed as "1g50", "75s" or "1.5"; a plain number is gold); text — **contains**, ignoring case and accents; fixed values (Verdict, Faction access, AH, Source) — check boxes. A filtered header turns **light blue** and its tooltip shows the filter; the summary shows "N column filters (M shown)". The blue cross at the end of the header clears all filters. Filters are saved per table and still apply when their column is hidden.
 
 **Three-level sort**: click a header (each click reverses the order); the small cross at the end of each table header (or **Clear sorts** in the Columns window) restores the default sort; **Shift+click** another header for a secondary, then tertiary sort (ranks 1, 2, 3 next to the arrows); or use **Sort order** in the Columns window.
 
 **Hover and click a row**: the item tooltip only appears when hovering the item **icon**; in AH » AH, the verdict details also appear when hovering the **Verdict** cell. **Click**: item sheet; **right-click**: menu (open the sheet, add to the active list, search at the AH, **ignore this item** — removed from every table, restore it in Settings › Interface and search). The magnifier only shows while the AH is open.
 
-Optional columns (0.19), hidden by default: **Qty** and **Sales/d** after **each AH price** (quantity listed and estimated sales per day at that AH), **Req. lvl**, **iLvl**, **Profession** (skill required to learn a recipe, e.g. "Alchemy 275").
+**Common price block** (0.20), the same in every table, hidden by default: **Vendor buy**, **Vendor sell**, then for each AH (**A**lliance, **N**eutral, **H**orde, headers in the AH colour) **Price**, **Qty** (listed) and **S/d** (estimated sales per day). Columns are named after the actual AH, no longer after its role. Other optional columns (0.19): **Req. lvl**, **iLvl**, **Profession** (skill required to learn a recipe, e.g. "Alchemy 275").
 
 | Column | Meaning |
 |---|---|

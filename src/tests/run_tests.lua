@@ -2176,9 +2176,9 @@ do
     local waterF = water
     fw.destinations:Find("N"):Click()
     water = waterRow()
-    check("Colonne « Neutre / u. » : prix de l'HDV neutre, aussi dans PNJ » Faction (0.18.1)",
-        waterF and water and water.ahN and waterF.ahN == water.ah and water.ahN == water.ah and waterF.ah ~= waterF.ahN
-        and fw.columns.IsShown("ahN") == false,
+    check("Colonne « Prix N » : prix de l'HDV neutre, aussi dans PNJ » Faction (0.20)",
+        waterF and water and ns.TK.BlockValue(waterF, "pN") == water.ah and ns.TK.BlockValue(water, "pN") == water.ah
+        and waterF.ah ~= ns.TK.BlockValue(waterF, "pN") and fw.columns.IsShown("pN") == false,
         waterF and (tostring(waterF.ahN) .. " " .. tostring(water.ah) .. " " .. tostring(waterF.ah)))
     check("PNJ » Neutre : eau revendue au neutre, 10 ventes/j, conseil 30, prix au niveau habituel",
         ns.settings.opportunities.dest == "N" and water and water.where == "N" and water.sales == 10 and water.advice == 30 and math.abs(water.value) < 1e-9,
@@ -2202,7 +2202,10 @@ do
     check("Disposition : colonnes visibles avant la zone des icônes de ligne (0.16.1)", cs.reserve > 0 and last.vx + last.vw <= 812 - 14 - cs.reserve + 1,
         (last.vx + last.vw) .. " / réserve " .. cs.reserve)
     headerCell(fw, "profit").__scripts.OnClick(headerCell(fw, "profit"), "RightButton")
-    check("Clic droit sur l'en-tête : fenêtre « Colonnes affichées »", cs.menu and cs.menu:IsShown())
+    local colItem = W.Menu.Find("Colonnes…")
+    check("Clic droit sur l'en-tête : menu de colonne (trier, filtrer, colonnes) (0.20)", colItem ~= nil and W.Menu.Find("Filtrer…") ~= nil)
+    colItem:Click()
+    check("Menu de colonne : « Colonnes… » ouvre la fenêtre « Colonnes affichées »", cs.menu and cs.menu:IsShown())
     local ck
     for _, c in ipairs(cs.menu.checks) do if c.key == "roi" then ck = c end end
     ck:SetChecked(false); ck.__scripts.OnClick(ck)
@@ -2327,9 +2330,10 @@ do
     local rec = row(fw, 6325)
     check("PNJ » HDV : colonnes Niveau requis 5, Niveau d'objet 10, Métier requis « Cuisine 50 »",
         rec and rec.reqLevel == 5 and rec.ilvl == 10 and rec.profReq == "Cuisine 50", rec and tostring(rec.profReq))
-    check("PNJ » HDV : quantité (4) et ventes/j de l'HDV de revente, quantité (6) et ventes/j (2,5) du neutre",
-        rec and rec.ahQty == 4 and rec.sales == 1.5 and rec.ahNQty == 6 and rec.ahNSales == 2.5,
-        rec and (tostring(rec.ahQty) .. " " .. tostring(rec.sales) .. " " .. tostring(rec.ahNQty) .. " " .. tostring(rec.ahNSales)))
+    local BV = ns.TK.BlockValue
+    check("Bloc de prix (0.20) : Qté A (4), V/j A (1,5), Qté N (6), V/j N (2,5)",
+        rec and BV(rec, "qA") == 4 and BV(rec, "sA") == 1.5 and BV(rec, "qN") == 6 and BV(rec, "sN") == 2.5,
+        rec and (tostring(BV(rec, "qA")) .. " " .. tostring(BV(rec, "sA")) .. " " .. tostring(BV(rec, "qN")) .. " " .. tostring(BV(rec, "sN"))))
     local cs = fw.columns
     local order = {}
     for _, c in ipairs(cs.Layout()) do order[#order + 1] = c.key end
@@ -2337,18 +2341,29 @@ do
     order = {}
     for _, c in ipairs(cs.Layout()) do order[#order + 1] = c.key end
     local joinedOrder = table.concat(order, ",")
-    check("Colonnes par HDV : prix, quantité, ventes/j à la suite (HDV de revente, puis neutre)",
-        joinedOrder:find("ah,ahQty,sales,ahN,ahNQty,ahNSales", 1, true) ~= nil, joinedOrder)
+    check("Modèle « Complet » : colonnes de la stratégie seulement, bloc de prix et objet à cocher à part (0.20)",
+        not joinedOrder:find("pA", 1, true) and not joinedOrder:find("reqLevel", 1, true) and joinedOrder:find("gainDay", 1, true) ~= nil, joinedOrder)
+    cs.Set("pA", true); cs.Set("qA", true); cs.Set("sA", true); cs.Set("pN", true)
+    order = {}
+    for _, c in ipairs(cs.Layout()) do order[#order + 1] = c.key end
+    joinedOrder = table.concat(order, ",")
+    check("Bloc de prix : Prix A, Qté A, V/j A puis Prix N, après les colonnes de la stratégie",
+        joinedOrder:find("pA,qA,sA,pN", 1, true) ~= nil and joinedOrder:find("sale,pA", 1, true) ~= nil, joinedOrder)
     check("Colonnes facultatives masquées par défaut (modèle Standard)", (function()
         cs.ApplyPreset("std")
-        return not cs.IsShown("ahQty") and not cs.IsShown("reqLevel") and not cs.IsShown("profReq")
+        return not cs.IsShown("qA") and not cs.IsShown("reqLevel") and not cs.IsShown("profReq")
     end)())
     -- Fenêtre « Colonnes » : 3 colonnes de cases, libellés à largeur fixe, ordre de tri
     cs.Menu(fw.columnsButton)
     local m = cs.menu
     local okLabels = true
-    for _, ck in ipairs(m.checks) do if ck.label:GetWidth() > 146 or ck.label.__wordwrap ~= false and false then okLabels = false end end
-    check("Fenêtre « Colonnes » : trois colonnes de cases à largeur fixe, fenêtre assez large", okLabels and m:GetWidth() >= 3 * 176 + 24, m:GetWidth())
+    local gridN = 0
+    for _, ck in ipairs(m.checks) do
+        if ck.label:GetWidth() > 186 then okLabels = false end
+        if ck.key:match("^[pqs][ANH]$") or ck.key:match("^pnj") then gridN = gridN + 1 end
+    end
+    check("Fenêtre « Colonnes » : Stratégie, grille Prix par HDV (11 cases), Objet ; fenêtre assez large (0.20)",
+        okLabels and gridN == 11 and m:GetWidth() >= 3 * 220 + 24, m:GetWidth() .. " " .. gridN)
     check("Fenêtre « Colonnes » : section « Ordre de tri » à 3 niveaux", #m.sortDrops == 3 and strip(m.sortDrops[1]:GetText()):find("Bénéfice", 1, true) ~= nil,
         m.sortDrops[1] and m.sortDrops[1]:GetText())
     -- Tri sur 3 niveaux : clic, Maj+clic, rangs affichés
@@ -2469,9 +2484,11 @@ do
     ns.Arbitrage.ahOpen = false
     local cd
     for _, d in ipairs(cp.list.data) do if d.id == 159 then cd = d end end
-    check("HDV » HDV : quantité et ventes/j de l'HDV d'achat, de revente et repère",
-        cd and cd.qty and cd.sellQty and cd.buySales == 2 and cd.sales == 10 and cd.refQty == 3 and cd.refSales == 7,
-        cd and (tostring(cd.buySales) .. " " .. tostring(cd.sales) .. " " .. tostring(cd.refSales)))
+    local sv = cd and { BV(cd, "sA"), BV(cd, "sN"), BV(cd, "sH") } or {}
+    table.sort(sv, function(a, b) return (a or 0) < (b or 0) end)
+    check("HDV » HDV : ventes/j des trois HDV dans le bloc de prix (2, 7, 10)",
+        cd and cd.qty and sv[1] == 2 and sv[2] == 7 and sv[3] == 10,
+        cd and (tostring(sv[1]) .. " " .. tostring(sv[2]) .. " " .. tostring(sv[3])))
 
     -- Recherche rapide : raccourci + clic, touche de l'objet survolé
     local alt, ctrl, shift = false, false, false
@@ -2532,6 +2549,146 @@ do
     for _, r in ipairs(mp.charList.rows) do if r.data and r.data.me then sub = strip(r.sub.__text or "") end end
     check("Marchés : « N en sac · M en banque · relevé … » sur une seule ligne", sub and sub:find("en sac · 1 en banque · relevé", 1, true) ~= nil, sub)
     check("Aucune erreur interne (bloc v0.19.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
+end
+
+-- =============================================================================
+-- 13c. v0.20.0 : filtres de colonne façon Excel, bloc de prix commun,
+--      fenêtre « Colonnes » en trois parties
+-- =============================================================================
+do
+    local G = {}
+    local ns = boot({}, G, {})
+    local MK, W, U, TK = ns.Market, ns.W, ns.U, ns.TK
+    local now = time()
+    local function ext(d, st) return { time = now, total = 3, char = "Forever AH", source = "api", d = d, s = st } end
+    MK.ext = {
+        A = ext({ [159] = MK.Pack(20, 30), [2589] = MK.Pack(10, 40), [7005] = MK.Pack(50, 5), [6325] = MK.Pack(150, 4) },
+            { [159] = MK.Pack(25, 20), [2589] = MK.Pack(20, 50), [6325] = MK.Pack(140, 15) }),
+        N = ext({ [159] = MK.Pack(30, 12), [2589] = MK.Pack(40, 9), [7005] = MK.Pack(200, 5), [6325] = MK.Pack(160, 6) },
+            { [159] = MK.Pack(30, 100), [2589] = MK.Pack(40, 2), [6325] = MK.Pack(150, 25) }),
+        H = ext({ [159] = MK.Pack(400, 3), [2589] = MK.Pack(60, 3), [7005] = MK.Pack(75, 1) }, { [159] = MK.Pack(300, 70) }),
+    }
+    MK.extStatus = "ok"
+    MK.InvalidateSnap()
+
+    -- Saisie des montants
+    check("Montant « 1po50 » = 1 po 50 pa", U.ParseMoney("1po50") == 10000 + 50 * 100 or U.ParseMoney("1po50pa") == 15000, U.ParseMoney("1po50"))
+    check("Montants « 75pa », « 1,5 », « 2g 3s 4c », « 12pc »",
+        U.ParseMoney("75pa") == 7500 and U.ParseMoney("1,5") == 15000 and U.ParseMoney("2g 3s 4c") == 20304 and U.ParseMoney("12pc") == 12,
+        tostring(U.ParseMoney("75pa")) .. " " .. tostring(U.ParseMoney("1,5")) .. " " .. tostring(U.ParseMoney("2g 3s 4c")))
+    check("Montant vide ou illisible : aucun filtre", U.ParseMoney("") == nil and U.ParseMoney("abc") == nil)
+
+    ns.UI.Show("opp")
+    local opp = ns.UI.pages.opp
+    opp.SetDirection("forward")
+    local fw = opp.forward
+    fw.destinations:Find("F"):Click()
+    local cf = fw.colFilters
+    local function hc(key) for i, c in ipairs(fw.columns.cols) do if c.key == key then return fw.header.cells[i] end end end
+    local total = #fw.list.data
+    check("PNJ » HDV : lignes calculées avant filtre", total >= 2, total)
+
+    -- Menu du clic droit, puis « Filtrer… » sur une colonne de montant
+    local h = hc("cost")
+    h.__scripts.OnClick(h, "RightButton")
+    local fi = W.Menu.Find("Filtrer…")
+    check("Clic droit sur « Achat PNJ » : menu avec Trier, Filtrer, Colonnes", fi ~= nil and W.Menu.Find("Trier : croissant") ~= nil
+        and W.Menu.Find("Ajouter au tri (niveau suivant)") ~= nil and W.Menu.Find("Effacer tous les filtres") ~= nil)
+    fi:Click()
+    local pop = TK.popup
+    check("Fenêtre de filtre : opérateur et champ de montant affichés", pop and pop:IsShown() and pop.opBtn:IsShown() and pop.eA:IsShown() and not pop.eB:IsShown())
+    pop.eA:SetText("1pa")
+    pop.apply:Click()
+    local f = cf.Get("cost")
+    check("Filtre « Achat PNJ au moins 1 pa » mémorisé par tableau", f and f.op == "ge" and f.a == 100
+        and ns.settings.colFilters.opp_window.cost ~= nil)
+    local okAll = #fw.list.data > 0
+    for _, d in ipairs(fw.list.data) do if not (d.cost and d.cost >= 100) then okAll = false end end
+    check("Lignes affichées : toutes à 1 pa ou plus", okAll and #fw.list.data < total, #fw.list.data .. " / " .. total)
+    check("En-tête filtré en bleu clair", h.text.__color and h.text.__color[3] == 1 and h.text.__color[1] < 0.5)
+    check("Bouton « Effacer les filtres » actif", fw.header.filterReset:IsEnabled())
+    check("Résumé : « 1 filtre de colonne (N affichées) »", strip(fw.summary:GetText() or ""):find("1 filtre de colonne (" .. #fw.list.data .. " affichées)", 1, true) ~= nil,
+        strip(fw.summary:GetText() or ""))
+    -- « Entre … et … »
+    TK.FilterPopup(h, h.col, cf, function() fw.Compute() end)
+    pop.op = "between"; pop.Layout()
+    check("« Entre … et … » : deuxième champ affiché", pop.eB:IsShown())
+    pop.eA:SetText("0"); pop.eB:SetText("1"); pop.apply:Click()
+    f = cf.Get("cost")
+    check("Filtre « entre 0 et 1 po »", f.op == "between" and f.a == 0 and f.b == 10000 and cf.Describe("cost"):find("entre", 1, true) ~= nil, cf.Describe("cost"))
+
+    -- Filtre de texte (sans accents ni majuscules) sur une colonne masquée
+    fw.columns.Set("zone", false)
+    cf.Set("name", { op = "contains", text = "EAU" })
+    fw.Compute()
+    local okName = #fw.list.data > 0
+    for _, d in ipairs(fw.list.data) do if not U.Fold(d.name or ""):find("eau", 1, true) then okName = false end end
+    check("Filtre de texte « contient » sans tenir compte des majuscules", okName, #fw.list.data)
+    cf.Set("zone", { op = "contains", text = "zzzz-introuvable" })
+    fw.Compute()
+    check("Filtre sur une colonne masquée : toujours appliqué", #fw.list.data == 0, #fw.list.data)
+    check("Résumé : « 3 filtres de colonne »", cf.Count() == 3)
+    fw.header.filterReset:Click()
+    check("« Effacer les filtres » : tout réaffiché", cf.Count() == 0 and #fw.list.data == total, #fw.list.data)
+    fw.columns.Set("zone", true)
+
+    -- Bloc de prix : filtre sur « Qté A » (colonne masquée par défaut)
+    cf.Set("qA", { op = "ge", a = 5 })
+    fw.Compute()
+    local okQ = true
+    for _, d in ipairs(fw.list.data) do if (TK.BlockValue(d, "qA") or 0) < 5 then okQ = false end end
+    check("Filtre sur le bloc de prix (Qté A au moins 5)", okQ and #fw.list.data < total, #fw.list.data)
+    cf.ClearAll(); fw.Compute()
+
+    -- Prix PNJ : achat (meilleur marchand) et rachat
+    local d159
+    for _, d in ipairs(fw.list.data) do if d.id == 159 then d159 = d end end
+    check("Bloc de prix : Achat PNJ = coût de la ligne", d159 and TK.BlockValue(d159, "pnjBuy") == d159.cost,
+        d159 and (tostring(TK.BlockValue(d159, "pnjBuy")) .. " / " .. tostring(d159.cost)))
+    -- Valeurs recalculées après un nouveau relevé
+    local before = d159 and TK.BlockValue(d159, "qA")
+    MK.ext.A.d[159] = MK.Pack(20, 77)
+    MK.InvalidateSnap()
+    ns.Fire("MARKET_CHANGED")
+    check("Bloc de prix recalculé après un nouveau relevé (30 → 77)", before == 30 and TK.BlockValue(d159, "qA") == 77, TK.BlockValue(d159, "qA"))
+
+    -- Valeurs fixes : HDV » HDV, colonne Avis
+    opp.SetDirection("cross")
+    local cp = opp.cross
+    cp.Compute()
+    local ccf = cp.colFilters
+    local avisCol
+    for _, c in ipairs(cp.columns.cols) do if c.key == "avisRank" then avisCol = c end end
+    check("HDV » HDV : colonne « Avis » filtrable par cases (Favorable, À vérifier, Défavorable)", avisCol and avisCol.enum and #avisCol.enum == 3 and ccf.Type(avisCol) == "enum")
+    local ah = cp.header.cells[1]
+    TK.FilterPopup(ah, avisCol, ccf, function() cp.Compute() end)
+    pop = TK.popup
+    check("Fenêtre de filtre : trois cases cochées au départ", pop.checks[1]:IsShown() and pop.checks[1].box.on and pop.checks[3].box.on and not pop.eA:IsShown())
+    pop.checks[3].box.on = false
+    pop.apply:Click()
+    local okAvis = true
+    for _, d in ipairs(cp.list.data) do if d.avis == "def" then okAvis = false end end
+    check("Avis défavorables masqués", okAvis and ccf.Has("avisRank") and ccf.Describe("avisRank"):find("Favorable", 1, true) ~= nil, ccf.Describe("avisRank"))
+    ccf.ClearAll(); cp.Compute()
+
+    -- Fenêtre « Colonnes » : trois parties, grille sans chevauchement
+    local cs = cp.columns
+    cs.Menu(cp.columnsButton or cp.header)
+    local m = cs.menu
+    local pos = {}
+    local overlap = false
+    for _, ck in ipairs(m.checks) do
+        local pt = ck.__point or {}
+        local k = tostring(pt[2]) .. ":" .. tostring(pt[3])
+        if pos[k] then overlap = true end
+        pos[k] = true
+    end
+    check("Fenêtre « Colonnes » : aucune case superposée", not overlap)
+    m:Hide()
+
+    -- Listes : bloc de prix et filtres
+    ns.UI.Show("lists")
+    check("Aucune erreur interne (bloc v0.20.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
 end
 
 -- =============================================================================

@@ -755,18 +755,35 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
         if c.key and onSort then
             h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
             h:SetScript("OnClick", function(self, button)
-                if button == "RightButton" and onMenu then onMenu(self)
+                if button == "RightButton" and bar.onHeaderMenu then bar.onHeaderMenu(self)
+                elseif button == "RightButton" and onMenu then onMenu(self)
                 else onSort(c.key, IsShiftKeyDown and IsShiftKeyDown() and true or false) end
             end)
             h:SetScript("OnEnter", function(self)
                 fs:SetTextColor(1, 1, 1)
-                tip(self, c.menuLabel or c.label, (c.tip and (ns.T(c.tip) .. "\n") or "") .. ns.T("Cliquez pour trier ; Maj+clic : tri secondaire (3 niveaux au plus).")
-                    .. (onMenu and ("\n" .. ns.T("Clic droit : choisir les colonnes et l'ordre de tri.")) or ""))
+                local cf = bar.colFilter
+                local fdesc = cf and cf.Describe(c.key)
+                tip(self, c.menuLabel or c.label, (c.tip and (ns.T(c.tip) .. "\n") or "")
+                    .. (fdesc and ("|cff73d8ff" .. ns.T("Filtre : ") .. fdesc .. "|r\n") or "")
+                    .. ns.T("Cliquez pour trier ; Maj+clic : tri secondaire (3 niveaux au plus).")
+                    .. (bar.onHeaderMenu and ("\n" .. ns.T("Clic droit : trier, filtrer, choisir les colonnes."))
+                        or (onMenu and ("\n" .. ns.T("Clic droit : choisir les colonnes et l'ordre de tri.")) or "")))
             end)
-            h:SetScript("OnLeave", function() fs:SetTextColor(1, 0.82, 0); GameTooltip:Hide() end)
+            h:SetScript("OnLeave", function(self) bar:ColorCell(self); GameTooltip:Hide() end)
         end
         bar.cells[#bar.cells + 1] = h
     end
+    -- Couleur du libellé : bleu clair si la colonne est filtrée (0.20), sinon la
+    -- couleur de son HDV (bloc de prix), sinon or. / header label color
+    function bar:ColorCell(h)
+        local c = h.col
+        if self.colFilter and c.key and self.colFilter.Has(c.key) then h.text:SetTextColor(0.45, 0.85, 1)
+        elseif c.color then
+            local r, g, b = U.HexColor(c.color)
+            h.text:SetTextColor(r, g, b)
+        else h.text:SetTextColor(1, 0.82, 0) end
+    end
+    for _, h in ipairs(bar.cells) do bar:ColorCell(h) end
     if onMenu then
         bar:EnableMouse(true)
         bar:SetScript("OnMouseUp", function(self, button) if button == "RightButton" then onMenu(self) end end)
@@ -790,6 +807,8 @@ function W.Header(parent, cols, y, width, onSort, onMenu)
     -- keys = { {clé, desc}, ... } (tri sur plusieurs niveaux) ou clé, desc.
     function bar:Update(sortKey, desc)
         if self.sortReset then self.sortReset.Refresh() end
+        if self.filterReset then self.filterReset.Refresh() end
+        for _, h in ipairs(self.cells) do self:ColorCell(h) end
         local keys = type(sortKey) == "table" and sortKey or { { sortKey, desc } }
         for _, h in ipairs(self.cells) do
             local rank, d
@@ -824,7 +843,7 @@ end
 --            default = id, iconPad = décalage du texte de la 1re colonne }
 -- -----------------------------------------------------------------------------
 local COL_GAP = 2
-W.COLSET_VERSION = 4   -- 0.19 : colonnes par HDV (quantité, ventes/j), niveaux et métier
+W.COLSET_VERSION = 5   -- 0.20 : bloc de prix commun (PNJ, prix / qté / ventes par HDV), niveaux et métier
 W.FLEX_MIN = 100
 
 function W.ColumnSet(tableKey, cols, opts)
@@ -873,6 +892,10 @@ function W.ColumnSet(tableKey, cols, opts)
             for _, c in ipairs(cols) do
                 if not keep[c.key] and not (opts.locked and opts.locked[c.key]) then st.hidden[c.key] = true end
             end
+        else
+            -- « Complet » : toutes les colonnes de la stratégie ; le bloc de prix et
+            -- les colonnes d'objet (0.20) se cochent à part, sinon le tableau déborde.
+            for _, c in ipairs(cols) do if c.group then st.hidden[c.key] = true end end
         end
         st.preset = id
         if not silent then cs.Apply() end
@@ -980,24 +1003,62 @@ function W.ColumnSet(tableKey, cols, opts)
             end
             y = y - 30
             m.checks = {}
-            -- Deux ou trois colonnes de cases selon le nombre de colonnes du tableau ;
-            -- libellés à largeur fixe, sans retour à la ligne (jamais de chevauchement).
-            local ncol = (#cols > 18) and 3 or 2
-            local colW = 176
-            local per = math.ceil(#cols / ncol)
-            for i, c in ipairs(cols) do
-                local col = math.floor((i - 1) / per)
-                local rowY = y - ((i - 1) % per) * 22
-                local ck = W.Check(m, (c.menuLabel or c.label), function() return cs.IsShown(c.key) end,
-                    function(v) cs.Set(c.key, v) end, c.tip)
-                ck:SetPoint("TOPLEFT", 12 + col * colW, rowY)
-                ck.label:SetWidth(colW - 30)
+            -- 0.20 : trois parties — Stratégie (colonnes du tableau), Prix par HDV
+            -- (grille PNJ / Alliance / neutre / Horde × prix, qté, ventes/j), Objet.
+            -- Libellés à largeur fixe, sans retour à la ligne : jamais de chevauchement.
+            local ncol, colW = 3, 220
+            local function addCheck(c, label, x, yy, lw)
+                local ck = W.Check(m, label, function() return cs.IsShown(c.key) end, function(v) cs.Set(c.key, v) end, c.tip)
+                ck:SetPoint("TOPLEFT", x, yy)
+                ck.label:SetWidth(lw)
                 ck.label:SetWordWrap(false)
                 if opts.locked and opts.locked[c.key] then ck:SetEnabled(false) end
                 ck.key = c.key
                 m.checks[#m.checks + 1] = ck
+                return ck
             end
-            y = y - per * 22 - 8
+            local function heading(text, yy)
+                local h = W.Text(m, "GameFontNormal", text)
+                h:SetPoint("TOPLEFT", 12, yy)
+                return h
+            end
+            local strat, block, item = {}, {}, {}
+            for _, c in ipairs(cols) do
+                if c.group == "block" then block[#block + 1] = c
+                elseif c.group == "item" then item[#item + 1] = c
+                else strat[#strat + 1] = c end
+            end
+            heading(TR("Stratégie"), y)
+            y = y - 20
+            local per = math.ceil(#strat / ncol)
+            for i, c in ipairs(strat) do
+                local col = math.floor((i - 1) / per)
+                addCheck(c, c.menuLabel or c.label, 12 + col * colW, y - ((i - 1) % per) * 22, colW - 34)
+            end
+            y = y - per * 22 - 6
+            if #block > 0 then
+                heading(TR("Prix par HDV"), y)
+                y = y - 20
+                local rowsDef = { { TR("PNJ"), nil }, { TR("HDV Alliance"), U.colors.alliance }, { TR("HDV neutre"), U.colors.neutral }, { TR("HDV Horde"), U.colors.horde } }
+                local gridLabels = { pnjBuy = TR("Achat"), pnjSell = TR("Rachat") }
+                for r, rd in ipairs(rowsDef) do
+                    local rl = W.Text(m, "GameFontHighlight", rd[2] and U.Color(rd[2], rd[1]) or rd[1], "LEFT", 120)
+                    rl:SetPoint("TOPLEFT", 16, y - (r - 1) * 22 - 4)
+                    rl:SetWordWrap(false)
+                end
+                for _, c in ipairs(block) do
+                    local g = c.grid
+                    local lbl = gridLabels[c.key] or ({ TR("Prix"), TR("Qté"), TR("Ventes/j") })[g[2]]
+                    addCheck(c, lbl, 140 + (g[2] - 1) * 110, y - (g[1] - 1) * 22, 76)
+                end
+                y = y - 4 * 22 - 6
+            end
+            if #item > 0 then
+                heading(TR("Objet"), y)
+                y = y - 20
+                for i, c in ipairs(item) do addCheck(c, c.menuLabel or c.label, 12 + (i - 1) * colW, y, colW - 34) end
+                y = y - 22 - 6
+            end
             -- Ordre de tri sur trois niveaux (0.19) / three-level sort order
             m.sortDrops = {}
             if cs.sorter then
@@ -1212,7 +1273,15 @@ function W.List(parent, width, spec)
     end
     -- keep = true : conserve la position de défilement (mise à jour en place)
     function list:SetData(data, keep)
-        self.data = data or {}
+        -- Filtres de colonne (0.20) : self.all = toutes les lignes, self.data = lignes affichées
+        self.all = data or {}
+        if self.rowFilter then
+            local out = {}
+            for _, d in ipairs(self.all) do if self.rowFilter(d) then out[#out + 1] = d end end
+            self.data = out
+        else
+            self.data = self.all
+        end
         if not keep then
             self.offset = 0
             self.selectedIndex = nil

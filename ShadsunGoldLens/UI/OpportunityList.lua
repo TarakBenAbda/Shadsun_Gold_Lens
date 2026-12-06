@@ -35,10 +35,9 @@ local LAYOUTS = {
             { key = "sale", label = "Vente", x = 724, w = 32, right = true, tip = W.TIP_SALE },
             -- 0.16 : indicateurs de marché (colonnes au choix)
             { key = "where", label = "Où", w = 40, menuLabel = "Revendre à", tip = "HDV de revente, choisi par le sous-onglet PNJ » Faction ou PNJ » Neutre." },
-            { key = "sales", label = "Ventes/j", w = 44, right = true, menuLabel = "HDV de revente : ventes par jour", tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
+            { key = "sales", label = "Ventes/j", w = 44, right = true, menuLabel = "Revente : ventes/j", tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
             { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = "Gain par jour estimé : bénéfice par unité × ventes par jour." },
             { key = "advice", label = "Conseil", w = 46, right = true, menuLabel = "Quantité conseillée", tip = "Quantité conseillée : environ 3 jours de ventes, pour ne pas inonder le marché (paramètre « jours de ventes »)." },
-            { key = "ahN", label = "Neutre / u.", w = 60, right = true, menuLabel = "Prix HDV neutre", tip = "Prix le plus bas à l'HDV neutre (scan). Utile pour les objets de l'autre faction : impossibles à acheter chez son marchand, mais disponibles au neutre." },
             { key = "value", label = "Valeur", w = 50, right = true, menuLabel = "Écart à la valeur habituelle", tip = "Prix de revente comparé à la valeur habituelle de l'HDV (moyenne sur 14 jours). Orange : prix gonflé, prudence." },
         },
     },
@@ -58,29 +57,33 @@ local LAYOUTS = {
             { key = "bags", label = "Sacs", x = 582, w = 34, right = true, tip = W.TIP_BAGS },
             { key = "sale", label = "Vente", x = 618, w = 34, right = true, tip = W.TIP_SALE },
             { key = "where", label = "Où", w = 40, menuLabel = "Revendre à", tip = "HDV de revente, choisi par le sous-onglet PNJ » Faction ou PNJ » Neutre." },
-            { key = "sales", label = "Ventes/j", w = 44, right = true, menuLabel = "HDV de revente : ventes par jour", tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
+            { key = "sales", label = "Ventes/j", w = 44, right = true, menuLabel = "Revente : ventes/j", tip = "Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées)." },
             { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = "Gain par jour estimé : bénéfice par unité × ventes par jour." },
             { key = "advice", label = "Conseil", w = 44, right = true, menuLabel = "Quantité conseillée", tip = "Quantité conseillée : environ 3 jours de ventes, pour ne pas inonder le marché (paramètre « jours de ventes »)." },
-            { key = "ahN", label = "Neutre / u.", w = 58, right = true, menuLabel = "Prix HDV neutre", tip = "Prix le plus bas à l'HDV neutre (scan). Utile pour les objets de l'autre faction : impossibles à acheter chez son marchand, mais disponibles au neutre." },
             { key = "value", label = "Valeur", w = 48, right = true, menuLabel = "Écart à la valeur habituelle", tip = "Prix de revente comparé à la valeur habituelle de l'HDV (moyenne sur 14 jours). Orange : prix gonflé, prudence." },
         },
     },
 }
 
 
--- 0.19 : quantité et ventes par jour de chaque HDV de prix, niveaux et métier
+-- 0.20 : bloc de prix commun (PNJ ; prix, qté, ventes/j des trois HDV), niveaux et métier
 for _, l in pairs(LAYOUTS) do
-    local function append(list) for _, c in ipairs(list) do l.cols[#l.cols + 1] = c end end
-    append({ ns.TK.QtySalesCols("ah", "HDV de revente", 38, 44)[1] })
-    local nq = ns.TK.QtySalesCols("ahN", "HDV neutre", 38, 44)
-    append(nq)
-    append(ns.TK.ItemCols())
+    ns.TK.AddCommonCols(l.cols)
+    ns.TK.MarkMoney(l.cols, { "cost", "ah", "profit", "gainDay" })
+    for _, c in ipairs(l.cols) do
+        if c.key == "side" then
+            c.enum = { { "A", "Alliance" }, { "H", "Horde" }, { "N", "Neutre" } }
+        elseif c.key == "where" then
+            c.enum = { { "A", "HDV Alliance" }, { "H", "HDV Horde" }, { "N", "HDV neutre" } }
+        end
+    end
 end
 
 -- Ordre d'affichage : pour chaque HDV, prix puis quantité puis ventes par jour (0.19)
-local ORDER = { name = 1, prof = 2, vendor = 3, zone = 4, side = 5, cost = 6, where = 7, ah = 8, ahQty = 8.1, sales = 8.2,
-    ahN = 8.5, ahNQty = 8.6, ahNSales = 8.7, profit = 9, roi = 10,
-    gainDay = 12, advice = 13, value = 14, bags = 15, sale = 16, reqLevel = 17, ilvl = 18, profReq = 19 }
+local ORDER = { name = 1, prof = 2, vendor = 3, zone = 4, side = 5, cost = 6, where = 7, ah = 8, sales = 8.2, profit = 9, roi = 10,
+    gainDay = 12, advice = 13, value = 14, bags = 15, sale = 16 }
+for k, v in pairs(ns.TK.BLOCK_ORDER) do ORDER[k] = v end
+for k, v in pairs(ns.TK.ITEM_ORDER) do ORDER[k] = v end
 for _, l in pairs(LAYOUTS) do
     for _, c in ipairs(l.cols) do
         c.order = ORDER[c.key]
@@ -215,6 +218,7 @@ function OUI.Build(parent, mode)
     local chk = W.Check(page, TR("Bénéfice > 0"), function() return f.onlyProfit end, function(v) f.onlyProfit = v; page.Compute() end)
     chk:SetPoint("LEFT", e3, "RIGHT", 16, 0)
     local summary = W.Text(page, "GameFontHighlightSmall", TR("Cliquez sur « Actualiser » pour calculer."), "LEFT", layout.width - 10)
+    page.summary = summary
     summary:SetPoint("TOPLEFT", 0, -110)
     summary:SetWordWrap(false)
 
@@ -236,6 +240,8 @@ function OUI.Build(parent, mode)
     page.columns = cs
     cs.sorter = sorter
     cs.onSort = function() sortRows(); list:SetData(rows, true) end
+    local cf = ns.TK.ColFilters("opp_" .. (mode == "ah" and "ah" or "window"), cols, sorter.opts.get)
+    page.colFilters = cf
     header = W.Header(page, cols, -128, layout.width - 14, function(key, shift)
         sorter.Click(key, shift)
         ns.settings.opportunities.sortKey, ns.settings.opportunities.sortDesc = sorter.Primary()
@@ -245,6 +251,9 @@ function OUI.Build(parent, mode)
     page.header = header
     page.SortBy = function(key, desc) sorter.Set(key, desc); sortRows(); list:SetData(rows, true) end
     ns.TK.SortResetButton(header, sorter, function() sortRows(); list:SetData(rows, true) end)
+    page.BindColFilters = function()
+        ns.TK.BindFilters(header, list, cf, cs, sorter, function() if computed then page.Compute() else sortRows(); list:SetData(rows, true) end end)
+    end
 
     -- --- Tableau / table ---------------------------------------------------------
     list = W.List(page, layout.width, {
@@ -330,7 +339,6 @@ function OUI.Build(parent, mode)
                 or U.Color(U.colors.dim, "-"))
             cells[15]:SetText(d.advice and tostring(d.advice) or U.Color(U.colors.dim, "-"))
             cells[16]:SetText(d.value and MK.DeltaText(d.value, true) or U.Color(U.colors.dim, "-"))
-            cells[17]:SetText(d.ahN and U.MoneyShort(d.ahN) or U.Color(U.colors.dim, "-"))
             for i, c in ipairs(cols) do if c.fmt and not c.hidden then cells[i]:SetText(c.fmt(d)) end end
             -- Loupe : seulement quand l'HDV est ouvert (0.19)
             if row.search then row.search:SetShown(ns.Arbitrage.ahOpen and true or false) end
@@ -344,6 +352,7 @@ function OUI.Build(parent, mode)
     list:SetPoint("TOPLEFT", 0, -148)
     page.list = list
     cs.Bind(header, list, 20)
+    page.BindColFilters()
     cs.Apply()
 
     -- --- Calcul / computation ---------------------------------------------------
@@ -386,10 +395,8 @@ function OUI.Build(parent, mode)
                     local where, rate = dk, ns.Market.Rate(dk)
                     -- Quantité et ventes par jour des HDV de revente et neutre (0.19)
                     local MKt = ns.Market
-                    local dSnap, nSnap = MKt.Snap(dk), MKt.Snap("N")
+                    local dSnap = MKt.Snap(dk)
                     local _, dQty = MKt.Item(dSnap, id)
-                    local _, nQty = MKt.Item(nSnap, id)
-                    local nSpd = MKt.Stats(nSnap, id)
                     -- Prix de revente isolé (0.19) : porté par trop peu d'annonces, il est ignoré
                     -- (historique Auctionator à la place, s'il existe).
                     local minRq = ns.DB.Num("economy", "minResaleQty") or 0
@@ -411,8 +418,7 @@ function OUI.Build(parent, mode)
                         vendor = best.name, zone = U.MapName(best.map), side = best.side, offer = best,
                         cost = unit, ah = price, age = age, source = pstate,
                         profit = r and r.profit, roi = r and r.roi, status = view.status,
-                        where = where, cands = cands, ahN = OUI.NeutralUnit(id),
-                        ahQty = dQty, ahNQty = nQty, ahNSales = nSpd,
+                        where = where, cands = cands,
                     }
                     ns.TK.FillItem(d)
                     if rs then
@@ -449,7 +455,8 @@ function OUI.Build(parent, mode)
         summary:SetText(string.format(TR("%s · %d objets filtrés · %d avec prix HDV · %d d'après %s%s"),
             U.Color(U.colors.title, #rows .. TR(" ligne(s)")), counted, withAH, live,
             MK.ColorLabel(sell) .. (snap and U.Color(U.colors.dim, " (" .. MK.SourceText(snap) .. ")") or U.Color(U.colors.dim, TR(" (aucun)"))),
-            state == "OK" and "" or TR(" · Auctionator indisponible")) .. (MK.StatsNote(sell) ~= "" and (" · " .. MK.StatsNote(sell):gsub(" · $", "")) or ""))
+            state == "OK" and "" or TR(" · Auctionator indisponible")) .. (MK.StatsNote(sell) ~= "" and (" · " .. MK.StatsNote(sell):gsub(" · $", "")) or "")
+            .. cf.Note(#list.data))
     end
 
     local refreshBtn = W.Button(page, "Actualiser", 100, 22, function() page.Compute() end)

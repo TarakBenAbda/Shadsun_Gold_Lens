@@ -29,7 +29,7 @@ local FRAME = addAll(addAll({}, (function() local l = {} for k in pairs(REGION) 
         "IsForbidden", "SetID", "GetID", "Raise", "Lower", "IsMouseOver", "SetHitRectInsets", "SetClampRectInsets" })
 local BACKDROP = addAll({}, { "SetBackdrop", "SetBackdropColor", "SetBackdropBorderColor" })
 local BUTTON = addAll({}, { "SetText", "GetText", "SetEnabled", "Enable", "Disable", "IsEnabled", "RegisterForClicks",
-    "LockHighlight", "UnlockHighlight", "SetNormalTexture", "SetHighlightTexture", "SetPushedTexture", "GetFontString", "GetTextWidth",
+    "LockHighlight", "UnlockHighlight", "SetNormalTexture", "GetNormalTexture", "SetHighlightTexture", "SetPushedTexture", "GetFontString", "GetTextWidth",
     "Click", "SetNormalFontObject", "SetFontString" })
 local CHECK = addAll({}, { "SetChecked", "GetChecked" })
 local EDIT = addAll({}, { "SetText", "GetText", "SetAutoFocus", "SetMaxLetters", "SetFocus", "ClearFocus", "HasFocus",
@@ -160,7 +160,7 @@ function Widget:SetJustifyH() end
 function Widget:SetJustifyV() end
 function Widget:SetWordWrap() end
 function Widget:SetSpacing() end
-function Widget:SetTextColor() end
+function Widget:SetTextColor(r, g, b) self.__color = { r, g, b } end
 function Widget:SetFontObject() end
 function Widget:GetStringWidth() return 50 end
 function Widget:GetTextWidth() return 50 end
@@ -174,6 +174,10 @@ function Widget:RegisterForClicks() end
 function Widget:LockHighlight() self.__locked = true end
 function Widget:UnlockHighlight() self.__locked = false end
 function Widget:SetNormalTexture() end
+function Widget:GetNormalTexture()
+    if not self.__normalTex then self.__normalTex = self:CreateTexture() end
+    return self.__normalTex
+end
 function Widget:SetHighlightTexture() end
 function Widget:SetPushedTexture() end
 function Widget:GetFontString() return rawget(self, "__fontstring") or self end

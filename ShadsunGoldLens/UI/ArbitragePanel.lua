@@ -32,13 +32,13 @@ local COLS = {
         tip = "Prix d'achat comparé à la valeur habituelle de cet HDV (moyenne sur 14 jours). Vert : vraie bonne affaire ; orange : prix gonflé." },
 }
 do
-    -- 0.19 : quantité en vente et ventes par jour de l'HDV, niveaux et métier
-    local q = ns.TK.QtySalesCols("ah", "HDV", 44, 44)
-    q[1].label, q[1].menuLabel = "En vente", "HDV : quantité en vente"
-    for _, c in ipairs(q) do COLS[#COLS + 1] = c end
-    for _, c in ipairs(ns.TK.ItemCols()) do COLS[#COLS + 1] = c end
-    local ORDER = { name = 1, minUnit = 2, ahQty = 2.1, ahSales = 2.2, sell = 3, gainUnit = 4, qty = 5, gain = 6, value = 7, source = 8,
-        bags = 9, sale = 10, reqLevel = 11, ilvl = 12, profReq = 13 }
+    -- 0.20 : bloc de prix commun (PNJ ; prix, qté, ventes/j des trois HDV), niveaux et métier
+    local ORDER = { name = 1, minUnit = 2, sell = 3, gainUnit = 4, qty = 5, gain = 6, value = 7, source = 8, bags = 9, sale = 10 }
+    ns.TK.AddCommonCols(COLS, ORDER)
+    ns.TK.MarkMoney(COLS, { "minUnit", "sell", "gainUnit", "gain" })
+    for _, c in ipairs(COLS) do
+        if c.key == "source" then c.enum = { { "LIVE", "Direct" }, { "HIST", "Hist." } } end
+    end
     for _, c in ipairs(COLS) do c.order = ORDER[c.key]; if c.key == "name" then c.flex = true end end
 end
 AUI.PRESETS = {
@@ -140,7 +140,7 @@ function AUI.Build(parent, rowsCount, opts)
     totalBox:SetScript("OnLeave", function() GameTooltip:Hide() end)
     local function updateTotals()
         totals.gain, totals.spend, totals.deals, totals.hist, totals.histUnit = 0, 0, 0, 0, 0
-        for _, r in ipairs(rows) do
+        for _, r in ipairs(list.data) do
             if r.source == "LIVE" then
                 totals.gain = totals.gain + (r.gain or 0)
                 totals.spend = totals.spend + (r.spend or 0)
@@ -185,6 +185,8 @@ function AUI.Build(parent, rowsCount, opts)
     panel.columns = cs
     cs.sorter = sorter
     cs.onSort = function() sortRows(); list:SetData(rows, true) end
+    local cf = ns.TK.ColFilters(opts.columnsKey or "arb", COLS, sorter.opts.get)
+    panel.colFilters = cf
     header = W.Header(panel, COLS, -112, AUI.WIDTH - 14, function(key, shift)
         sorter.Click(key, shift)
         sortRows()
@@ -256,6 +258,7 @@ function AUI.Build(parent, rowsCount, opts)
     list:SetPoint("TOPLEFT", 0, -132)
     panel.list = list
     cs.Bind(header, list, 20)
+    ns.TK.BindFilters(header, list, cf, cs, sorter, function() panel.Refresh(true) end)
     cs.Apply()
     local colBtn = cs.Button(panel)
     colBtn:SetPoint("TOPRIGHT", -14, -82)
@@ -283,7 +286,8 @@ function AUI.Build(parent, rowsCount, opts)
         elseif A.histTime then histTxt = string.format(TR("%d opportunités (calculé à %s)"), #A.histResults, date("%H:%M", A.histTime))
         else histTxt = U.Color(U.colors.dim, TR("non calculé")) end
         status:SetText(TR("Annonces : ") .. liveTxt .. TR("\nHistorique Auctionator : ") .. histTxt
-            .. " · " .. U.Color(U.colors.title, #rows .. TR(" ligne(s)")) .. (state.frozen and U.Color(U.colors.warn, TR(" · liste figée")) or ""))
+            .. " · " .. U.Color(U.colors.title, #rows .. TR(" ligne(s)")) .. (state.frozen and U.Color(U.colors.warn, TR(" · liste figée")) or "")
+            .. cf.Note(#list.data))
         stopBtn:SetEnabled(A.IsBusy() and true or false)
         src:Refresh()
     end
@@ -307,10 +311,6 @@ function AUI.Build(parent, rowsCount, opts)
                 r.name = r.name or ns.Data.names[r.id]
                 local _, usual = MK.KeyStats(key, r.id)
                 r.value = MK.ValueDelta(r.minUnit, usual)
-                -- Quantité en vente et ventes par jour de l'HDV (0.19)
-                local snap = MK.Snap(key)
-                local _, q = MK.Item(snap, r.id)
-                r.ahQty, r.ahSales = q, (MK.Stats(snap, r.id))
                 ns.TK.FillItem(r)
                 if ns.Filters.Match(filt, r.id, r.name) and ns.TK.MatchExtra(extra, r) then
                     INV.Stock(r)
@@ -319,9 +319,9 @@ function AUI.Build(parent, rowsCount, opts)
             end
         end
         sortRows()
-        updateTotals()
         list:SetEmptyText(emptyText())
         list:SetData(rows, keep)
+        updateTotals()   -- lignes affichées (filtres de colonne compris)
         panel.UpdateStatus()
     end
 

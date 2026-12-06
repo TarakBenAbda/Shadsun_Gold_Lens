@@ -2,6 +2,12 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.20.0 — December 6, 2026
+
+- **Excel-like column filters** in every table: right-click a header for sort, add to sort, **Filter…**, clear filters, clear sorts, **Columns…**. Amounts and numbers: at least / at most / between; text: contains (case and accent insensitive); fixed values: check boxes. Filtered headers turn light blue; a blue cross clears all filters; filters are saved per table and apply even to hidden columns. AH panel totals now cover the shown rows.
+- **Common price block** in every table: Vendor buy, Vendor sell, then Price / Qty / Sales per day for each actual AH (Alliance, Neutral, Horde), headers in the AH colour. Replaces the 0.19 role-based quantity and sales columns. Hidden by default.
+- **Columns window** in three parts: Strategy, Prices by AH (grid), Item, then Sort order. Column choices are reset once to the default presets.
+
 ## 0.19.4 — December 6, 2026
 
 - **Multi-choice lists** (Category, Vendor, Faction access, Verdict, Profession): **single choice by default** (one click selects and closes the list). A **Multiple selection** box at the top of each list: ticked, each click ticks or unticks a choice and the list stays open. The mode is saved for all these lists.

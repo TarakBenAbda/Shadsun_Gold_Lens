@@ -158,19 +158,10 @@ function SUI.Build(parent, mode)
         { key = "m3", label = "Neutre", x = C.m3[1], w = C.m3[2], right = true },
     }
     COLS[1].flex = true
-    -- 0.19 : quantité en vente et ventes par jour de chaque HDV, juste après son prix ;
-    -- niveaux et métier. Colonnes facultatives (modèle « Complet »).
-    local function hdvKey(slot) return slot == "m1" and mine() or (slot == "m2" and other() or "N") end
-    for _, slot in ipairs({ "m1", "m2", "m3" }) do
-        local role = slot == "m1" and "HDV de votre faction" or (slot == "m2" and "HDV de l'autre faction" or "HDV neutre")
-        local q = ns.TK.QtySalesCols(slot, role, 36, 42)
-        q[1].fmt = function(d) local _, n = MK.Item(MK.Snap(hdvKey(slot)), d.id); return n and U.Group(n) or U.Color(U.colors.dim, "-") end
-        q[2].fmt = function(d) local spd = MK.KeyStats(hdvKey(slot), d.id); return spd and MK.SalesNum(spd) or U.Color(U.colors.dim, "-") end
-        for _, c in ipairs(q) do COLS[#COLS + 1] = c end
-    end
-    for _, c in ipairs(ns.TK.ItemCols()) do COLS[#COLS + 1] = c end
-    local ORDER = { name = 1, qty = 2, prog = 3, sale = 4, max = 5, pnj = 6, m1 = 7, m1Qty = 7.1, m1Sales = 7.2,
-        m2 = 8, m2Qty = 8.1, m2Sales = 8.2, m3 = 9, m3Qty = 9.1, m3Sales = 9.2, reqLevel = 10, ilvl = 11, profReq = 12 }
+    -- 0.20 : bloc de prix commun (PNJ ; prix, qté, ventes/j des trois HDV), niveaux et métier
+    local ORDER = { name = 1, qty = 2, prog = 3, sale = 4, max = 5, pnj = 6, m1 = 7, m2 = 8, m3 = 9 }
+    ns.TK.AddCommonCols(COLS, ORDER)
+    ns.TK.MarkMoney(COLS, { "max", "pnj", "m1", "m2", "m3" })
     for _, c in ipairs(COLS) do c.order = ORDER[c.key] end
     -- « all » garde les colonnes d'avant 0.19 ; « full » ajoute les colonnes facultatives.
     local cs = W.ColumnSet("lists_" .. (mode == "ah" and "ah" or "window"), COLS, { width = WIDTH - 14,
@@ -226,10 +217,6 @@ function SUI.Build(parent, mode)
         m2 = function(d) return d.prices[other()] end,
         m3 = function(d) return d.prices.N end,
     }
-    for _, slot in ipairs({ "m1", "m2", "m3" }) do
-        SORTERS[slot .. "Qty"] = function(d) local _, n = MK.Item(MK.Snap(hdvKey(slot)), d.id); return n end
-        SORTERS[slot .. "Sales"] = function(d) return (MK.KeyStats(hdvKey(slot), d.id)) end
-    end
     SORTERS.reqLevel = function(d) return d.reqLevel end
     SORTERS.ilvl = function(d) return d.ilvl end
     SORTERS.profReq = function(d) return d.profReq and U.Fold(d.profReq) or nil end
@@ -238,6 +225,8 @@ function SUI.Build(parent, mode)
     SORTERS.order = function(d) return d.order end
     cs.sorter = sorter
     cs.onSort = function() view.Refresh() end
+    local cf = ns.TK.ColFilters("lists_" .. (mode == "ah" and "ah" or "window"), COLS, SORTERS)
+    view.colFilters = cf
     view.sorter = sorter
     ns.TK.SortResetButton(header, sorter, function() view.Refresh() end)
 
@@ -379,6 +368,7 @@ function SUI.Build(parent, mode)
     list:SetPoint("TOPLEFT", 0, -106)
     view.itemsList = list
     cs.Bind(header, list, 20)
+    ns.TK.BindFilters(header, list, cf, cs, sorter, function() view.Refresh() end)
     cs.Apply()
     if mode == "ah" then
         -- Fenêtre principale trop étroite : clic droit sur l'en-tête seulement
@@ -482,7 +472,7 @@ function SUI.Build(parent, mode)
         end
         if e then editLbl:SetWidth(mode == "ah" and 300 or 200) end
         summary:SetText(string.format(TR("%s · %d / %d article(s) obtenu(s)%s%s"), U.Color(U.colors.title, l and l.name or ""), done, total,
-            shownTxt, A.ahOpen and "" or U.Color(U.colors.dim, TR(" · ouvrez l'HDV pour rechercher"))))
+            shownTxt, A.ahOpen and "" or U.Color(U.colors.dim, TR(" · ouvrez l'HDV pour rechercher"))) .. cf.Note(#list.data))
         searchAll:SetEnabled(A.ahOpen and total > done)
         view.totals = T
         if total == 0 then

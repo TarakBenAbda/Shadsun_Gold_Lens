@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.19.4 — WoW Forever
+# Shadsun Gold Lens 0.20.0 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -91,9 +91,23 @@ La **loupe** lance une recherche **non exacte** : toutes les variantes d'un obje
 
 Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes) a son propre choix de colonnes :
 
-1. Faites un **clic droit sur l'en-tête** du tableau, ou cliquez sur le bouton **« Colonnes »**.
-2. Cochez ou décochez les colonnes, ou cliquez sur un modèle : **Essentiel**, **Standard** (par défaut), **Revente rapide**, **Complet**. Avec le modèle Complet, les colonnes sont resserrées pour tenir dans le tableau (texte tronqué, jamais de chevauchement).
-3. Le choix est mémorisé pour ce tableau, séparément dans la fenêtre principale et dans le panneau de l'HDV.
+1. Cliquez sur le bouton **« Colonnes »**, ou faites un **clic droit sur un en-tête** puis **Colonnes…**.
+2. La fenêtre a trois parties : **Stratégie** (colonnes propres au tableau), **Prix par HDV** (grille : ligne **PNJ** avec Achat et Rachat, puis une ligne par HDV — Alliance, neutre, Horde — avec Prix, Qté, Ventes/j) et **Objet** (niveau requis, niveau d'objet, métier requis).
+3. Cochez ou décochez les colonnes, ou cliquez sur un modèle : **Essentiel**, **Standard** (par défaut), **Revente rapide**, **Complet**. Le modèle Complet affiche toutes les colonnes de la stratégie ; les colonnes du bloc de prix et de l'objet se cochent à part. Les colonnes sont resserrées si besoin (texte tronqué, jamais de chevauchement).
+4. Le choix est mémorisé pour ce tableau, séparément dans la fenêtre principale et dans le panneau de l'HDV.
+
+**Filtres de colonne** (comme dans Excel), dans tous les tableaux :
+
+1. Faites un **clic droit sur un en-tête** : menu **Trier : décroissant**, **Trier : croissant**, **Ajouter au tri (niveau suivant)**, **Filtrer…**, **Effacer le filtre de cette colonne**, **Effacer tous les filtres**, **Effacer les tris**, **Colonnes…**.
+2. **Filtrer…** ouvre une petite fenêtre adaptée à la colonne :
+   - montants : **Au moins**, **Au plus** ou **Entre … et …** ; saisie « 1po50 », « 75pa » ou « 1,5 » (un nombre seul = pièces d'or) ;
+   - nombres (quantité, ventes/j, rentabilité, niveaux) : mêmes choix, sans unité ;
+   - texte (objet, marchand, zone, métier) : **contient**, sans tenir compte des majuscules ni des accents ;
+   - valeurs fixes (Avis, Exclusivité, HDV, Source) : cases à cocher.
+3. **Appliquer**. L'en-tête filtré passe en **bleu clair** ; son infobulle rappelle le filtre. Le résumé sous le tableau indique « N filtres de colonne (M affichées) ».
+4. **Effacer les filtres** : la croix bleue au bout de l'en-tête, à côté de la croix rouge des tris.
+
+Les filtres sont mémorisés par tableau. Un filtre posé sur une colonne ensuite masquée reste appliqué. Les champs Achat max, Bénéfice min et Rentab. min restent disponibles.
 
 **Tri sur trois niveaux** :
 
@@ -109,11 +123,22 @@ Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes) a son propre choix d
 - **clic** : fiche de l'objet ; **clic droit** : menu — ouvrir la fiche, ajouter à la liste active, rechercher dans l'HDV (HDV ouvert), **ignorer cet objet** (retiré de tous les tableaux ; à rétablir dans Paramètres › Interface et recherche) ;
 - la **loupe** n'apparaît que lorsque l'HDV est ouvert.
 
-Colonnes facultatives (0.19), masquées par défaut :
+**Bloc de prix commun** (0.20), le même dans tous les tableaux, masqué par défaut :
 
 | Colonne | Sens |
 |---|---|
-| Qté, Ventes/j | après **chaque prix d'HDV** : quantité en vente sur cet HDV, puis ventes estimées par jour (PNJ » HDV : HDV de revente et neutre ; HDV » HDV : achat, revente, repère ; HDV » PNJ : HDV analysé ; Listes : les trois HDV) |
+| Achat PNJ | prix unitaire chez le meilleur marchand connu |
+| Rachat PNJ | ce que le marchand vous paie pour une unité |
+| Prix A, Qté A, V/j A | HDV **Alliance** : prix unitaire le plus bas, quantité en vente, ventes estimées par jour (en-têtes en bleu) |
+| Prix N, Qté N, V/j N | HDV **neutre** (en-têtes en jaune) |
+| Prix H, Qté H, V/j H | HDV **Horde** (en-têtes en rouge) |
+
+Les colonnes sont nommées par l'HDV réel, et non plus par son rôle (« HDV de revente », « repère »). Les colonnes de la stratégie (prix d'achat, de revente, repère…) restent inchangées.
+
+Autres colonnes facultatives (0.19), masquées par défaut :
+
+| Colonne | Sens |
+|---|---|
 | Niv. req. | niveau requis pour porter ou utiliser l'objet |
 | Niv. obj. | niveau de l'objet |
 | Métier requis | recettes, patrons, plans, formules : métier et niveau pour l'apprendre (« Alchimie 275 »), lu dans l'infobulle de l'objet |

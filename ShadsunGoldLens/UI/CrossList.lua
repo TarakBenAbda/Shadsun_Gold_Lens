@@ -199,25 +199,29 @@ function XUI.Build(parent, mode)
         { key = "realGain", label = TR("Gain réal."), x = X.real, w = Wd.real, right = true,
             tip = TR("Faction » Neutre : gain calculé sur le plus bas entre votre prix de revente et le repère de l'autre faction. Neutre » Faction : identique au gain.") },
         { key = "roi", label = "Rentab.", x = X.roi, w = Wd.roi, right = true },
-        { key = "qty", label = "Qté", x = X.qty, w = Wd.qty, right = true, menuLabel = "HDV d'achat : quantité", tip = TR("Quantité totale en vente sur l'HDV d'achat (tous prix confondus).") },
+        { key = "qty", label = "Qté", x = X.qty, w = Wd.qty, right = true, menuLabel = "Achat : quantité", tip = TR("Quantité totale en vente sur l'HDV d'achat (tous prix confondus).") },
         { key = "avisRank", label = "Avis", x = X.avis, w = Wd.avis, tip = TR("Favorable, À vérifier ou Défavorable : détail au survol de la cellule.") },
         { key = "bags", label = "Sacs", x = X.bags, w = Wd.bags, right = true, tip = W.TIP_BAGS },
         { key = "sale", label = "Vente", x = X.sale, w = Wd.sale, right = true, tip = W.TIP_SALE },
         -- 0.16 : indicateurs de marché
-        { key = "sales", label = "Ventes/j", w = 44, right = true, menuLabel = "HDV de revente : ventes par jour", tip = TR("Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées).") },
+        { key = "sales", label = "Ventes/j", w = 44, right = true, menuLabel = "Revente : ventes/j", tip = TR("Ventes estimées par jour à l'HDV de revente (Forever AH : annonces disparues entre deux relevés, achetées ou annulées).") },
         { key = "gainDay", label = "Gain/j", w = 56, right = true, tip = TR("Gain par jour estimé : gain réaliste par unité × ventes par jour à l'HDV de revente.") },
         { key = "advice", label = "Conseil", w = 46, right = true, menuLabel = TR("Quantité conseillée"), tip = TR("Quantité conseillée : environ 3 jours de ventes à l'HDV de revente, sans dépasser la quantité disponible.") },
         { key = "value", label = "Valeur", w = 50, right = true, menuLabel = TR("Écart à la valeur habituelle"), tip = TR("Prix d'achat comparé à la valeur habituelle de l'HDV d'achat (moyenne sur 14 jours). Vert : vraie bonne affaire.") },
     }
     -- 0.19 : pour chaque HDV, prix puis quantité puis ventes par jour ; niveaux et métier
-    local function append(list) for _, c in ipairs(list) do cols[#cols + 1] = c end end
-    append({ ns.TK.QtySalesCols("buy", "HDV d'achat", 38, 44)[2] })
-    append({ ns.TK.QtySalesCols("sell", "HDV de revente", 38, 44)[1] })
-    append(ns.TK.QtySalesCols("ref", "HDV repère", 38, 44))
-    append(ns.TK.ItemCols())
-    local ORDER = { name = 1, buyUnit = 2, qty = 2.1, buySales = 2.2, sellUnit = 3, sellQty = 3.1, sales = 3.2,
-        ref = 4, refQty = 4.1, refSales = 4.2, gain = 5, realGain = 6, roi = 7, gainDay = 10,
-        advice = 11, value = 12, avisRank = 13, bags = 14, sale = 15, reqLevel = 16, ilvl = 17, profReq = 18 }
+    -- 0.20 : bloc de prix commun (PNJ ; prix, qté, ventes/j des trois HDV)
+    local ORDER = { name = 1, buyUnit = 2, qty = 2.1, sellUnit = 3, sales = 3.2,
+        ref = 4, gain = 5, realGain = 6, roi = 7, gainDay = 10,
+        advice = 11, value = 12, avisRank = 13, bags = 14, sale = 15 }
+    ns.TK.AddCommonCols(cols, ORDER)
+    ns.TK.MarkMoney(cols, { "buyUnit", "sellUnit", "ref", "gain", "realGain", "gainDay" })
+    for _, c in ipairs(cols) do
+        if c.key == "avisRank" then
+            c.enum = { { "fav", "Favorable" }, { "chk", "À vérifier" }, { "def", "Défavorable" } }
+            c.enumGet = function(d) return d.avis end
+        end
+    end
     for _, c in ipairs(cols) do c.order = ORDER[c.key]; if c.key == "name" then c.flex = true end end
     local cs = W.ColumnSet("cross_" .. (mode == "ah" and "ah" or "window"), cols, { width = layout.width - 14,
         locked = { name = true, realGain = true }, presets = XUI.PRESETS, default = "std", iconPad = 20 })
@@ -228,6 +232,8 @@ function XUI.Build(parent, mode)
     page.sorter = sorter
     cs.sorter = sorter
     cs.onSort = function() sortRows(); list:SetData(rows, true) end
+    local cf = ns.TK.ColFilters("cross_" .. (mode == "ah" and "ah" or "window"), cols, sorter.opts.get)
+    page.colFilters = cf
     function sortRows()
         sorter.Sort(rows)
         header:Update(sorter.Keys())
@@ -359,6 +365,7 @@ function XUI.Build(parent, mode)
     list:SetPoint("TOPLEFT", 0, -120)
     page.list = list
     cs.Bind(header, list, 20)
+    ns.TK.BindFilters(header, list, cf, cs, sorter, function() page.Compute() end)
     cs.Apply()
     local colBtn = cs.Button(page)
     colBtn:SetPoint("TOPRIGHT", -14, -80)
@@ -372,7 +379,7 @@ function XUI.Build(parent, mode)
         local buyKey, sellKey = MK.DirectionPair(f.dir)
         local minQty = ns.settings.economy.avisMinQty or 3
         local rate = MK.Rate(sellKey)
-        local Bs, Ss, Rs = MK.Snap(buyKey), MK.Snap(sellKey), MK.Snap(otherKey())
+        local Bs, Ss = MK.Snap(buyKey), MK.Snap(sellKey)
         local minRq = ns.DB.Num("economy", "minResaleQty") or 0
         for _, r in ipairs(MK.Cross(buyKey .. ">" .. sellKey)) do
             r.dir = f.dir
@@ -381,8 +388,6 @@ function XUI.Build(parent, mode)
             local _, buyUsual = MK.Stats(Bs, r.id)
             r.sales, r.buyUsual, r.sellUsual = spd, buyUsual, sellUsual
             -- Quantité et ventes par jour de chaque HDV (0.19)
-            r.buySales = (MK.Stats(Bs, r.id))
-            r.refSales = Rs and (MK.Stats(Rs, r.id)) or nil
             r.value, r.sellValue = MK.ValueDelta(r.buyUnit, buyUsual), MK.ValueDelta(r.sellUnit, sellUsual)
             r.avis, r.realGain, r.why = XUI.Assess(r, f.dir, minQty, rate)
             r.gainDay = spd and r.realGain * spd or nil
@@ -427,7 +432,7 @@ function XUI.Build(parent, mode)
             end
         end
         summary:SetText(U.Color(U.colors.title, #rows .. TR(" ligne(s)")) .. " · " .. MK.StatsNote(sellKey)
-            .. (#parts > 0 and table.concat(parts, " · ") or U.Color(U.colors.dim, TR("aucune donnée"))))
+            .. (#parts > 0 and table.concat(parts, " · ") or U.Color(U.colors.dim, TR("aucune donnée"))) .. cf.Note(#list.data))
     end
 
     ns.On("MARKET_CHANGED", function() if page:IsVisible() then page.Compute() end end)

@@ -2,7 +2,7 @@
  Shadsun Gold Lens — tests hors jeu / offline tests
  Auteur : Tarak Ben Abda
 ======================================================================
-  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 26 ms · ≈ 554 Ko par HDV dans les SavedVariables
+  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 27 ms · ≈ 554 Ko par HDV dans les SavedVariables
 
   OK    Chargement complet de l'add-on (ordre du .toc, ADDON_LOADED, PLAYER_LOGIN)
   OK    Post-call d'infobulle enregistré une seule fois
@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.052 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.070 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -268,7 +268,7 @@
   OK    Autre serveur : aucun scan de « Forever » utilisé
   OK    Scans de plus de 30 jours supprimés au démarrage
   OK    Migrations v0.8.0 et v0.11.0 : infobulle portée de 9 à 12 lignes
-  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (26 ms)
+  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (27 ms)
   OK    Volume : mémoire des deux scans sous 3 Mo (1281 Ko)
   OK    Interface v0.8.0 : aucun caractère absent de la police du jeu
   OK    Aucune erreur interne (bloc v0.8.0)
@@ -454,7 +454,7 @@
   OK    Gain par jour = bénéfice par unité × ventes par jour
   OK    Vitesse inconnue pour un HDV : marché de revente des réglages (votre faction)
   OK    PNJ » Faction : revente à l'HDV de votre faction (Alliance), 2 ventes/j
-  OK    Colonne « Neutre / u. » : prix de l'HDV neutre, aussi dans PNJ » Faction (0.18.1)
+  OK    Colonne « Prix N » : prix de l'HDV neutre, aussi dans PNJ » Faction (0.20)
   OK    PNJ » Neutre : eau revendue au neutre, 10 ventes/j, conseil 30, prix au niveau habituel
   OK    Colonnes : modèle « Standard » par défaut, « Conseil » masqué, « Ventes/j » affiché
   OK    En-tête : colonne masquée cachée
@@ -462,7 +462,8 @@
   OK    Case décochée : « Zone » masquée, mémorisée, modèle personnalisé
   OK    Colonne verrouillée (Objet) : jamais masquée
   OK    Disposition : colonnes visibles avant la zone des icônes de ligne (0.16.1)
-  OK    Clic droit sur l'en-tête : fenêtre « Colonnes affichées »
+  OK    Clic droit sur l'en-tête : menu de colonne (trier, filtrer, colonnes) (0.20)
+  OK    Menu de colonne : « Colonnes… » ouvre la fenêtre « Colonnes affichées »
   OK    Fenêtre : décocher « Rentab. » masque la colonne
   OK    Bouton « Colonnes » : ouvre la même fenêtre
   OK    Lignes : cellule de la colonne masquée cachée
@@ -488,10 +489,11 @@
   OK    Objet qui n'est pas une recette : pas de métier requis
   OK    Niveau requis et niveau d'objet lus (5, 10)
   OK    PNJ » HDV : colonnes Niveau requis 5, Niveau d'objet 10, Métier requis « Cuisine 50 »
-  OK    PNJ » HDV : quantité (4) et ventes/j de l'HDV de revente, quantité (6) et ventes/j (2,5) du neutre
-  OK    Colonnes par HDV : prix, quantité, ventes/j à la suite (HDV de revente, puis neutre)
+  OK    Bloc de prix (0.20) : Qté A (4), V/j A (1,5), Qté N (6), V/j N (2,5)
+  OK    Modèle « Complet » : colonnes de la stratégie seulement, bloc de prix et objet à cocher à part (0.20)
+  OK    Bloc de prix : Prix A, Qté A, V/j A puis Prix N, après les colonnes de la stratégie
   OK    Colonnes facultatives masquées par défaut (modèle Standard)
-  OK    Fenêtre « Colonnes » : trois colonnes de cases à largeur fixe, fenêtre assez large
+  OK    Fenêtre « Colonnes » : Stratégie, grille Prix par HDV (11 cases), Objet ; fenêtre assez large (0.20)
   OK    Fenêtre « Colonnes » : section « Ordre de tri » à 3 niveaux
   OK    Tri : clic sur « Vendeur », Maj+clic sur « Bénéfice » → 2 niveaux
   OK    En-tête : rangs « 1 » et « 2 » affichés
@@ -520,7 +522,7 @@
   OK    Mode choix unique rétabli
   OK    HDV » HDV hors de l'HDV : loupe masquée
   OK    HDV » HDV à l'HDV : loupe affichée
-  OK    HDV » HDV : quantité et ventes/j de l'HDV d'achat, de revente et repère
+  OK    HDV » HDV : ventes/j des trois HDV dans le bloc de prix (2, 7, 10)
   OK    Ctrl+Alt+clic sur un objet : onglet Objet ouvert sur cet objet
   OK    Alt+clic seul : pas de recherche (réservé à la liste active)
   OK    Raccourci désactivé : rien ne se passe
@@ -531,6 +533,31 @@
   OK    Déconnexion, sacs déjà vidés par le jeu : relevé précédent conservé
   OK    Marchés : « N en sac · M en banque · relevé … » sur une seule ligne
   OK    Aucune erreur interne (bloc v0.19.0)
+  OK    Montant « 1po50 » = 1 po 50 pa
+  OK    Montants « 75pa », « 1,5 », « 2g 3s 4c », « 12pc »
+  OK    Montant vide ou illisible : aucun filtre
+  OK    PNJ » HDV : lignes calculées avant filtre
+  OK    Clic droit sur « Achat PNJ » : menu avec Trier, Filtrer, Colonnes
+  OK    Fenêtre de filtre : opérateur et champ de montant affichés
+  OK    Filtre « Achat PNJ au moins 1 pa » mémorisé par tableau
+  OK    Lignes affichées : toutes à 1 pa ou plus
+  OK    En-tête filtré en bleu clair
+  OK    Bouton « Effacer les filtres » actif
+  OK    Résumé : « 1 filtre de colonne (N affichées) »
+  OK    « Entre … et … » : deuxième champ affiché
+  OK    Filtre « entre 0 et 1 po »
+  OK    Filtre de texte « contient » sans tenir compte des majuscules
+  OK    Filtre sur une colonne masquée : toujours appliqué
+  OK    Résumé : « 3 filtres de colonne »
+  OK    « Effacer les filtres » : tout réaffiché
+  OK    Filtre sur le bloc de prix (Qté A au moins 5)
+  OK    Bloc de prix : Achat PNJ = coût de la ligne
+  OK    Bloc de prix recalculé après un nouveau relevé (30 → 77)
+  OK    HDV » HDV : colonne « Avis » filtrable par cases (Favorable, À vérifier, Défavorable)
+  OK    Fenêtre de filtre : trois cases cochées au départ
+  OK    Avis défavorables masqués
+  OK    Fenêtre « Colonnes » : aucune case superposée
+  OK    Aucune erreur interne (bloc v0.20.0)
   OK    Langue : client français → français ; réglage « auto » par défaut
   OK    Français : onglets et sous-onglets inchangés
   OK    Traductions : toutes les clés de Locale/frFR.lua ont leur anglais
@@ -551,4 +578,4 @@
   OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
   OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 546 réussis, 0 échoués
+Résultat : 573 réussis, 0 échoués
