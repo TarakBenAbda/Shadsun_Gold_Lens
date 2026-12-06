@@ -1134,7 +1134,8 @@ do
 
     -- --- Interface : menus déroulants ------------------------------------------------
     local fr = ShadsunGoldLensAuctionPanel
-    check("Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV et Listes", #fr.tabs.buttons == 4 and fr.tabs.buttons[3].__text == "HDV » HDV" and fr.tabs.buttons[4].__text == "Listes")
+    check("Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV, Listes et Anomalies (0.21)", #fr.tabs.buttons == 5 and fr.tabs.buttons[3].__text == "HDV » HDV"
+        and fr.tabs.buttons[4].__text == "Listes" and fr.tabs.buttons[5].__text:find("Anomalies", 1, true) == 1)
     fr.tabs:Find("forward"):Click()
     local fwd = fr.fwd
     fwd.Compute()
@@ -2689,6 +2690,108 @@ do
     -- Listes : bloc de prix et filtres
     ns.UI.Show("lists")
     check("Aucune erreur interne (bloc v0.20.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
+end
+
+-- =============================================================================
+-- 13d. v0.21.0 : anomalies (annonces anormalement basses), groupes de colonnes
+-- =============================================================================
+do
+    local G = {}
+    local ns = boot({}, G, {})
+    local AN, MK, U, W, A = ns.Anomalies, ns.Market, ns.U, ns.W, ns.Arbitrage
+    local function L(list) local t = {} for _, x in ipairs(list) do t[#t + 1] = { u = x[1] / x[2], c = x[2], b = x[1] } end return t end
+    local base = { rate = 0.05, depUnit = 0, dropNext = 0.5, dropUsual = 0.4 }
+    local function o(extra) local t = {} for k, v in pairs(base) do t[k] = v end for k, v in pairs(extra or {}) do t[k] = v end return t end
+    -- 1 annonce à 10 pc, puis 100, 105, 110 pc ; habituel 100 pc, 2 ventes/j
+    local r = AN.Analyze(L({ { 10, 1 }, { 100, 1 }, { 105, 1 }, { 110, 1 } }), o({ usual = 100, spd = 2 }))
+    check("Anomalie : 10 pc contre 100 pc (suivant et habituel) → revente 99 pc, confiance haute",
+        r and r.low == 10 and r.next == 100 and r.resale == 99 and r.conf == 3 and r.pctNext == 90, r and r.resale)
+    check("Gain net = 99 − commission 5 pc (arrondie au-dessus) − 10 = 84 pc", r and r.gain == 84 and r.qty == 1, r and r.gain)
+    -- Paliers : 2 annonces basses (10 et 20 pc), 4 normales à 100 pc
+    r = AN.Analyze(L({ { 20, 1 }, { 10, 1 }, { 100, 1 }, { 100, 1 }, { 101, 1 }, { 102, 1 } }), o({ usual = 100, spd = 3 }))
+    check("Paliers : les deux annonces sous la marche sont comptées (2 u.)", r and r.lowN == 2 and r.qty == 2 and r.low == 10, r and r.lowN)
+    -- Pas de marche : marché régulier
+    check("Prix réguliers (10, 11, 12, 13) : pas d'anomalie", AN.Analyze(L({ { 10, 1 }, { 11, 1 }, { 12, 1 }, { 13, 1 } }), o()) == nil)
+    -- Marche de 40 % seulement (seuil 50 %)
+    check("Écart de 40 % avec l'annonce suivante : sous le seuil de 50 %", AN.Analyze(L({ { 60, 1 }, { 100, 1 }, { 100, 1 } }), o()) == nil)
+    -- Habituel connu mais pas assez bas : 50 pc contre habituel 60 pc
+    check("Prix bas mais à moins de 40 % sous l'habituel : écarté", AN.Analyze(L({ { 50, 1 }, { 200, 1 }, { 200, 1 } }), o({ usual = 60 })) == nil)
+    -- Revente plafonnée à 110 % de l'habituel
+    r = AN.Analyze(L({ { 10, 1 }, { 500, 1 }, { 500, 1 } }), o({ usual = 100, spd = 2 }))
+    check("Revente plafonnée à 110 % de l'habituel (500 → 110 pc), confiance moyenne (suivant éloigné)",
+        r and r.resale == 110 and r.conf == 2 and AN.Reason(r):find("éloignée", 1, true) ~= nil, r and r.resale)
+    -- Majorité d'annonces basses : c'est le marché, pas une anomalie
+    check("Plus d'annonces basses que d'annonces normales : écarté", AN.Analyze(L({ { 10, 1 }, { 10, 1 }, { 10, 1 }, { 100, 1 } }), o()) == nil)
+    -- Habituel inconnu : confiance basse avec 2 annonces
+    r = AN.Analyze(L({ { 10, 1 }, { 100, 1 } }), o())
+    check("Habituel inconnu, 2 annonces : confiance basse, raison « habituel inconnu »", r and r.conf == 1 and AN.Reason(r):find("habituel inconnu", 1, true) ~= nil)
+    -- Dépôt compté
+    r = AN.Analyze(L({ { 10, 1 }, { 100, 1 }, { 100, 1 } }), o({ usual = 100, spd = 2, depUnit = 6 }))
+    check("Dépôt de 6 pc retiré du gain (84 → 78 pc)", r and r.gain == 78, r and r.gain)
+
+    -- Lecture des annonces → analyse en tranches, enregistrement, alerte
+    local printed = {}
+    local oldPrint = U.Print
+    U.Print = function(msg) printed[#printed + 1] = strip(tostring(msg)); oldPrint(msg) end
+    M.listings = { { id = 159, count = 1, buyout = 2 }, { id = 159, count = 1, buyout = 100 }, { id = 159, count = 1, buyout = 104 },
+        { id = 159, count = 1, buyout = 108 }, { id = 2589, count = 1, buyout = 10 }, { id = 2589, count = 1, buyout = 11 } }
+    -- Variante à suffixe : comparée à elle-même, pas au modèle de base
+    M.listings[#M.listings + 1] = { id = 25, count = 1, buyout = 40000, name = "Épée courte usée de l'aigle" }
+    M.listings[#M.listings + 1] = { id = 25, count = 1, buyout = 40000, name = "Épée courte usée de l'aigle" }
+    M.listings[#M.listings + 1] = { id = 25, count = 1, buyout = 500 }
+    M.listings[#M.listings + 1] = { id = 25, count = 1, buyout = 520 }
+    ns.settings.anomalies.minGain = 0.0001   -- 1 pc
+    M.FireEvent("AUCTION_HOUSE_SHOW")
+    M.RunTimers()
+    A.ReadReplicate(true)
+    M.RunTimers()
+    local key = MK.Current()
+    local last = AN.Last(key)
+    local water
+    for _, x in ipairs(last and last.list or {}) do if x.id == 159 then water = x end end
+    check("Lecture des annonces : anomalie enregistrée pour l'HDV lu (eau à 2 pc, suivante 100 pc)", water and water.low == 2 and water.next == 100, last and #last.list)
+    local variantFalse = false
+    for _, x in ipairs(last and last.list or {}) do if x.id == 25 then variantFalse = true end end
+    check("Variante à suffixe chère : pas comparée à l'objet de base (pas de fausse anomalie)", not variantFalse)
+    check("Ligne de chat : « Anomalies : 1 annonce(s) anormalement basse(s) »", printed[#printed] and printed[#printed]:find("Anomalies : 1 annonce", 1, true) ~= nil, printed[#printed])
+    check("Résultats gardés dans ShadsunGoldLensGlobal (par royaume et par HDV)", G.anomalies or ShadsunGoldLensGlobal.anomalies)
+    U.Print = oldPrint
+
+    -- Panneau de l'HDV : onglet avec badge, tableau, loupe
+    local fr = ShadsunGoldLensAuctionPanel
+    local tab = fr.tabs:Find("anom")
+    check("Onglet « Anomalies (1) » du panneau", tab and tab.__text == "Anomalies (1)", tab and tab.__text)
+    tab:Click()
+    local ap = fr.anom
+    check("Tableau Anomalies : 1 ligne, loupe affichée (HDV ouvert)", #ap.list.data == 1 and ap.list.rows[1].search:IsShown(), #ap.list.data)
+    check("Résumé : nombre d'anomalies et seuils", strip(ap.status:GetText() or ""):find("1 anomalie(s)", 1, true) ~= nil
+        and strip(ap.status:GetText() or ""):find("Seuils : 50 %", 1, true) ~= nil, strip(ap.status:GetText() or ""))
+    -- Filtre de colonne : Confiance
+    ap.colFilters.Set("conf", { op = "in", set = { ["3"] = true } })
+    ap.Refresh()
+    check("Filtre « Confiance : Haute » appliqué au tableau Anomalies", #ap.list.data == (water.conf == 3 and 1 or 0))
+    ap.colFilters.ClearAll(); ap.Refresh()
+
+    -- Fenêtre principale : dernier scan de chaque HDV
+    ns.UI.Show("opp")
+    local opp = ns.UI.pages.opp
+    opp.SetDirection("anom")
+    local wp = opp.anom
+    check("Opportunités › Anomalies : ligne de l'HDV scanné, colonne HDV", #wp.list.data == 1 and wp.columns.IsShown("hdv"), #wp.list.data)
+    check("Résumé : les trois HDV, « aucun scan » pour les autres", strip(wp.status:GetText() or ""):find("aucun scan", 1, true) ~= nil)
+
+    -- Fenêtre « Colonnes » : groupes à titre
+    local cs = ns.UI.pages.opp.forward.columns
+    opp.SetDirection("forward")
+    cs.Menu(opp.forward.columnsButton)
+    local texts = {}
+    for _, t in ipairs(cs.menu.headings or {}) do texts[#texts + 1] = strip(t) end
+    local all = table.concat(texts, "|")
+    check("Fenêtre « Colonnes » : titres Objet et source, Prix et gain, Marché et conseils, Vos objets, Prix par HDV",
+        all:find("Objet et source", 1, true) and all:find("Prix et gain", 1, true) and all:find("Marché et conseils", 1, true)
+        and all:find("Vos objets", 1, true) and all:find("Prix par HDV", 1, true) and true or false, all)
+    cs.menu:Hide()
+    check("Aucune erreur interne (bloc v0.21.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
 end
 
 -- =============================================================================

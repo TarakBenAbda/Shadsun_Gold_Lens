@@ -66,6 +66,7 @@ AP.MODES = {
     { "forward", "PNJ » HDV", "Acheter chez un marchand, revendre à l'HDV." },
     { "cross", "HDV » HDV", "Acheter sur un HDV, revendre sur un autre HDV du serveur, d'après vos scans." },
     { "lists", "Listes", "Vos listes d'achats : loupe par article et recherche de toute la liste." },
+    { "anom", "Anomalies", "Annonces anormalement basses repérées dans la lecture des annonces : à racheter puis remettre en vente sur cet HDV. Achat manuel." },
 }
 
 local function create()
@@ -91,7 +92,7 @@ local function create()
         if pages[d] and pages[d].Refresh and d == "lists" then pages[d].Refresh() end
     end
     local tabs = W.Segmented(frame, AP.MODES, function() return ns.settings.ah.direction or "reverse" end,
-        function(v) ns.settings.ah.direction = v; applyDirection() end, { 150, 150, 150, 150 }, 24, "GameFontNormal")
+        function(v) ns.settings.ah.direction = v; applyDirection() end, { 146, 146, 146, 146, 150 }, 24, "GameFontNormal")
     tabs:SetPoint("TOPLEFT", 14, -98)
     frame.tabs = tabs
     local tabRule = frame:CreateTexture(nil, "ARTWORK")
@@ -115,6 +116,20 @@ local function create()
     local shop = ns.ShopUI.Build(frame, "ah")
     shop:SetPoint("TOPLEFT", 14, top)
     frame.lists, pages.lists = shop, shop
+    -- Anomalies (0.21) : HDV ouvert, résultats au fil de l'analyse
+    local anom = ns.AnomUI.Build(frame, "ah", 19)
+    anom:SetPoint("TOPLEFT", 14, top)
+    frame.anom, pages.anom = anom, anom
+    -- Badge du nombre d'anomalies sur l'onglet / count badge
+    local function badge()
+        local b = tabs:Find("anom")
+        local n = ns.Anomalies.Count(ns.Market.Current())
+        if b then b:SetText(n > 0 and string.format(TR("Anomalies (%d)"), n) or TR("Anomalies")) end
+    end
+    frame.UpdateBadge = badge
+    ns.On("ANOMALIES_CHANGED", badge)
+    ns.On("AH_SHOW", badge)
+    badge()
     applyDirection()
     tabs:Refresh()
     frame:HookScript("OnShow", applyDirection)

@@ -269,6 +269,8 @@ function A.ReadReplicate(force)
             -- Photo du marché enregistrée pour l'HDV choisi (partagée par le compte).
             A.liveKey = marketKey
             if ns.Market and marketKey then ns.Market.Commit(marketKey, A.liveUnit, A.liveQty, readAt, total) end
+            -- Anomalies (0.21) : annonces anormalement basses, analysées en tranches
+            if ns.Anomalies and marketKey then ns.Anomalies.Start(items, marketKey, readAt, total) end
             A.Results("live")
             ns.Diag.Log(string.format("Annonces lues : %d · %d opportunités HDV » PNJ", total, #A.liveResults))
             ns.Fire("ARBITRAGE_CHANGED")

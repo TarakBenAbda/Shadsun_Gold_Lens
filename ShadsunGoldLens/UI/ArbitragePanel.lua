@@ -28,7 +28,7 @@ local COLS = {
     { key = "bags", label = "Sacs", x = 570, w = 36, right = true, tip = W.TIP_BAGS },
     { key = "sale", label = "Vente", x = 608, w = 36, right = true, tip = W.TIP_SALE },
     -- 0.16 : écart du prix d'achat à la valeur habituelle de l'HDV
-    { key = "value", label = "Valeur", w = 50, right = true, menuLabel = "Écart à la valeur habituelle",
+    { key = "value", label = "Valeur", w = 50, right = true, menuLabel = "Écart à l'habituel",
         tip = "Prix d'achat comparé à la valeur habituelle de cet HDV (moyenne sur 14 jours). Vert : vraie bonne affaire ; orange : prix gonflé." },
 }
 do

@@ -1,5 +1,13 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.21.0 — 6 décembre 2026
+
+Application inchangée (1.9.3).
+
+- **Anomalies**, quatrième stratégie : annonces anormalement basses repérées en lisant les annonces à l'HDV (scan complet), à racheter puis remettre en vente sur le même HDV. Règles : prix le plus bas au moins 50 % sous l'annonce suivante et, si la valeur habituelle est connue, au moins 40 % sous elle ; gain net minimal 1 po. Toutes les annonces sous la marche sont comptées ; revente conseillée 1 pc sous l'annonce suivante, plafonnée à 110 % de l'habituel ; gain net après commission et dépôt. Variantes à suffixe comparées à elles-mêmes. Confiance Haute / Moyenne / Basse et raison.
+- Onglet **Anomalies** du panneau de l'HDV (nombre dans le nom de l'onglet, loupe, résultats au fil de l'analyse) et sous-onglet **Opportunités › Anomalies** (dernier scan de chaque HDV, avec son âge). Ligne dans le chat et son à la fin de l'analyse. Seuils, message et son dans Paramètres › Calculs. Aucun achat automatique.
+- **Fenêtre « Colonnes »** : cases rangées par groupes à titre souligné — Objet et source, Prix et gain, Marché et conseils, Vos objets, Prix par HDV, Caractéristiques de l'objet. Libellé raccourci « Écart à l'habituel ».
+
 ## 0.20.0 — 6 décembre 2026
 
 Application inchangée (1.9.3).

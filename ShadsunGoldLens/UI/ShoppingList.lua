@@ -148,7 +148,7 @@ function SUI.Build(parent, mode)
     local C = layout.cols
     local COLS = {
         { key = "name", label = "Objet", x = C.name[1], w = C.name[2] },
-        { key = "qty", label = "Voulu", x = C.qty[1], w = C.qty[2], right = true },
+        { key = "qty", label = "Voulu", x = C.qty[1], w = C.qty[2], right = true, sub = "Vos objets" },
         { key = "prog", label = TR("Possédé"), x = C.prog[1], w = C.prog[2], right = true, tip = TR("Possédé par vos personnages du serveur (sacs et banque) / quantité voulue. Les objets mis en vente ne comptent pas.") },
         { key = "sale", label = "Vente", x = C.sale[1], w = C.sale[2], right = true, tip = TR("Exemplaires mis en vente à l'HDV, pas encore vendus (tous vos personnages du serveur). Relevé exact à chaque visite de l'HDV, corrigé ensuite par les messages de vente et d'expiration ; « ~ » = au plus.") },
         { key = "max", label = TR("Prix max"), x = C.max[1], w = C.max[2], right = true, tip = TR("Prix unitaire maximum que vous acceptez (facultatif).") },

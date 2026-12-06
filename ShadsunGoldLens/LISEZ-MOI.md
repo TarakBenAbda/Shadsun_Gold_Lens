@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.20.0 — WoW Forever
+# Shadsun Gold Lens 0.21.0 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -89,10 +89,10 @@ La **loupe** lance une recherche **non exacte** : toutes les variantes d'un obje
 
 ### Colonnes des tableaux et indicateurs de marché
 
-Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes) a son propre choix de colonnes :
+Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes, Anomalies) a son propre choix de colonnes :
 
 1. Cliquez sur le bouton **« Colonnes »**, ou faites un **clic droit sur un en-tête** puis **Colonnes…**.
-2. La fenêtre a trois parties : **Stratégie** (colonnes propres au tableau), **Prix par HDV** (grille : ligne **PNJ** avec Achat et Rachat, puis une ligne par HDV — Alliance, neutre, Horde — avec Prix, Qté, Ventes/j) et **Objet** (niveau requis, niveau d'objet, métier requis).
+2. Les cases sont rangées par groupes, chacun sous un titre souligné : **Objet et source** (objet, métier, marchand, zone, exclusivité, HDV), **Prix et gain** (achat, revente, repère, bénéfice, rentabilité, gain/j), **Marché et conseils** (ventes/j, quantité conseillée, écart à l'habituel, avis), **Vos objets** (sacs, ventes en cours), **Prix par HDV** (grille : ligne **PNJ** avec Achat et Rachat, puis une ligne par HDV — Alliance, neutre, Horde — avec Prix, Qté, Ventes/j) et **Caractéristiques de l'objet** (niveau requis, niveau d'objet, métier requis).
 3. Cochez ou décochez les colonnes, ou cliquez sur un modèle : **Essentiel**, **Standard** (par défaut), **Revente rapide**, **Complet**. Le modèle Complet affiche toutes les colonnes de la stratégie ; les colonnes du bloc de prix et de l'objet se cochent à part. Les colonnes sont resserrées si besoin (texte tronqué, jamais de chevauchement).
 4. Le choix est mémorisé pour ce tableau, séparément dans la fenêtre principale et dans le panneau de l'HDV.
 
@@ -190,6 +190,29 @@ En Neutre » Faction, seuls les joueurs de votre faction achètent à son HDV : 
 **Repère** : ce que les joueurs de l'autre faction paient chez eux. C'est le meilleur indice du prix auquel ils achèteront au neutre : en orange quand il est inférieur à votre prix de revente au neutre (ils n'ont aucune raison de payer plus cher au neutre). Explication au survol de la ligne. Disponible grâce aux prix de l'API Blizzard (ci-dessous) ou à un scan par un personnage de l'autre faction.
 
 Prix des annonces les moins chères au moment des relevés : vérifiez dans l'HDV avant d'acheter ; revendre suppose de rester sous l'annonce la moins chère.
+
+### Anomalies : annonces anormalement basses
+
+Quand vous lisez les annonces à l'HDV (scan complet, barre de scan du panneau), l'add-on cherche les annonces vendues bien sous leur prix : à racheter puis à remettre en vente sur **le même HDV**. L'analyse se fait à la fin de la lecture, par tranches ; les lignes apparaissent au fur et à mesure.
+
+Règles (réglables dans Paramètres › Calculs, rubrique **Anomalies**) :
+
+- le prix unitaire le plus bas est **au moins 50 % sous l'annonce suivante** ;
+- et, si la valeur habituelle de l'HDV (14 jours, application) est connue, **au moins 40 % sous cette valeur** ;
+- il y a au moins autant d'annonces au prix normal que d'annonces basses (sinon, c'est le prix du marché) ;
+- **gain net minimal : 1 po**.
+
+Calcul : toutes les annonces sous la marche de prix (paliers) sont comptées. **Revente conseillée** : 1 pc sous l'annonce suivante, plafonnée à 110 % de la valeur habituelle. **Gain net** = revente − commission de l'HDV (5 % ou 15 %) − dépôt estimé − prix d'achat. Armes et armures : chaque variante à suffixe (« … de l'aigle ») est comparée à elle-même.
+
+**Confiance** : **Haute** (valeur habituelle connue, annonce suivante cohérente avec elle, au moins 0,5 vente par jour), **Moyenne** (un de ces points manque), **Basse** (valeur habituelle inconnue et peu d'annonces). La colonne **Raison** détaille le cas (« 90 % sous l'annonce suivante · 88 % sous l'habituel »).
+
+Où les voir :
+
+1. Panneau de l'HDV, onglet **Anomalies** : HDV ouvert ; l'onglet affiche le nombre trouvé, « Anomalies (4) ». **Loupe** : recherche de l'objet dans l'HDV.
+2. Fenêtre principale, **Opportunités › Anomalies** : dernier scan de chaque HDV, avec son âge (colonne **HDV**).
+3. Dans le chat : une ligne et un son à la fin de l'analyse si une anomalie est trouvée (désactivables dans Paramètres › Calculs).
+
+**L'achat reste manuel** : l'add-on n'achète jamais. Les annonces datent du scan : vérifiez le prix affiché par l'HDV avant d'acheter (un autre joueur a pu les acheter). Les prix téléchargés par l'application ne contiennent que le prix minimum par objet : la détection ne se fait qu'avec un scan fait en jeu.
 
 ### Listes d'achats (`/sgl listes`)
 

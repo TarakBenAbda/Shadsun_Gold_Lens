@@ -2,7 +2,7 @@
  Shadsun Gold Lens — tests hors jeu / offline tests
  Auteur : Tarak Ben Abda
 ======================================================================
-  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 27 ms · ≈ 554 Ko par HDV dans les SavedVariables
+  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 39 ms · ≈ 554 Ko par HDV dans les SavedVariables
 
   OK    Chargement complet de l'add-on (ordre du .toc, ADDON_LOADED, PLAYER_LOGIN)
   OK    Post-call d'infobulle enregistré une seule fois
@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.070 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.066 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -142,7 +142,7 @@
   OK    Fermeture de l'HDV : annonces brutes libérées et file d'attente vidée
   OK    Après fermeture : plus aucune demande d'infos au serveur
   OK    Après fermeture : résultats compacts conservés
-  OK    Mémoire : +6.6 Mo pendant la lecture de 54 555 annonces, 0.0 Mo conservés après fermeture de l'HDV
+  OK    Mémoire : +6.7 Mo pendant la lecture de 54 555 annonces, 0.0 Mo conservés après fermeture de l'HDV
   OK    Fermeture de l'HDV : panneau masqué
   OK    Interface : signature « Shadsun » uniquement, nom réel absent des textes affichés
   OK    Équipement : prix HDV = version simple seulement (16 pa, pas la variante à 13 pa)
@@ -230,7 +230,7 @@
   OK    Filtre catégorie : Robe rangée avec le torse
   OK    Recherche « epee » trouve « Épée courte usée »
   OK    Qualité min. Rare : objet bleu accepté, objet blanc refusé
-  OK    Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV et Listes
+  OK    Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV, Listes et Anomalies (0.21)
   OK    Menu Catégorie ouvert : « Recette » proposé
   OK    Case « Sélection multiple » en tête de liste, décochée par défaut (0.19.4)
   OK    Choix unique (par défaut) : « Recette » appliqué, menu fermé
@@ -268,7 +268,7 @@
   OK    Autre serveur : aucun scan de « Forever » utilisé
   OK    Scans de plus de 30 jours supprimés au démarrage
   OK    Migrations v0.8.0 et v0.11.0 : infobulle portée de 9 à 12 lignes
-  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (27 ms)
+  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (39 ms)
   OK    Volume : mémoire des deux scans sous 3 Mo (1281 Ko)
   OK    Interface v0.8.0 : aucun caractère absent de la police du jeu
   OK    Aucune erreur interne (bloc v0.8.0)
@@ -558,6 +558,28 @@
   OK    Avis défavorables masqués
   OK    Fenêtre « Colonnes » : aucune case superposée
   OK    Aucune erreur interne (bloc v0.20.0)
+  OK    Anomalie : 10 pc contre 100 pc (suivant et habituel) → revente 99 pc, confiance haute
+  OK    Gain net = 99 − commission 5 pc (arrondie au-dessus) − 10 = 84 pc
+  OK    Paliers : les deux annonces sous la marche sont comptées (2 u.)
+  OK    Prix réguliers (10, 11, 12, 13) : pas d'anomalie
+  OK    Écart de 40 % avec l'annonce suivante : sous le seuil de 50 %
+  OK    Prix bas mais à moins de 40 % sous l'habituel : écarté
+  OK    Revente plafonnée à 110 % de l'habituel (500 → 110 pc), confiance moyenne (suivant éloigné)
+  OK    Plus d'annonces basses que d'annonces normales : écarté
+  OK    Habituel inconnu, 2 annonces : confiance basse, raison « habituel inconnu »
+  OK    Dépôt de 6 pc retiré du gain (84 → 78 pc)
+  OK    Lecture des annonces : anomalie enregistrée pour l'HDV lu (eau à 2 pc, suivante 100 pc)
+  OK    Variante à suffixe chère : pas comparée à l'objet de base (pas de fausse anomalie)
+  OK    Ligne de chat : « Anomalies : 1 annonce(s) anormalement basse(s) »
+  OK    Résultats gardés dans ShadsunGoldLensGlobal (par royaume et par HDV)
+  OK    Onglet « Anomalies (1) » du panneau
+  OK    Tableau Anomalies : 1 ligne, loupe affichée (HDV ouvert)
+  OK    Résumé : nombre d'anomalies et seuils
+  OK    Filtre « Confiance : Haute » appliqué au tableau Anomalies
+  OK    Opportunités › Anomalies : ligne de l'HDV scanné, colonne HDV
+  OK    Résumé : les trois HDV, « aucun scan » pour les autres
+  OK    Fenêtre « Colonnes » : titres Objet et source, Prix et gain, Marché et conseils, Vos objets, Prix par HDV
+  OK    Aucune erreur interne (bloc v0.21.0)
   OK    Langue : client français → français ; réglage « auto » par défaut
   OK    Français : onglets et sous-onglets inchangés
   OK    Traductions : toutes les clés de Locale/frFR.lua ont leur anglais
@@ -578,4 +600,4 @@
   OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
   OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 573 réussis, 0 échoués
+Résultat : 595 réussis, 0 échoués

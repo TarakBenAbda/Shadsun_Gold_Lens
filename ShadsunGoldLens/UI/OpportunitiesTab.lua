@@ -20,12 +20,13 @@ ns.UI.RegisterTab("opp", "Opportunités", function(root)
         { "forward", TR("PNJ » HDV"), TR("Acheter chez un marchand, revendre à l'HDV.") },
         { "reverse", TR("HDV » PNJ"), TR("Acheter à l'HDV, revendre à un marchand (prix de rachat du jeu).") },
         { "cross", TR("HDV » HDV"), TR("Acheter sur un HDV, revendre sur un autre HDV du serveur, d'après vos scans.") },
+        { "anom", TR("Anomalies"), TR("Annonces anormalement basses du dernier scan de chaque HDV (lecture des annonces à l'HDV).") },
     }, function() return direction end, function(v)
         direction = v
         for k, p in pairs(pages) do p:SetShown(k == v) end
         root.note:SetShown(v == "forward")
         if v == "forward" and #pages.forward.Rows() == 0 then pages.forward.Compute() end
-    end, { 150, 150, 150 }, 24, "GameFontNormal")
+    end, { 150, 150, 150, 150 }, 24, "GameFontNormal")
     tabs:SetPoint("TOPLEFT", 0, 0)
     root.tabs = tabs
     local rule = root:CreateTexture(nil, "ARTWORK")
@@ -45,6 +46,18 @@ ns.UI.RegisterTab("opp", "Opportunités", function(root)
     cross:SetPoint("TOPLEFT", 0, top)
     cross:Hide()
     pages.cross, root.cross = cross, cross
+    local anom = ns.AnomUI.Build(root, "window", 17)
+    anom:SetPoint("TOPLEFT", 0, top)
+    anom:Hide()
+    pages.anom, root.anom = anom, anom
+    local function badge()
+        local n = 0
+        for _, k in ipairs(ns.AnomUI.KEYS) do n = n + ns.Anomalies.Count(k) end
+        local b = tabs:Find("anom")
+        if b then b:SetText(n > 0 and string.format(TR("Anomalies (%d)"), n) or TR("Anomalies")) end
+    end
+    ns.On("ANOMALIES_CHANGED", badge)
+    badge()
 
     root.note = W.Text(root, "GameFontDisableSmall",
         TR("Prix HDV : scan du marché de revente (Marchés), sinon historique Auctionator (*). Vente non garantie. Clic sur une ligne : fiche de l'objet."), "LEFT", 800)

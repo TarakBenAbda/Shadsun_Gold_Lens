@@ -38,6 +38,8 @@ DB.defaults = {
         adviceDays = 3,            -- quantité conseillée : jours de ventes (0.16)
         minResaleQty = 2,          -- prix de revente porté par moins d'annonces : ignoré (0 = jamais) (0.19)
     },
+    -- 0.21 : annonces anormalement basses (seuils en %, gain minimal en po)
+    anomalies = { dropNext = 50, dropUsual = 40, minGain = 1, alert = true, sound = true },
     ah = { autoShow = true, speed = "normal", direction = "reverse", merchantBorder = true, borderColor = { 0.2, 1, 0.3 }, listBorder = true, listBorderColor = { 0.35, 0.65, 1 } },
     minimap = { hide = false, minimapPos = 205 },
     windows = {},

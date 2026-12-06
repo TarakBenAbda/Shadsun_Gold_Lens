@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.20.0 et application 1.9.3
+# Rapport de tests — Shadsun Gold Lens 0.21.0 et application 1.9.3
 
 Auteur : Tarak Ben Abda — 6 décembre 2026.
 
@@ -441,6 +441,9 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 |---|---|
 | Métier requis lu dans l'infobulle (« Cuisine (50) requis » → Cuisine 50) ; niveau requis et niveau d'objet | réussi |
 | 0.20 : bloc de prix commun (Achat / Rachat PNJ ; Prix, Qté, V/j des HDV Alliance, neutre, Horde) : valeurs PNJ » HDV et HDV » HDV, ordre après la stratégie, masqué par défaut, recalculé après un nouveau relevé | réussi |
+| 0.21 : anomalies — calcul pur : marche de 90 %, revente 99 pc, gain 84 pc (commission arrondie au-dessus), paliers (2 annonces basses), prix réguliers écartés, écart de 40 % sous le seuil, habituel trop proche écarté, revente plafonnée à 110 %, majorité d'annonces basses écartée, confiance basse sans habituel, dépôt retiré | réussi |
+| 0.21 : anomalies — lecture des annonces en jeu simulé : analyse en tranches, enregistrement par royaume et HDV, variante à suffixe comparée à elle-même, ligne de chat ; onglet « Anomalies (1) » du panneau, loupe, résumé et seuils, filtre Confiance ; Opportunités › Anomalies avec colonne HDV et « aucun scan » | réussi |
+| 0.21 : fenêtre « Colonnes » rangée par groupes à titre (Objet et source, Prix et gain, Marché et conseils, Vos objets, Prix par HDV) | réussi |
 | 0.20 : saisie des montants (« 1po50 », « 75pa », « 1,5 », « 2g 3s 4c », « 12pc ») ; saisie vide ou illisible = pas de filtre | réussi |
 | 0.20 : clic droit sur un en-tête (Trier, Ajouter au tri, Filtrer…, Effacer…, Colonnes…) ; filtre « au moins » et « entre … et … » sur un montant ; texte « contient » sans majuscules ; filtre sur une colonne masquée ; filtre sur le bloc de prix ; cases à cocher de l'Avis | réussi |
 | 0.20 : en-tête filtré en bleu clair ; croix « Effacer les filtres » ; résumé « 1 filtre de colonne (N affichées) » ; filtres mémorisés par tableau | réussi |

@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.20.0 — WoW Forever
+# Shadsun Gold Lens 0.21.0 — WoW Forever
 
 Created by Shadsun. A trading helper between vendors and auction houses (AH) for **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`), in three directions: buy from a vendor and resell at the AH, buy at the AH and sell to a vendor, and buy at one AH to resell at another (Alliance, Horde, neutral).
 
@@ -69,7 +69,7 @@ Tabs: **Item**, **Lists**, **Opportunities** (Vendor » AH, AH » Vendor, AH » 
 Each table (Vendor » AH, AH » AH, AH » Vendor, Lists) has its own column choice:
 
 1. Click the **Columns** button, or **right-click a header** then **Columns…**.
-2. The window has three parts: **Strategy** (the table's own columns), **Prices by AH** (grid: a **Vendor** row with Buy and Sell, then one row per AH — Alliance, Neutral, Horde — with Price, Qty, Sales/day) and **Item** (required level, item level, required profession).
+2. Boxes are grouped under underlined titles: **Item and source**, **Price and profit**, **Market and advice**, **Your items**, **Prices by AH** (grid: a **Vendor** row with Buy and Sell, then one row per AH — Alliance, Neutral, Horde — with Price, Qty, Sales/day) and **Item properties** (required level, item level, required profession).
 3. Tick or untick columns, or pick a preset: **Essential**, **Standard** (default), **Quick flip**, **Full** (all strategy columns; price block and item columns are ticked separately).
 4. The choice is saved per table, separately in the main window and in the AH panel. Columns are tightened to fit when needed (text truncated, never overlapping).
 
@@ -107,6 +107,10 @@ When you open the auction house, a **Gold Lens** panel opens on its right (the *
 - **Neutral » Faction**: buy at the neutral AH, resell at your faction AH (5% cut).
 
 **Profit per unit = resale price − resale AH cut − buy price.** The **Reference** column is the price at the other faction's AH: what its players pay at home, the best hint of what they will pay at the neutral AH. **Real profit** uses the lower of your resale price and the reference. **Verdict**: Good / Check / Poor, with the reason when hovering the row.
+
+### Anomalies: abnormally low listings
+
+When you read the listings at the AH (full scan), the add-on looks for listings far below their price, to buy and relist on **the same AH**. Rules (Settings › Calculations › Anomalies): the lowest unit price is **at least 50 % below the next listing** and, when the AH's usual value is known, **at least 40 % below it**; at least as many normal listings as low ones; **minimum net profit 1g**. All listings below the price step are counted; **suggested resale** = 1c below the next listing, capped at 110 % of the usual value; **net profit** = resale − AH cut − estimated deposit − buy price. Suffixed weapons and armour are compared to their own variant. **Confidence**: High / Medium / Low, with a **Reason** column. Shown in the AH panel's **Anomalies** tab (count in the tab name, magnifier search) and in **Opportunities › Anomalies** (last scan of each AH with its age); a chat line and a sound at the end of the analysis (can be turned off). **Buying stays manual**: always check the AH price first. Only in-game scans can be analysed (the app's prices only hold the minimum price per item).
 
 ### Shopping lists (`/sgl lists`)
 

@@ -2,6 +2,11 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.21.0 — December 6, 2026
+
+- **Anomalies**, a fourth strategy: abnormally low listings found when reading the AH listings (full scan), to buy and relist on the same AH. At least 50 % below the next listing and, when known, 40 % below the usual value; minimum net profit 1g. Suggested resale 1c below the next listing, capped at 110 % of usual; net profit after cut and deposit; confidence High / Medium / Low with a reason. AH panel **Anomalies** tab (count in the tab name) and **Opportunities › Anomalies** (last scan of each AH). Chat line and sound; settings in Settings › Calculations. Never buys automatically.
+- **Columns window**: boxes grouped under titles (Item and source, Price and profit, Market and advice, Your items, Prices by AH, Item properties).
+
 ## 0.20.0 — December 6, 2026
 
 - **Excel-like column filters** in every table: right-click a header for sort, add to sort, **Filter…**, clear filters, clear sorts, **Columns…**. Amounts and numbers: at least / at most / between; text: contains (case and accent insensitive); fixed values: check boxes. Filtered headers turn light blue; a blue cross clears all filters; filters are saved per table and apply even to hidden columns. AH panel totals now cover the shown rows.

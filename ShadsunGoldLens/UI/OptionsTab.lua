@@ -137,6 +137,22 @@ ns.UI.RegisterTab("options", "Paramètres", function(page)
         TR("Prix de revente isolé : porté par moins de N annonces, il est ignoré (PNJ » HDV : historique Auctionator à la place ; HDV » HDV : ligne masquée, sauf si le repère de l'autre faction corrige le gain). 0 = jamais."),
         "LEFT", 370)
     note2:SetPoint("TOPLEFT", 424, yy - 4)
+    -- Anomalies (0.21) : annonces anormalement basses du scan de l'HDV
+    heading(calc, TR("Anomalies (scan de l'HDV)"), 420, -214)
+    local nums3 = {
+        { TR("Écart avec l'annonce suivante (%)"), "dropNext", 10, 95 },
+        { TR("Écart avec la valeur habituelle (%)"), "dropUsual", 0, 95 },
+        { TR("Gain net minimal (po)"), "minGain", 0, 100000 },
+    }
+    yy = -240
+    for _, n in ipairs(nums3) do
+        local l, ed = W.NumberSetting(calc, n[1], "anomalies", n[2], n[3], n[4], 50, 300)
+        l:SetPoint("TOPLEFT", 424, yy)
+        add(ed)
+        yy = yy - 28
+    end
+    check(calc, TR("Message dans le chat quand une anomalie est trouvée"), "anomalies", "alert", 420, yy)
+    check(calc, TR("Son d'alerte"), "anomalies", "sound", 420, yy - 26)
 
     -- --- 3. Interface et recherche / UI and search ----------------------------------
     local ui = frameFor("ui")

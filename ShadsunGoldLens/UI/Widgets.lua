@@ -843,6 +843,14 @@ end
 --            default = id, iconPad = décalage du texte de la 1re colonne }
 -- -----------------------------------------------------------------------------
 local COL_GAP = 2
+-- Thème de chaque colonne de stratégie dans la fenêtre « Colonnes » (0.21)
+W.COL_SUB_ORDER = { "Objet et source", "Prix et gain", "Marché et conseils", "Vos objets", "Autres" }
+W.COL_SUB = {}
+for _, k in ipairs({ "name", "prof", "vendor", "zone", "side", "where", "hdv", "source" }) do W.COL_SUB[k] = "Objet et source" end
+for _, k in ipairs({ "cost", "ah", "buyUnit", "sellUnit", "ref", "minUnit", "sell", "low", "next", "usual", "resale",
+    "profit", "gain", "realGain", "gainUnit", "roi", "gainDay", "max", "pnj", "m1", "m2", "m3" }) do W.COL_SUB[k] = "Prix et gain" end
+for _, k in ipairs({ "sales", "qty", "advice", "value", "avisRank", "spd", "conf", "reason" }) do W.COL_SUB[k] = "Marché et conseils" end
+for _, k in ipairs({ "bags", "sale", "prog" }) do W.COL_SUB[k] = "Vos objets" end
 W.COLSET_VERSION = 5   -- 0.20 : bloc de prix commun (PNJ, prix / qté / ventes par HDV), niveaux et métier
 W.FLEX_MIN = 100
 
@@ -1017,9 +1025,17 @@ function W.ColumnSet(tableKey, cols, opts)
                 m.checks[#m.checks + 1] = ck
                 return ck
             end
+            -- Titre de groupe souligné d'un filet doré / group title with a rule
             local function heading(text, yy)
-                local h = W.Text(m, "GameFontNormal", text)
-                h:SetPoint("TOPLEFT", 12, yy)
+                local h = W.Text(m, "GameFontNormalSmall", U.Color(U.colors.title, text))
+                h:SetPoint("TOPLEFT", 14, yy)
+                m.headings = m.headings or {}
+                m.headings[#m.headings + 1] = text
+                local rule = m:CreateTexture(nil, "ARTWORK")
+                rule:SetHeight(1)
+                rule:SetPoint("TOPLEFT", m, "TOPLEFT", 14, yy - 14)
+                rule:SetPoint("TOPRIGHT", m, "TOPRIGHT", -14, yy - 14)
+                rule:SetColorTexture(W.GOLD[1], W.GOLD[2], W.GOLD[3], 0.25)
                 return h
             end
             local strat, block, item = {}, {}, {}
@@ -1028,17 +1044,30 @@ function W.ColumnSet(tableKey, cols, opts)
                 elseif c.group == "item" then item[#item + 1] = c
                 else strat[#strat + 1] = c end
             end
-            heading(TR("Stratégie"), y)
-            y = y - 20
-            local per = math.ceil(#strat / ncol)
-            for i, c in ipairs(strat) do
-                local col = math.floor((i - 1) / per)
-                addCheck(c, c.menuLabel or c.label, 12 + col * colW, y - ((i - 1) % per) * 22, colW - 34)
+            -- Colonnes de la stratégie rangées par thème, chacun avec son titre
+            -- (0.21) : Objet et source, Prix et gain, Marché et conseils, Vos objets.
+            local groups, gi = {}, {}
+            for _, c in ipairs(strat) do
+                local g = c.sub or W.COL_SUB[c.key] or "Autres"
+                if not gi[g] then gi[g] = { name = g, cols = {} }; groups[#groups + 1] = gi[g] end
+                gi[g].cols[#gi[g].cols + 1] = c
             end
-            y = y - per * 22 - 6
+            local rank = {}
+            for i, g in ipairs(W.COL_SUB_ORDER) do rank[g] = i end
+            table.sort(groups, function(a, b) return (rank[a.name] or 99) < (rank[b.name] or 99) end)
+            for _, g in ipairs(groups) do
+                heading(TR(g.name), y)
+                y = y - 18
+                for i, c in ipairs(g.cols) do
+                    local col, line = (i - 1) % ncol, math.floor((i - 1) / ncol)
+                    addCheck(c, c.menuLabel or c.label, 12 + col * colW, y - line * 22, colW - 34)
+                end
+                y = y - math.ceil(#g.cols / ncol) * 22 - 2
+            end
+            y = y - 6
             if #block > 0 then
                 heading(TR("Prix par HDV"), y)
-                y = y - 20
+                y = y - 18
                 local rowsDef = { { TR("PNJ"), nil }, { TR("HDV Alliance"), U.colors.alliance }, { TR("HDV neutre"), U.colors.neutral }, { TR("HDV Horde"), U.colors.horde } }
                 local gridLabels = { pnjBuy = TR("Achat"), pnjSell = TR("Rachat") }
                 for r, rd in ipairs(rowsDef) do
@@ -1054,8 +1083,8 @@ function W.ColumnSet(tableKey, cols, opts)
                 y = y - 4 * 22 - 6
             end
             if #item > 0 then
-                heading(TR("Objet"), y)
-                y = y - 20
+                heading(TR("Caractéristiques de l'objet"), y)
+                y = y - 18
                 for i, c in ipairs(item) do addCheck(c, c.menuLabel or c.label, 12 + (i - 1) * colW, y, colW - 34) end
                 y = y - 22 - 6
             end
