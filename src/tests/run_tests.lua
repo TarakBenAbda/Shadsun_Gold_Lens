@@ -3118,6 +3118,78 @@ do
 end
 
 -- =============================================================================
+-- 13h. v0.24.1 : informations d'objets reçues après la lecture (armes et
+--      armures), prix des autres HDV affichés, option « écarter sans prix »
+-- =============================================================================
+do
+    local G = {}
+    local ns = boot({}, G, {})
+    local MK, AN, A = ns.Market, ns.Anomalies, ns.Arbitrage
+    local now = time()
+    local function ext(d, st) return { time = now, total = 3, char = "Forever AH", source = "api", d = d, s = st } end
+    -- Gants de puissance sacrée (ici : épée n° 25) : Alliance 28 po 99, Horde 30 po 98
+    MK.ext = { A = ext({ [25] = MK.Pack(289900, 15) }, { [25] = MK.Pack(21, 366000) }),
+        H = ext({ [25] = MK.Pack(309800, 37) }, { [25] = MK.Pack(27, 336000) }) }
+    MK.extStatus = "ok"
+    MK.InvalidateSnap()
+    ns.settings.anomalies.minGain = 0.0001
+    ns.DB.C.ahMarket = "neutral"
+    M.listings = { { id = 25, count = 1, buyout = 291000 }, { id = 25, count = 1, buyout = 441000, owner = "W" },
+        { id = 25, count = 1, buyout = 441000, owner = "X" }, { id = 25, count = 1, buyout = 451100, owner = "Y" } }
+    M.uncached[25] = true
+    M.FireEvent("AUCTION_HOUSE_SHOW")
+    M.RunTimers()
+    A.ReadReplicate(true)
+    -- Timers un par un : l'information arrive pendant l'attente de l'analyse
+    local sawWaiting = false
+    local guard = 0
+    while #M.timers > 0 and guard < 2000 do
+        guard = guard + 1
+        local t = table.remove(M.timers, 1)
+        t()
+        if AN.waiting and AN.waiting > 0 then sawWaiting = true; M.uncached[25] = nil end
+    end
+    M.uncached[25] = nil
+    local last = AN.Last("N")
+    local found
+    for _, r in ipairs(last and last.list or {}) do if r.id == 25 then found = r end end
+    check("Objet d'équipement sans informations à la fin de la lecture : analyse en attente, puis reprise", sawWaiting)
+    check("Gants à 29 po 10 au neutre, 28 po 99 à l'Alliance : plus d'anomalie (plafond appliqué)", last and not found, found and found.resale)
+    -- Plafond ignoré : la ligne revient, objet de base (pas une variante) avec ses indicateurs
+    ns.settings.anomalies.capMode = "off"
+    ns.Fire("SETTINGS_CHANGED")
+    M.RunTimers()
+    found = nil
+    for _, r in ipairs(AN.Last("N").list) do if r.id == 25 then found = r end end
+    check("Autres HDV ignorés : ligne présente, objet de base (pas une variante)", found and found.variant == nil, found and tostring(found.variant))
+    ns.settings.anomalies.capMode = "min"
+    -- Nom de base deviné sans informations (dernier recours)
+    check("Nom de base deviné : le plus court, préfixe des autres", AN.GuessBase({ ["Robe du gardien"] = {}, ["Robe du gardien de l'esprit"] = {} }) == "Robe du gardien"
+        and AN.GuessBase({ ["Hache"] = {}, ["Épée"] = {} }) == nil)
+    -- Variante sans prix ailleurs : gardée par défaut, écartée avec l'option
+    local L = { { u = 10, c = 1, b = 10 }, { u = 100, c = 1, b = 100, owner = "X" }, { u = 100, c = 1, b = 100, owner = "Y" } }
+    check("Variante sans prix sur les autres HDV : gardée par défaut (raison « prix des autres HDV inconnus »)",
+        (function()
+            local r = AN.Analyze(L, { rate = 0.15, dropNext = 0.3, maxUnits = 3, capUnknown = true })
+            return r and r.noCap and AN.Reason(r):find("inconnus", 1, true) ~= nil
+        end)())
+    -- Onglet : prix des autres HDV visibles par défaut (HDV neutre ouvert : A et H)
+    local fr = ShadsunGoldLensAuctionPanel
+    fr.tabs:Find("anom"):Click()
+    local cs = fr.anom.columns
+    cs.ResetLayout()
+    check("Anomalies à l'HDV neutre : Prix A et Prix H affichés par défaut, pas Prix N", cs.IsShown("pA") and cs.IsShown("pH") and not cs.IsShown("pN"))
+    local drop = fr.anom.capDrop
+    drop:Click()
+    local item = ns.W.Menu.Find("Écarter les objets sans prix sur les autres HDV")
+    check("Liste « Autres HDV » : choix « Écarter les objets sans prix sur les autres HDV » (décoché)", item ~= nil and not item.item.checked)
+    item:Click()
+    check("Option cochée : réglage enregistré", ns.settings.anomalies.requireCap == true)
+    ns.W.Menu.CloseAll()
+    check("Aucune erreur interne (bloc v0.24.1)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
+end
+
+-- =============================================================================
 -- 14. v0.17.0 (étape 1) : langue de l'interface — détection, réglage manuel
 -- =============================================================================
 do

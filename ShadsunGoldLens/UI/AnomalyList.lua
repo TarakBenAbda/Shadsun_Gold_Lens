@@ -58,6 +58,12 @@ local function makeCols(mode)
         { key = "depth", label = "Profondeur", w = 62, right = true,
             tip = "Nombre d'annonces à moins de 10 % du prix suivant. 1 = suivant isolé : le prix de revente est moins sûr ; ces lignes sont triées en bas.",
             fmt = function(d) return U.Color(U.colors[depthColor(d)], tostring(d.depth or "?")) end },
+        { key = "cap", label = "Plafond", w = 82, right = true, menuLabel = "Plafond des autres HDV",
+            tip = "Prix le plus bas de l'autre HDV qui plafonne la revente (réglage « Autres HDV »). « inconnu » : pas de prix sur les autres HDV (variante à suffixe, objet absent).",
+            fmt = function(d)
+                if d.cap then return U.MoneyShort(d.cap) .. " " .. MK.ColorLabel(d.capKey, true) end
+                return dim(d.noCap and TR("inconnu") or "-")
+            end },
         { key = "reason", label = "Raison", w = 150,
             tip = "Détail de la détection ; aussi dans l'infobulle de l'icône.",
             fmt = function(d) return dim(AN.Reason(d)) end },
@@ -68,23 +74,38 @@ local function makeCols(mode)
             enumGet = function(d) return d.key end,
             fmt = function(d) return MK.ColorLabel(d.key, true) end })
     end
-    local ORDER = { name = 1, hdv = 2, low = 3, qty = 4, next = 5, depth = 6, usual = 7, spd = 8, resale = 9, gain = 10, roi = 11, reason = 12 }
+    local ORDER = { name = 1, hdv = 2, low = 3, qty = 4, next = 5, depth = 6, usual = 7, spd = 8, resale = 9, gain = 10, roi = 11, cap = 11.5, reason = 12 }
     ns.TK.AddCommonCols(cols, ORDER)
     for _, c in ipairs(cols) do c.order = ORDER[c.key] end
     return cols
 end
 
-NUI.PRESETS = {
-    { "ess", "Essentiel", { "name", "hdv", "low", "qty", "next", "gain" } },
-    { "std", "Standard", { "name", "hdv", "low", "qty", "next", "depth", "spd", "resale", "gain", "roi" } },
-    { "all", "Complet" },
-}
-NUI.ORDER = { "name", "hdv", "low", "qty", "next", "depth", "usual", "spd", "resale", "gain", "roi", "reason" }
+-- 0.24.1 : prix des autres HDV affichés par défaut pour comparer (HDV ouvert :
+-- les deux autres ; fenêtre principale : les trois). getKey() = HDV ouvert ou nil.
+function NUI.OtherKeys(getKey)
+    local k = getKey and getKey()
+    local out = {}
+    for _, h in ipairs({ "A", "N", "H" }) do if h ~= k then out[#out + 1] = "p" .. h end end
+    return out
+end
+function NUI.MakePresets(getKey)
+    local TK = ns.TK
+    return {
+        { "ess", "Essentiel", { "name", "hdv", "low", "qty", "next", "gain" } },
+        { "std", "Standard", function()
+            return TK.Keys("name", "hdv", "low", "qty", "next", "depth", "spd", "resale", "gain", "roi", NUI.OtherKeys(getKey))
+        end },
+        { "all", "Complet" },
+    }
+end
+NUI.PRESETS = NUI.MakePresets(nil)
+NUI.ORDER = { "name", "hdv", "low", "qty", "next", "depth", "usual", "spd", "resale", "gain", "roi", "cap", "pA", "pN", "pH", "reason" }
 function NUI.Bands()
     local TK = ns.TK
     local map = TK.Band({}, { TR("Annonces basses"), U.colors.good }, { "low", "qty" })
     TK.Band(map, { TR("Marché"), U.colors.text }, { "next", "depth", "usual", "spd" })
-    return TK.Band(map, { TR("Revente"), U.colors.title }, { "resale", "gain", "roi" })
+    TK.Band(map, { TR("Revente"), U.colors.title }, { "resale", "gain", "roi" })
+    return TK.Band(map, { TR("Autres HDV"), U.colors.dim }, { "cap", "pA", "pN", "pH", "qA", "qN", "qH", "sA", "sN", "sH" })
 end
 
 -- Tri : les lignes au suivant isolé restent en bas, sauf tri par la profondeur.
@@ -205,8 +226,14 @@ function NUI.Build(parent, mode, rowsCount)
         local m = AN.Config().capMode
         return { { text = TR("le moins cher"), value = "min", checked = m == "min" },
             { text = TR("le plus cher des deux"), value = "max", checked = m == "max" },
-            { text = TR("ignorés"), value = "off", checked = m == "off" } }
-    end, function(v) ns.settings.anomalies.capMode = v; ns.Fire("SETTINGS_CHANGED") end,
+            { text = TR("ignorés"), value = "off", checked = m == "off" },
+            { text = TR("Écarter les objets sans prix sur les autres HDV"), value = "req", checked = AN.Config().requireCap,
+                tip = TR("Coché : un objet (souvent une variante à suffixe) sans prix sur les autres HDV est écarté. Décoché (par défaut) : il est gardé, sans plafond — il peut être absent ailleurs et donc une occasion.") } }
+    end, function(v)
+        if v == "req" then ns.settings.anomalies.requireCap = not ns.settings.anomalies.requireCap or nil
+        else ns.settings.anomalies.capMode = v end
+        ns.Fire("SETTINGS_CHANGED")
+    end,
         TR("Revente plafonnée au prix des autres HDV : au-dessus, les acheteurs vont ailleurs. HDV neutre : le moins cher des HDV de faction (ou le plus cher des deux) ; HDV de faction : le neutre."))
     capDrop:SetPoint("LEFT", totalBox, "RIGHT", 6, 0)
     page.capDrop = capDrop
@@ -242,7 +269,8 @@ function NUI.Build(parent, mode, rowsCount)
         header:Update(sorter.Keys())
     end
     local cs = W.ColumnSet(tableKey, cols, { width = WIDTH - 14, locked = { name = true, gain = true },
-        presets = NUI.PRESETS, default = "std", iconPad = 20, reserveFn = ns.TK.IconReserve(),
+        presets = NUI.MakePresets(function() return mode == "ah" and MK.Current() or nil end), default = "std", iconPad = 20,
+        reserveFn = ns.TK.IconReserve(),
         defaultOrder = function() return NUI.ORDER end, bands = NUI.Bands })
     page.columns = cs
     cs.sorter = sorter
@@ -342,9 +370,11 @@ function NUI.Build(parent, mode, rowsCount)
         local parts = {}
         for _, key in ipairs(keys()) do
             local l, t = AN.List(key)
-            local pct, found = AN.Progress(key)
+            local pct, found, waitN = AN.Progress(key)
             local txt
-            if pct then
+            if pct and waitN and waitN > 0 and pct >= 100 then
+                txt = string.format(TR("%s : attente des informations de %d objet(s), %d anomalie(s)"), MK.ColorLabel(key, mode == "window"), waitN, found)
+            elseif pct then
                 txt = string.format(TR("%s : analyse en cours (%d %%), %d anomalie(s)"), MK.ColorLabel(key, mode == "window"), pct, found)
             elseif t then
                 txt = string.format(TR("%s : %d anomalie(s), scan %s"), MK.ColorLabel(key, mode == "window"), #l, U.Ago(t))

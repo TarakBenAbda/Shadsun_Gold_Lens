@@ -388,8 +388,15 @@ local function menuRow(f, i)
         for k = f.level + 1, #Menu.levels do Menu.levels[k]:Hide() end
         if it.children and #it.children > 0 and f.level < 3 then
             Menu.Open(self, it.children, f.onSelect, f.level + 1)
+        elseif it.tip then
+            -- Infobulle d'un choix (0.24.1) / item tooltip
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(it.text or "", 1, 0.82, 0)
+            GameTooltip:AddLine(it.tip, 1, 1, 1, true)
+            GameTooltip:Show()
         end
     end)
+    b:SetScript("OnLeave", function(self) if self.item and self.item.tip then GameTooltip:Hide() end end)
     b:SetScript("OnClick", function(self)
         local it = self.item
         if not it or it.disabled then return end

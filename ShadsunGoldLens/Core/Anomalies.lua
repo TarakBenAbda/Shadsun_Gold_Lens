@@ -31,6 +31,7 @@ ns.Anomalies = AN
 AN.CHUNK = 400              -- objets analysés par image / items per frame
 AN.DEPTH_PCT = 0.10         -- profondeur : annonces à moins de 10 % du prix suivant
 AN.ALERT_LINES = 5          -- lignes de chat détaillées à la fin de l'analyse
+AN.WAIT_MAX = 20            -- secondes d'attente des informations d'objets (armes, armures)
 AN.running = false
 AN.progress = nil           -- { done, total }
 AN.partial = nil            -- résultats en cours d'analyse / in-progress results
@@ -43,11 +44,12 @@ local function cfg()
         -- Plafond des autres HDV : "min" (le moins cher), "max" (le plus cher des deux), "off"
         capMode = (s.capMode == "max" or s.capMode == "off") and s.capMode or "min",
         usualGap = (tonumber(s.usualGap) or 20) / 100,
+        requireCap = s.requireCap and true or false,
         minGain = math.floor((tonumber(s.minGain) or 1) * 10000 + 0.5),
     }
 end
 AN.Config = cfg
-function AN.CfgKey(c) return table.concat({ c.dropNext, c.maxUnits, c.minGain, c.capMode, c.usualGap }, ":") end
+function AN.CfgKey(c) return table.concat({ c.dropNext, c.maxUnits, c.minGain, c.capMode, c.usualGap, tostring(c.requireCap) }, ":") end
 
 -- Plafond de revente d'après les autres HDV / resale ceiling from the other AHs
 --  - HDV neutre : chaque acheteur compare avec l'HDV de sa faction ; « min » =
@@ -153,6 +155,7 @@ function AN.Analyze(L, o)
         roi = spend > 0 and (gain / spend * 100) or nil, spd = o.spd,
         pctNext = math.floor((1 - low / nextU) * 100 + 0.5),
         cap = o.cap and math.floor(o.cap + 0.5) or nil, capKey = o.capKey, capped = capped or nil,
+        noCap = o.capUnknown and true or nil,
     }
     local why = { "next", "units" }
     if capped then why[#why + 1] = "capped" end
@@ -186,10 +189,29 @@ end
 -- Analyse d'une lecture d'annonces, en tranches / chunked analysis of a read
 -- items[id] = { buyouts, counts, gear, names } (Core/Arbitrage.lua)
 -- -----------------------------------------------------------------------------
-local function evalItem(id, it, key, rate, c, snap, out)
+-- Nom de l'objet de base deviné sans les informations du jeu (dernier recours) :
+-- le nom le plus court dont les autres noms commencent tous par lui.
+local function guessBase(groups)
+    local best
+    for name in pairs(groups) do if name ~= "" and (not best or #name < #best) then best = name end end
+    if not best then return nil end
+    for name in pairs(groups) do
+        if name ~= "" and name:sub(1, #best) ~= best then return nil end
+    end
+    return best
+end
+AN.GuessBase = guessBase
+
+-- Retourne false si l'objet doit attendre ses informations (armes et armures :
+-- sans son nom, impossible de distinguer l'objet de base des variantes) (0.24.1).
+local function evalItem(id, it, key, rate, c, snap, out, force)
     local MK = ns.Market
     local spd, usual = MK.Stats(snap, id)
     local info = U.ItemInfo(id)
+    if it.gear and not info and not force then
+        U.RequestItem(id)
+        return false
+    end
     local sell = info and info.sellPrice or 0
     local depUnit = sell * (ns.DB.Num("economy", "depositPct") or 15) / 100
     local groups = {}
@@ -200,11 +222,15 @@ local function evalItem(id, it, key, rate, c, snap, out)
         L[#L + 1] = { u = it.buyouts[i] / it.counts[i], c = it.counts[i], b = it.buyouts[i], mine = it.mine and it.mine[i] or nil,
             owner = it.owners and it.owners[i] or nil }
     end
+    local baseName = info and info.name or guessBase(groups)
     for name, L in pairs(groups) do
-        -- Variante à suffixe : indicateurs de l'objet de base non applicables
-        local variant = (name ~= "" and info and name ~= info.name) and name or nil
-        if name ~= "" and not info then variant = name end
+        -- Variante à suffixe : indicateurs de l'objet de base non applicables.
+        -- Nom de base inconnu (informations jamais reçues) : traité comme l'objet de base.
+        local variant = (name ~= "" and baseName and name ~= baseName) and name or nil
         local cap, capKey, capUnknown = AN.Ceiling(key, id, variant, c.capMode)
+        -- Variante sans prix sur les autres HDV : gardée par défaut (peut-être
+        -- absente ailleurs : une occasion), écartée si l'option est cochée.
+        if capUnknown and c.requireCap then L = {} end
         local r = AN.Analyze(L, { rate = rate, depUnit = depUnit, dropNext = c.dropNext, maxUnits = c.maxUnits,
             usual = (not variant) and usual or nil, spd = (not variant) and spd or nil,
             usualGap = c.usualGap, cap = cap, capKey = capKey, capUnknown = capUnknown })
@@ -213,6 +239,7 @@ local function evalItem(id, it, key, rate, c, snap, out)
             out[#out + 1] = r
         end
     end
+    return true
 end
 
 -- Lance l'analyse (appelée à la fin de la lecture des annonces).
@@ -230,16 +257,49 @@ function AN.Start(items, key, readAt, total, silent)
     AN.progress = { done = 0, total = #ids }
     AN.partial = { key = key, time = readAt, list = out }
     local i = 0
+    local waiting, nWait, polls = {}, 0, 0
+    local function run(id, force)
+        local ok, res = pcall(evalItem, id, items[id], key, rate, c, snap, out, force)
+        if not ok then
+            if ns.Diag then ns.Diag.Error("anomalies", res) end
+            return true
+        end
+        return res
+    end
+    local function finish()
+        local r = store(true)
+        r[key] = { time = readAt, total = total, list = out }
+        AN.running, AN.progress, AN.partial, AN.waiting = false, nil, nil, nil
+        if not silent then AN.Alert(key, out) end
+        ns.Fire("ANOMALIES_CHANGED")
+    end
+    -- Armes et armures dont les informations arrivent après la lecture : nouvel
+    -- essai toutes les 0,5 s ; au bout de AN.WAIT_MAX s, nom de base deviné.
+    local function poll()
+        if AN.cancel then
+            AN.running, AN.progress, AN.partial, AN.waiting = false, nil, nil, nil
+            ns.Fire("ANOMALIES_CHANGED")
+            return
+        end
+        polls = polls + 1
+        local force = polls * 0.5 >= AN.WAIT_MAX
+        for id in pairs(waiting) do
+            if run(id, force) then waiting[id] = nil; nWait = nWait - 1 end
+        end
+        AN.waiting = nWait
+        if nWait <= 0 then finish() return end
+        ns.Fire("ANOMALIES_PROGRESS")
+        C_Timer.After(0.5, poll)
+    end
     local function step()
         if AN.cancel then
-            AN.running, AN.progress, AN.partial = false, nil, nil
+            AN.running, AN.progress, AN.partial, AN.waiting = false, nil, nil, nil
             ns.Fire("ANOMALIES_CHANGED")
             return
         end
         local last = math.min(i + AN.CHUNK, #ids)
         for j = i + 1, last do
-            local ok, err = pcall(evalItem, ids[j], items[ids[j]], key, rate, c, snap, out)
-            if not ok and ns.Diag then ns.Diag.Error("anomalies", err) end
+            if not run(ids[j], false) then waiting[ids[j]] = true; nWait = nWait + 1 end
         end
         i = last
         AN.progress.done = i
@@ -247,12 +307,12 @@ function AN.Start(items, key, readAt, total, silent)
             -- Avancement seulement (ligne d'état) : le tableau ne change qu'à la fin.
             ns.Fire("ANOMALIES_PROGRESS")
             C_Timer.After(0, step)
+        elseif nWait > 0 then
+            AN.waiting = nWait
+            ns.Fire("ANOMALIES_PROGRESS")
+            C_Timer.After(0.5, poll)
         else
-            local r = store(true)
-            r[key] = { time = readAt, total = total, list = out }
-            AN.running, AN.progress, AN.partial = false, nil, nil
-            if not silent then AN.Alert(key, out) end
-            ns.Fire("ANOMALIES_CHANGED")
+            finish()
         end
     end
     ns.Fire("ANOMALIES_PROGRESS")
@@ -274,7 +334,7 @@ end
 -- Avancement de l'analyse d'un HDV : pourcentage, anomalies trouvées / progress
 function AN.Progress(key)
     if not (AN.partial and AN.partial.key == key and AN.progress) then return nil end
-    return math.floor(AN.progress.done / math.max(1, AN.progress.total) * 100), #AN.partial.list
+    return math.floor(AN.progress.done / math.max(1, AN.progress.total) * 100), #AN.partial.list, AN.waiting
 end
 
 -- Nombre d'anomalies d'un HDV (badge de l'onglet) / count for the tab badge

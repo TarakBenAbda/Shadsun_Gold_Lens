@@ -1,5 +1,14 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.24.1 — 6 décembre 2026
+
+Application inchangée (1.9.3).
+
+- **Correction : le plafond des autres HDV n'était pas appliqué aux armes et armures.** L'analyse commençait avant l'arrivée des informations des objets ; faute de nom, l'objet de base était pris pour une variante à suffixe : ni valeur habituelle, ni ventes/j, ni plafond, et colonnes Prix A / N / H vides. Exemple : Gants de puissance sacrée à 29 po 10 au neutre, 28 po 99 à l'Alliance, signalés à tort. L'analyse attend maintenant ces informations (20 s au plus, puis nom de base deviné).
+- Objets sans prix sur les autres HDV (variantes à suffixe) : gardés par défaut ; option **Écarter les objets sans prix sur les autres HDV** dans la liste « Autres HDV ».
+- Anomalies : **prix des autres HDV affichés par défaut** (bande « Autres HDV ») ; colonne facultative **Plafond**.
+- Listes déroulantes : infobulle sur un choix quand il en a une.
+
 ## 0.24.0 — 6 décembre 2026
 
 Application inchangée (1.9.3).
