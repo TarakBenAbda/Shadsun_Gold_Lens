@@ -479,20 +479,21 @@ end
 -- -----------------------------------------------------------------------------
 function A.Search(itemID, variant)
     local info = U.ItemInfo(itemID)
-    local name = variant or (info and info.name) or ns.Data.names[itemID]
+    -- 0.24.2 : toujours le nom de BASE, recherche non exacte. L'HDV ne trouve
+    -- pas un objet par son suffixe (« … de l'aigle ») : la recherche exacte du
+    -- nom complet d'une variante (0.22) ne renvoyait rien. Les résultats
+    -- montrent toutes les variantes ; la vôtre est rappelée dans le message.
+    local name = (info and info.name) or ns.Data.names[itemID]
+    if not name and variant and ns.Anomalies and ns.Anomalies.BaseOf then name = ns.Anomalies.BaseOf(variant) end
     if not name then U.RequestItem(itemID); return false, TR("Nom de l'objet en cours de chargement, réessayez.") end
     if not A.ahOpen then return false, TR("Ouvrez l'hôtel des ventes.") end
     local a = Auctionator and Auctionator.API and Auctionator.API.v1
-    -- Variante (0.22) : recherche exacte de son nom complet
-    if variant and a and type(a.MultiSearchExact) == "function" then
-        local ok = pcall(a.MultiSearchExact, ns.callerID, { variant })
-        if ok then return true, TR("Recherche Auctionator : ") .. variant end
-    end
+    local suffix = (variant and variant ~= name) and string.format(TR(" (variante : %s)"), variant) or ""
     -- Recherche NON exacte : affiche aussi les variantes à suffixe
     -- (« Bâtarde aiguisée de l'aigle »…), comme une recherche manuelle.
     if a and type(a.MultiSearch) == "function" then
         local ok = pcall(a.MultiSearch, ns.callerID, { name })
-        if ok then return true, TR("Recherche Auctionator : ") .. name end
+        if ok then return true, TR("Recherche Auctionator : ") .. name .. suffix end
     end
     local bar = AuctionHouseFrame and AuctionHouseFrame.SearchBar
     if bar and bar.SearchBox and bar.StartSearch then
@@ -500,9 +501,9 @@ function A.Search(itemID, variant)
             bar.SearchBox:SetText(name)
             bar:StartSearch()
         end)
-        if ok then return true, TR("Recherche HDV : ") .. name end
+        if ok then return true, TR("Recherche HDV : ") .. name .. suffix end
     end
-    return false, TR("Recherche automatique indisponible : cherchez « ") .. name .. " »."
+    return false, TR("Recherche automatique indisponible : cherchez « ") .. name .. " »." .. suffix
 end
 
 -- Recherche de plusieurs objets d'un coup (liste d'achats). Auctionator :

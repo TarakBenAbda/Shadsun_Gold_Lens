@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.24.1 et application 1.9.3
+# Rapport de tests — Shadsun Gold Lens 0.24.2 et application 1.9.3
 
 Auteur : Tarak Ben Abda — 6 décembre 2026.
 
@@ -441,6 +441,7 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 |---|---|
 | Métier requis lu dans l'infobulle (« Cuisine (50) requis » → Cuisine 50) ; niveau requis et niveau d'objet | réussi |
 | 0.20 : bloc de prix commun (Achat / Rachat PNJ ; Prix, Qté, V/j des HDV Alliance, neutre, Horde) : valeurs PNJ » HDV et HDV » HDV, ordre après la stratégie, masqué par défaut, recalculé après un nouveau relevé | réussi |
+| 0.24.2 : loupe d'une variante — recherche non exacte du nom de base, variante rappelée ; objet d'équipement sans informations et un seul nom : objet de base sans attente ; variantes seules : attente puis reprise | réussi |
 | 0.24.1 : objet d'équipement sans informations à la fin de la lecture — analyse en attente puis reprise ; gants à 29 po 10 au neutre contre 28 po 99 à l'Alliance écartés ; autres HDV ignorés → objet de base (pas une variante) ; nom de base deviné ; variante sans prix ailleurs gardée ; Prix A et H par défaut à l'HDV neutre ; option « Écarter les objets sans prix » | réussi |
 | 0.24 : Claymore (9 po 99 neutre, 22 po 99 ensuite, 1 po 10 Alliance) écartée par le plafond ; plafond sous la suivante (revente 59 pc) ; profondeur en vendeurs (1 et 3) ; prix à 5 % sous l'habituel écarté, retenu si 0 % ; plafond du neutre « le moins cher » / « le plus cher des deux », faction = neutre, « ignorés » | réussi |
 | 0.24 : réglages de l'onglet (Autres HDV, Habituel (%)) ; HDV » PNJ et Anomalies à 812 px dans la fenêtre principale, colonnes jusqu'au bord | réussi |

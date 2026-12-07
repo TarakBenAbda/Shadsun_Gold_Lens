@@ -32,6 +32,7 @@ AN.CHUNK = 400              -- objets analysés par image / items per frame
 AN.DEPTH_PCT = 0.10         -- profondeur : annonces à moins de 10 % du prix suivant
 AN.ALERT_LINES = 5          -- lignes de chat détaillées à la fin de l'analyse
 AN.WAIT_MAX = 20            -- secondes d'attente des informations d'objets (armes, armures)
+AN.requested = {}           -- objets déjà demandés au jeu / items already requested
 AN.running = false
 AN.progress = nil           -- { done, total }
 AN.partial = nil            -- résultats en cours d'analyse / in-progress results
@@ -201,6 +202,8 @@ local function guessBase(groups)
     return best
 end
 AN.GuessBase = guessBase
+-- Nom de base d'une variante sans informations : inconnu (nil) / unknown
+function AN.BaseOf(variant) return nil end
 
 -- Retourne false si l'objet doit attendre ses informations (armes et armures :
 -- sans son nom, impossible de distinguer l'objet de base des variantes) (0.24.1).
@@ -208,10 +211,6 @@ local function evalItem(id, it, key, rate, c, snap, out, force)
     local MK = ns.Market
     local spd, usual = MK.Stats(snap, id)
     local info = U.ItemInfo(id)
-    if it.gear and not info and not force then
-        U.RequestItem(id)
-        return false
-    end
     local sell = info and info.sellPrice or 0
     local depUnit = sell * (ns.DB.Num("economy", "depositPct") or 15) / 100
     local groups = {}
@@ -222,7 +221,16 @@ local function evalItem(id, it, key, rate, c, snap, out, force)
         L[#L + 1] = { u = it.buyouts[i] / it.counts[i], c = it.counts[i], b = it.buyouts[i], mine = it.mine and it.mine[i] or nil,
             owner = it.owners and it.owners[i] or nil }
     end
-    local baseName = info and info.name or guessBase(groups)
+    -- Nom de base : informations du jeu, sinon déduit des noms des annonces
+    -- (objet de base + variantes « … de l'aigle ») ; sinon attente (0.24.2 :
+    -- seulement ces cas rares, demande au jeu une seule fois).
+    local nGroups = 0
+    for _ in pairs(groups) do nGroups = nGroups + 1 end
+    local baseName = info and info.name or (nGroups <= 1 and next(groups)) or guessBase(groups)
+    if it.gear and not baseName and not force then
+        if not AN.requested[id] then AN.requested[id] = true; U.RequestItem(id) end
+        return false
+    end
     for name, L in pairs(groups) do
         -- Variante à suffixe : indicateurs de l'objet de base non applicables.
         -- Nom de base inconnu (informations jamais reçues) : traité comme l'objet de base.

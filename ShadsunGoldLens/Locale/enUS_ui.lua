@@ -1013,3 +1013,5 @@ E["Plafond des autres HDV"] = "Ceiling from the other AHs"
 E["Prix le plus bas de l'autre HDV qui plafonne la revente (réglage « Autres HDV »). « inconnu » : pas de prix sur les autres HDV (variante à suffixe, objet absent)."] = "Lowest price on the other AH that caps the resale (\"Other AHs\" setting). \"unknown\": no price on the other AHs (suffixed variant, item missing)."
 E["Écarter les objets sans prix sur les autres HDV"] = "Skip items with no price on the other AHs"
 E["inconnu"] = "unknown"
+-- 0.24.2
+E[" (variante : %s)"] = " (variant: %s)"

@@ -2,6 +2,11 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.24.2 — December 6, 2026
+
+- **Fix: the magnifier no longer found items with variants** (exact search of the suffixed name). It searches the base name again and recalls the variant in the chat.
+- **Lighter**: the anomaly analysis no longer waits for (and re-requests every 0.5 s) the information of almost every weapon and armour piece; the base item is recognised from the listing names.
+
 ## 0.24.1 — December 6, 2026
 
 - **Fix: the other-AH ceiling was not applied to weapons and armour** (analysis started before item information arrived; the base item was taken for a suffixed variant). The analysis now waits for it (20 s max).

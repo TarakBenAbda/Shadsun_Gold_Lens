@@ -2915,9 +2915,10 @@ do
     local vrow
     for _, r in ipairs(MK.Cross("A>N")) do if r.id == 25 and r.variant then vrow = r end end
     check("HDV » HDV : ligne propre à la variante (achat 30 pc, revente 90 pc)", vrow and vrow.buyUnit == 3000 and vrow.sellUnit == 9000, vrow and vrow.buyUnit)
-    M.atrExact = nil
-    A.Search(25, "Épée courte usée de l'aigle")
-    check("Loupe d'une variante : recherche exacte de son nom complet (Auctionator)", M.atrExact == "Épée courte usée de l'aigle", M.atrExact)
+    M.atrExact, M.atrSearch = nil, nil
+    local _, msg = A.Search(25, "Épée courte usée de l'aigle")
+    check("Loupe d'une variante : recherche non exacte du nom de base, variante rappelée (0.24.2)",
+        M.atrExact == nil and M.atrSearch == "Épée courte usée" and strip(msg):find("variante : Épée courte usée de l'aigle", 1, true) ~= nil, tostring(M.atrSearch) .. " / " .. strip(msg))
     MK.SetChoice(nil)
 
     -- Anomalies : figer, confiance basse en bas, meilleurs gains, filtres
@@ -3153,9 +3154,29 @@ do
     local last = AN.Last("N")
     local found
     for _, r in ipairs(last and last.list or {}) do if r.id == 25 then found = r end end
-    check("Objet d'équipement sans informations à la fin de la lecture : analyse en attente, puis reprise", sawWaiting)
+    check("Objet d'équipement sans informations, un seul nom : objet de base, sans attente (0.24.2)", not sawWaiting)
     check("Gants à 29 po 10 au neutre, 28 po 99 à l'Alliance : plus d'anomalie (plafond appliqué)", last and not found, found and found.resale)
+    -- Deux variantes sans l'objet de base et sans informations : attente, puis reprise
+    M.listings = { { id = 25, count = 1, buyout = 1000, name = "Épée courte usée de l'aigle" }, { id = 25, count = 1, buyout = 9000, name = "Épée courte usée de l'aigle", owner = "X" },
+        { id = 25, count = 1, buyout = 9000, name = "Épée courte usée du singe", owner = "Y" } }
+    M.uncached[25] = true
+    AN.requested = {}
+    A.ReadReplicate(true)
+    sawWaiting = false
+    guard = 0
+    while #M.timers > 0 and guard < 2000 do
+        guard = guard + 1
+        local t = table.remove(M.timers, 1)
+        t()
+        if AN.waiting and AN.waiting > 0 then sawWaiting = true; M.uncached[25] = nil end
+    end
+    M.uncached[25] = nil
+    check("Variantes seules, nom de base inconnu : analyse en attente des informations, puis reprise", sawWaiting and AN.Last("N") ~= nil)
     -- Plafond ignoré : la ligne revient, objet de base (pas une variante) avec ses indicateurs
+    M.listings = { { id = 25, count = 1, buyout = 291000 }, { id = 25, count = 1, buyout = 441000, owner = "W" },
+        { id = 25, count = 1, buyout = 441000, owner = "X" }, { id = 25, count = 1, buyout = 451100, owner = "Y" } }
+    A.ReadReplicate(true)
+    M.RunTimers()
     ns.settings.anomalies.capMode = "off"
     ns.Fire("SETTINGS_CHANGED")
     M.RunTimers()

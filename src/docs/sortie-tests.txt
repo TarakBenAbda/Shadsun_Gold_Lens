@@ -2,7 +2,7 @@
  Shadsun Gold Lens — tests hors jeu / offline tests
  Auteur : Tarak Ben Abda
 ======================================================================
-  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 37 ms · ≈ 554 Ko par HDV dans les SavedVariables
+  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 54 ms · ≈ 554 Ko par HDV dans les SavedVariables
 
   OK    Chargement complet de l'add-on (ordre du .toc, ADDON_LOADED, PLAYER_LOGIN)
   OK    Post-call d'infobulle enregistré une seule fois
@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.072 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.085 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -268,7 +268,7 @@
   OK    Autre serveur : aucun scan de « Forever » utilisé
   OK    Scans de plus de 30 jours supprimés au démarrage
   OK    Migrations v0.8.0 et v0.11.0 : infobulle portée de 9 à 12 lignes
-  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (37 ms)
+  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (54 ms)
   OK    Volume : mémoire des deux scans sous 3 Mo (1281 Ko)
   OK    Interface v0.8.0 : aucun caractère absent de la police du jeu
   OK    Aucune erreur interne (bloc v0.8.0)
@@ -597,7 +597,7 @@
   OK    Tous les prix arrivés : une seule mise à jour
   OK    Scan : prix de la variante « … de l'aigle » gardé à part (30 pc) ; objet de base à 5 pc
   OK    HDV » HDV : ligne propre à la variante (achat 30 pc, revente 90 pc)
-  OK    Loupe d'une variante : recherche exacte de son nom complet (Auctionator)
+  OK    Loupe d'une variante : recherche non exacte du nom de base, variante rappelée (0.24.2)
   OK    Anomalies : tri par gain, suivant isolé en bas (2589, 7005, puis 159)
   OK    Meilleurs gains surlignés (hors suivant isolé)
   OK    Anomalies : colonne Objet lisible (au moins 100 px), plus de colonnes comprimées
@@ -632,8 +632,9 @@
   OK    Fenêtre principale : Anomalies et HDV » PNJ à 812 px de large
   OK    HDV » PNJ : colonnes jusqu'au bord droit (plus d'espace vide)
   OK    Aucune erreur interne (bloc v0.24.0)
-  OK    Objet d'équipement sans informations à la fin de la lecture : analyse en attente, puis reprise
+  OK    Objet d'équipement sans informations, un seul nom : objet de base, sans attente (0.24.2)
   OK    Gants à 29 po 10 au neutre, 28 po 99 à l'Alliance : plus d'anomalie (plafond appliqué)
+  OK    Variantes seules, nom de base inconnu : analyse en attente des informations, puis reprise
   OK    Autres HDV ignorés : ligne présente, objet de base (pas une variante)
   OK    Nom de base deviné : le plus court, préfixe des autres
   OK    Variante sans prix sur les autres HDV : gardée par défaut (raison « prix des autres HDV inconnus »)
@@ -661,4 +662,4 @@
   OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
   OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 656 réussis, 0 échoués
+Résultat : 657 réussis, 0 échoués

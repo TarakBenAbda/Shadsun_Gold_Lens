@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.24.1 — WoW Forever
+# Shadsun Gold Lens 0.24.2 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -232,9 +232,9 @@ Calcul : toutes les annonces sous la marche de prix (paliers) sont comptées. **
 
 Armes et armures : chaque variante à suffixe (« … de l'aigle ») est comparée à elle-même.
 
-**Variantes à suffixe** (0.22) : chaque scan fait en jeu garde le prix et la quantité de chaque variante (« Robe du gardien de l'esprit », « … de médecine ») à part. HDV » HDV affiche une ligne par variante présente sur les deux HDV ; le nom complet de la variante s'affiche dans les tableaux, et la loupe cherche ce nom exact. PNJ » HDV n'utilise que la version simple (celle que vend le marchand). Les prix de l'application ne distinguent pas les variantes : ces lignes n'apparaissent qu'avec deux scans faits en jeu ; leurs ventes/j et valeur habituelle restent vides.
+**Variantes à suffixe** (0.22) : chaque scan fait en jeu garde le prix et la quantité de chaque variante (« Robe du gardien de l'esprit », « … de médecine ») à part. HDV » HDV affiche une ligne par variante présente sur les deux HDV ; le nom complet de la variante s'affiche dans les tableaux ; la loupe cherche le nom de base et rappelle la variante dans le chat. PNJ » HDV n'utilise que la version simple (celle que vend le marchand). Les prix de l'application ne distinguent pas les variantes : ces lignes n'apparaissent qu'avec deux scans faits en jeu ; leurs ventes/j et valeur habituelle restent vides.
 
-Armes et armures (0.24.1) : l'analyse attend les informations de l'objet envoyées par le jeu (« attente des informations de N objet(s) » dans la ligne d'état, 20 s au plus) pour distinguer l'objet de base de ses variantes. Les objets **sans prix sur les autres HDV** (souvent des variantes à suffixe) sont gardés par défaut, sans plafond : ils peuvent être absents ailleurs, donc une occasion. Pour les écarter : liste **Autres HDV** › **Écarter les objets sans prix sur les autres HDV**.
+Armes et armures : l'objet de base est reconnu d'après les noms des annonces (« Robe du gardien », puis « Robe du gardien de l'esprit »…). Seuls les objets dont seules des variantes sont en vente, sans information du jeu, attendent ces informations (« attente des informations de N objet(s) », 20 s au plus). Les objets **sans prix sur les autres HDV** (souvent des variantes à suffixe) sont gardés par défaut, sans plafond : ils peuvent être absents ailleurs, donc une occasion. Pour les écarter : liste **Autres HDV** › **Écarter les objets sans prix sur les autres HDV**.
 
 Par défaut, le tableau affiche aussi les **prix des autres HDV** (bande « Autres HDV » : à l'HDV neutre, Prix A et Prix H ; dans la fenêtre principale, les trois), pour comparer d'un coup d'œil. Colonne facultative **Plafond** : prix qui plafonne la revente et son HDV, ou « inconnu ».
 
@@ -242,7 +242,7 @@ Chaque nouvelle lecture des annonces d'un HDV remplace ses résultats précéden
 
 Où les voir :
 
-1. Panneau de l'HDV, onglet **Anomalies** (avant **Listes**, toujours en dernier) : HDV ouvert ; l'onglet affiche le nombre trouvé, « Anomalies (4) ». **Loupe** : recherche de l'objet dans l'HDV (variante : nom complet exact).
+1. Panneau de l'HDV, onglet **Anomalies** (avant **Listes**, toujours en dernier) : HDV ouvert ; l'onglet affiche le nombre trouvé, « Anomalies (4) ». **Loupe** : recherche de l'objet dans l'HDV par son nom de base (l'HDV ne trouve pas un objet par son suffixe) ; les résultats montrent toutes les variantes, et la vôtre est rappelée dans le chat.
 2. Fenêtre principale, **Opportunités › Anomalies** : dernier scan de chaque HDV, avec son âge (colonne **HDV**).
 3. Dans le chat, à la fin de l'analyse : une ligne de résumé, puis le détail des 5 meilleurs gains (lien de l'objet, quantité, prix, annonce suivante, gain), et un son. Désactivables dans Paramètres › Calculs.
 

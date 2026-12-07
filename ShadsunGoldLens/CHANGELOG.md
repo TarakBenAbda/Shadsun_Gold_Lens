@@ -1,5 +1,12 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.24.2 — 6 décembre 2026
+
+Application inchangée (1.9.3).
+
+- **Correction : la loupe ne trouvait plus les objets à variantes.** Depuis la 0.22, elle cherchait le nom complet exact de la variante (« … de l'aigle »), que l'HDV ne sait pas trouver. Elle cherche de nouveau le nom de base, sans recherche exacte (toutes les variantes s'affichent) et rappelle la variante dans le chat.
+- **Allègement** : en 0.24.1, l'analyse des anomalies attendait les informations de presque toutes les armes et armures et les redemandait au jeu toutes les 0,5 s pendant 20 s. L'objet de base est maintenant reconnu d'après les noms des annonces ; seuls les rares objets dont seules des variantes sont en vente attendent, et chaque objet n'est demandé qu'une fois.
+
 ## 0.24.1 — 6 décembre 2026
 
 Application inchangée (1.9.3).
