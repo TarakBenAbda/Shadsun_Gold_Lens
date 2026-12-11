@@ -40,7 +40,7 @@ def asset(name):
 
 _cache = {}
 # Habillage de la page affichée : "" (Gold Lens, bleu nuit), "quest_export"
-# (vert émeraude) ou "photo_mode" (bordeaux). Les images de assets/<habillage>/
+# (vert émeraude), "photo_mode" (bordeaux) ou "divine_flow" (violet). Les images de assets/<habillage>/
 # remplacent celles de assets/ du même nom.
 # Page skin: "" (Gold Lens), "quest_export" or "photo_mode"; assets/<skin>/
 # images override assets/ images with the same name.
@@ -49,6 +49,7 @@ PALETTES = {
     "": ((10, 17, 33), (20, 36, 68), (60, 100, 170)),
     "quest_export": ((5, 18, 11), (12, 40, 24), (40, 130, 70)),
     "photo_mode": ((20, 6, 13), (44, 12, 27), (92, 30, 56)),
+    "divine_flow": ((16, 6, 26), (36, 12, 54), (120, 56, 170)),   # violet et or (paladin)
 }
 
 

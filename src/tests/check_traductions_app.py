@@ -124,7 +124,7 @@ def displayed(g):
 EXCL_VAL = {"Mettre à jour maintenant", "Journal", "Paramètres", "Dossier AddOns", "Quitter",
             "Installer l'add-on", "Notes de version", "Dossier de l'add-on", "Page GitHub", "Album photo",
             "Dossier des photos", "Gold Lens", "Quest Export", "Photo Mode", "Shadsun Quest Export",
-            "Shadsun Photo Mode", "Morgana Shadsun", "Shadsun Gold Lens %s", "Shadsun Gold Lens : %s", "Lua: bad token at %d", "Lua: value expected", "\u25c0  Précédente", "Suivante  \u25b6", "Ouvrir le fichier",
+            "Shadsun Photo Mode", "Divine Flow", "Shadsun Divine Flow", "Shadsun", "Morgana Shadsun", "Shadsun Gold Lens %s", "Shadsun Gold Lens : %s", "Lua: bad token at %d", "Lua: value expected", "\u25c0  Précédente", "Suivante  \u25b6", "Ouvrir le fichier",
             "Segoe UI", "Palatino Linotype", "Monotype Corsiva", "Aurelia Shadsun", "PvP · Europe", "Shadsun Gold Lens",
             "Shadsun Gold Lens - prix HDV", "Forever AH ", "Basic ", "Bearer ", "PID ne %d", "Tarak Ben Abda",
             "mise à jour", "mise à jour horaire", "mise à jour manuelle", "boucle horaire", "tâche planifiée",

@@ -379,7 +379,8 @@ with open(os.path.join(forever, "WTF", "Account", "TARAK", "SavedVariables", "Sh
 with open(os.path.join(forever, "WTF", "Account", "TARAK", "bindings-cache.wtf"), "w") as f:
     f.write("bind F11 SHADSUNPHOTOMODE_TOGGLE\nbind ALT-P SHADSUNPHOTOMODE_SHOT\nbind CTRL-1 SHADSUNPHOTOMODE_VIEW1\n")
 _fake = {"qe": {"version": "2.0.2", "date": "2026-12-02T10:00:00Z", "assets": {}, "sums": {}, "page": "x"},
-         "pm": {"version": "1.4.2", "date": "2026-12-02T10:00:00Z", "assets": {}, "sums": {}, "page": "x"}}
+         "pm": {"version": "1.4.2", "date": "2026-12-02T10:00:00Z", "assets": {}, "sums": {}, "page": "x"},
+         "sdf": {"version": "0.2.1", "date": "2026-12-11T01:00:00Z", "assets": {}, "sums": {}, "page": "x"}}
 _real_info, _real_install = AD.release_info, AD.install_online
 AD.release_info = lambda key, force=False, url=None, now=None: _fake[key]
 a._rel = dict(_fake)
@@ -457,6 +458,30 @@ pump(root, 0.3)
 check("Album : flèche précédente depuis la première photo → dernière photo",
       alb._state["i"] == 4 and _l2.cget("text").endswith("5 / 5"), _l2.cget("text"))
 alb.destroy()
+# Page Divine Flow (1.10.0) : page simple, bouton d'installation / mise à jour
+a.show_page("sdf")
+pump(root, 0.8)
+shot(root, "9d_divine_flow")
+txt = [a.canvas.itemcget(i, "text") for i in a.canvas.find_all() if a.canvas.type(i) == "text"]
+check("Divine Flow : page affichée, titre, add-on non installé, bouton « Installer »",
+      a.mode == "sdf" and "Shadsun Divine Flow" in txt and a.page_btn.cget("text").startswith("Divine Flow")
+      and a.btn_addon.cget("text") == "Installer" and a.canvas.itemcget(a.btn_addon.bg, "state") != "hidden"
+      and sorted(a.buttons) == ["Dossier AddOns"], (a.lbl_addon_state.cget("text"), sorted(a.buttons)))
+os.makedirs(os.path.join(addons_dir, "ShadsunDivineFlow"), exist_ok=True)
+with open(os.path.join(addons_dir, "ShadsunDivineFlow", "ShadsunDivineFlow.toc"), "w") as f:
+    f.write("## Version: 0.2.0\n")
+a.refresh_addon_page()
+check("Divine Flow : version 0.2.0 installée, 0.2.1 publiée → bouton « Mettre à jour »",
+      a.btn_addon.cget("text") == "Mettre à jour" and "0.2.1" in a.lbl_addon_state.cget("text"), a.lbl_addon_state.cget("text"))
+_msgs.clear()
+a.btn_addon.invoke()
+pump(root, 1.2)
+check("Divine Flow : mise à jour en un clic, message, puis « Add-on à jour » et bouton caché",
+      any("Shadsun Divine Flow 0.2.1 installé depuis GitHub" in str(m) for m in _msgs)
+      and a.canvas.itemcget(a.btn_addon.bg, "state") == "hidden" and "à jour" in a.lbl_addon_state.cget("text"),
+      (_msgs, a.lbl_addon_state.cget("text")))
+check("Divine Flow : ligne d'aide /sdf diag (pas de fichiers pour l'IA)",
+      "/sdf diag" in a.lbl_addon_info.cget("text"), a.lbl_addon_info.cget("text"))
 # Grille sur plusieurs pages : 13 photos → 2 pages de 8
 for _i in range(8):
     _t0 = _now - 86400 - 3600 * _i
@@ -502,7 +527,7 @@ check("« Mettre à jour les add-ons » : Photo Mode mis à jour, message, bouto
       any("Shadsun Photo Mode 1.4.3" in str(m) for m in _msgs) and a.canvas.itemcget(a.btn_all.bg, "state") == "hidden",
       (_msgs[-1:], a.btn_all.cget("text")))
 a.set_language("en")
-for _key in ("qe", "pm"):
+for _key in ("qe", "pm", "sdf"):
     a.show_page(_key)
     pump(root, 0.5)
     _t = [a.canvas.itemcget(i, "text") for i in a.canvas.find_all() if a.canvas.type(i) == "text"]

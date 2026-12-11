@@ -4,7 +4,7 @@
  Shadsun Gold Lens — autres add-ons Shadsun (sgl_addons.py)
  Auteur : Tarak Ben Abda – décembre 2026
 -------------------------------------------------------------------------------
- FR : Pages « Quest Export » et « Photo Mode » de l'application :
+ FR : Pages « Quest Export », « Photo Mode » et « Divine Flow » de l'application :
       - dernière version publiée sur GitHub (fiche sqe-version.json /
         spm-version.json), vérifiée au plus une fois par jour ;
       - installation ou mise à jour en un clic : empreinte SHA-256 contrôlée,
@@ -14,9 +14,10 @@
         ChatGPT, consigne générique) téléchargés depuis la page de version,
         empreinte contrôlée avec SHA256SUMS.txt ;
       - Photo Mode : photos du dossier Screenshots, légendes tirées du carnet
-        de l'add-on (SavedVariables), raccourcis lus dans les réglages du jeu.
- EN : Quest Export and Photo Mode pages: latest GitHub release, one-click
-      verified install, AI files, photo album with captions, key bindings.
+        de l'add-on (SavedVariables), raccourcis lus dans les réglages du jeu ;
+      - Divine Flow (1.10.0) : page simple, installation et mise à jour.
+ EN : Quest Export, Photo Mode and Divine Flow pages: latest GitHub release,
+      one-click verified install, AI files, photo album with captions, key bindings.
 ===============================================================================
 """
 import glob
@@ -38,6 +39,8 @@ PRODUCTS = {
            "manifest": "sqe-version.json", "folder": "ShadsunQuestExport"},
     "pm": {"name": "Shadsun Photo Mode", "short": "Photo Mode", "repo": "TarakBenAbda/Shadsun_Photo_Mode",
            "manifest": "spm-version.json", "folder": "ShadsunPhotoMode"},
+    "sdf": {"name": "Shadsun Divine Flow", "short": "Divine Flow", "repo": "TarakBenAbda/Shadsun_Divine_Flow",
+            "manifest": "sdf-version.json", "folder": "ShadsunDivineFlow"},
 }
 # Fichiers pour les IA publiés avec Quest Export : (clé, nom du fichier)
 AI_FILES = (("claude", "wow-forever-coach.skill"),

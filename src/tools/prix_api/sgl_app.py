@@ -98,10 +98,10 @@ CAPTION_MAIN = (96, 172)        # à gauche de la tête (fenêtre principale)
 CAPTION_WIZ = (78, 566)         # sous le marteau levé (assistant)
 DESIGN_W, DESIGN_H = 1280, 800  # dimensions de référence de la fenêtre dessinée
 TH_GOLD_LINE = "#8a6a2a"
-# Pages de l'application : Gold Lens et les deux autres add-ons Shadsun (1.9.0)
-# App pages: Gold Lens and the two other Shadsun add-ons (1.9.0)
-PAGES = (("main", "Gold Lens"), ("qe", "Quest Export"), ("pm", "Photo Mode"))
-PAGE_SKINS = {"qe": "quest_export", "pm": "photo_mode"}
+# Pages de l'application : Gold Lens et les autres add-ons Shadsun (1.9.0 ; Divine Flow : 1.10.0)
+# App pages: Gold Lens and the other Shadsun add-ons (1.9.0; Divine Flow: 1.10.0)
+PAGES = (("main", "Gold Lens"), ("qe", "Quest Export"), ("pm", "Photo Mode"), ("sdf", "Divine Flow"))
+PAGE_SKINS = {"qe": "quest_export", "pm": "photo_mode", "sdf": "divine_flow"}
 GITHUB_GL = "https://github.com/" + core.GITHUB_REPO
 
 
@@ -714,7 +714,7 @@ class App:
             m.grab_release()
 
     def show_page(self, key):
-        """Affiche la page Gold Lens (main), Quest Export (qe) ou Photo Mode (pm)."""
+        """Affiche la page Gold Lens (main), Quest Export (qe), Photo Mode (pm) ou Divine Flow (sdf)."""
         if key not in dict(PAGES):
             return
         if key == "main":
@@ -744,8 +744,11 @@ class App:
         self._char = (PAGE_SKINS[key] + "/personnage.png", cx_, cy_, 740 * k)
         if key == "qe":
             TH.place(bg, TH.load("personnage.png"), max(0, X(132)), max(0, Y(40)), height=740 * k, shadow=True)
-        else:
+        elif key == "pm":
             TH.place(bg, TH.load("personnage.png"), max(0, X(14)), max(0, Y(40)), height=740 * k, shadow=True)
+        else:   # Divine Flow : image plus large, un peu moins haute pour rester à gauche du contenu
+            self._char = (PAGE_SKINS[key] + "/personnage.png", max(0, X(6)), max(0, Y(60)), 700 * k)
+            TH.place(bg, TH.load("personnage.png"), max(0, X(6)), max(0, Y(60)), height=700 * k, shadow=True)
         x, y, w, h = self.HB
         self._skin_panel(bg, X(x), Y(y), w, h, k, smax=0.2)
         etat = TH.load("cadre_etat.png")
@@ -777,6 +780,9 @@ class App:
         if key == "qe":
             self._render_qe(c, k, X, Y, addons)
             self._names(c, k, X, Y, (560, 690), (("Aurelia Shadsun", "#e8c56a"),))
+        elif key == "sdf":
+            self._render_sdf(c, k, X, Y, addons)
+            self._names(c, k, X, Y, (600, 700), (("Aurelia Shadsun", "#e8c56a"),))
         else:
             self._render_pm(c, k, X, Y, addons)
             self._names(c, k, X, Y, (360, 520), (("Aurelia Shadsun", "#e8c56a"), ("Morgana Shadsun", "#f0a48c")))
@@ -890,6 +896,25 @@ class App:
             self.open_addons, "blue", "icone_coffre.png", k, font=(SANS, -int(13 * k), "bold"))
         self._footer(c, k, X, Y, t("En jeu : /reload après une mise à jour. Les fichiers pour l'IA sont enregistrés "
                                    "dans Téléchargements, toujours dans leur dernière version."))
+
+    # --- page Divine Flow (1.10.0) --------------------------------------------------
+    def _render_sdf(self, c, k, X, Y, addons):
+        im = TH.fit(TH.load("icone_croix.png"), int(56 * k), int(56 * k))
+        if im is not None:
+            c.create_image(X(500), Y(262), image=self._photo(im), anchor="nw")
+        c.create_text(X(568), Y(290), text=t("Barres de combat du paladin"), anchor="w", fill=GOLD,
+                      font=(SERIF, -int(21 * k), "bold"))
+        c.create_text(X(510), Y(336), text=t("Barres cliquables et bindables par situation, avec le sort conseillé en "
+                                             "direct (Protection et Vindicte). La mise à jour remplace le dossier "
+                                             "de l'add-on ; vos réglages et vos touches sont conservés."),
+                      anchor="nw", fill=DIM, font=(SANS, -int(13 * k)), width=int(700 * k))
+        lines = [c.create_text(X(510), Y(424 + j * 32), text="", anchor="w", fill=TEXT, font=(SANS, -int(14 * k)))
+                 for j in range(3)]
+        self.lbl_addon_info = InfoLines(c, lines)
+        self.buttons["Dossier AddOns"] = CanvasButton(
+            self, X(1030), Y(522), int(200 * k), int(46 * k), t("Dossier AddOns"),
+            self.open_addons, "blue", "icone_coffre.png", k, font=(SANS, -int(13 * k), "bold"))
+        self._footer(c, k, X, Y, t("En jeu : /reload après une mise à jour, /sdf config pour les réglages."), y=650)
 
     # --- page Photo Mode ----------------------------------------------------------
     GRID = 8                       # vignettes par page (2 rangées de 4)
@@ -1034,9 +1059,10 @@ class App:
             err = AD.release_error(key)
             if err and not self.busy_addon.get(key):
                 pub += t(" · dernière vérification en échec")
+            third = t("Fichiers pour l'IA : skill Claude, instructions ChatGPT, autre IA.") if key == "qe" \
+                else t("Rapport en cas de problème : /sdf diag.")
             self.lbl_addon_info.configure(text="\n".join([
-                t("Dossier de l'add-on : %s") % self._ellipsis(d, 58), pub,
-                t("Fichiers pour l'IA : skill Claude, instructions ChatGPT, autre IA.")]))
+                t("Dossier de l'add-on : %s") % self._ellipsis(d, 58), pub, third]))
         self._draw_addon_versions()
 
     def _draw_addon_versions(self):

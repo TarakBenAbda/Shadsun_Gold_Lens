@@ -585,3 +585,15 @@ EN.update({
     'Paramètres — %s': 'Settings — %s',
     'Enregistrer': 'Save',
 })
+
+# 1.10.0 : page Divine Flow / Divine Flow page
+EN.update({
+    'Paladin · Protection · Vindicte': 'Paladin · Protection · Retribution',
+    'Barres de combat du paladin': 'Paladin combat bars',
+    "Barres cliquables et bindables par situation, avec le sort conseillé en direct (Protection et Vindicte). La mise à jour remplace le dossier de l'add-on ; vos réglages et vos touches sont conservés.":
+        "Clickable, bindable bars per situation, with the suggested spell shown live (Protection and Retribution). "
+        "Updating replaces the add-on folder; your settings and key bindings are kept.",
+    'En jeu : /reload après une mise à jour, /sdf config pour les réglages.':
+        'In game: /reload after an update, /sdf config for settings.',
+    'Rapport en cas de problème : /sdf diag.': 'Report if something goes wrong: /sdf diag.',
+})

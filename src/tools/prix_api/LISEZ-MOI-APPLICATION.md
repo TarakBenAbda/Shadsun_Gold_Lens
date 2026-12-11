@@ -1,4 +1,4 @@
-# Shadsun Gold Lens — application de bureau 1.9.3
+# Shadsun Gold Lens — application de bureau 1.10.0
 
 Auteur : Tarak Ben Abda — novembre 2026
 
@@ -61,13 +61,14 @@ Le décor reprend le personnage et le logo de Shadsun Gold Lens : fond bleu nuit
 | Dossier AddOns | Ouvre le dossier des add-ons du jeu |
 | Bandeau « Add-on : version … disponible » | Installe la version de l'add-on livrée avec l'application |
 
-## Pages Quest Export et Photo Mode (1.9.0)
+## Pages Quest Export, Photo Mode et Divine Flow (1.9.0, Divine Flow : 1.10.0)
 
-La liste en haut à droite de la fenêtre (« Gold Lens ▼ ») ouvre les pages des deux autres add-ons Shadsun, chacune à ses couleurs. Quitter n'est que sur la page Gold Lens. Le lien « GitHub » de l'en-tête ouvre la page du projet affiché.
+La liste en haut à droite de la fenêtre (« Gold Lens ▼ ») ouvre les pages des autres add-ons Shadsun, chacune à ses couleurs. Quitter n'est que sur la page Gold Lens. Le lien « GitHub » de l'en-tête ouvre la page du projet affiché.
 
 | Page | Contenu |
 |---|---|
 | Quest Export | Version installée et dernière version publiée ; bouton Installer / Mettre à jour dans le bandeau, seulement si nécessaire (depuis GitHub, empreinte SHA-256, contenu de l'archive et version contrôlés) ; trois fichiers pour l'IA à télécharger dans Téléchargements (skill Claude, instructions ChatGPT, consigne pour une autre IA) ; dossier de l'add-on |
+| Divine Flow | Violet et or : version installée et dernière version publiée, Installer / Mettre à jour (si nécessaire), dossier de l'add-on |
 | Photo Mode | Installer / mettre à jour (si nécessaire) ; toutes les photos du dossier `Screenshots`, 8 par page (flèches ou molette), avec leur légende (personnage, zone, coordonnées, date) tirée du carnet de l'add-on ; album (clic sur une vignette ou « Album photo ») avec flèches et touches ← → ; dossier des photos |
 
 Le bouton « Mettre à jour les add-ons », en bas à droite de chaque page, met à jour d'un coup tous les add-ons installés qui ne sont pas à jour (le nombre est indiqué sur le bouton).

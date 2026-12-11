@@ -1,5 +1,12 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## Application 1.10.0 — 10 décembre 2026
+
+Add-on inchangé (0.24.2).
+
+- **Nouvelle page « Divine Flow »** dans la liste des pages (en haut à droite) : le nouvel add-on de paladin Shadsun Divine Flow (barres de combat Protection et Vindicte), à ses couleurs (violet et or) avec son logo, Aurelia en paladine et son cadre de fenêtre : version installée et dernière version publiée, bouton **Installer / Mettre à jour** dans le bandeau (depuis GitHub, empreinte SHA-256, contenu de l'archive et version contrôlés), dossier de l'add-on, lien GitHub.
+- Divine Flow est aussi pris en compte par le bouton « Mettre à jour les add-ons ».
+
 ## 0.24.2 — 6 décembre 2026
 
 Application inchangée (1.9.3).
