@@ -1,5 +1,11 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## Application 1.10.1 — 10 décembre 2026
+
+Add-on inchangé (0.24.2).
+
+- **Page Divine Flow** : nouvelle image d'Aurelia en armure de paladin rouge, noir et or (style « Jugement », sans casque) avec un grand marteau à deux mains, et nouveau logo plus lisible.
+
 ## Application 1.10.0 — 10 décembre 2026
 
 Add-on inchangé (0.24.2).

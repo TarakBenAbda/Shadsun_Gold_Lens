@@ -2,6 +2,10 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## App 1.10.1 — December 10, 2026
+
+- **Divine Flow page**: new picture of Aurelia in red, black and gold paladin armour ("Judgment" style, no helmet) with a large two-handed hammer, and a new, more readable logo.
+
 ## App 1.10.0 — December 10, 2026
 
 - **New "Divine Flow" page** (page list, top right) for the new Shadsun Divine Flow paladin add-on, in its own purple and gold skin (logo, Aurelia as a paladin, window frame): installed and latest version, one-click Install / Update from GitHub (SHA-256, archive and version checked), add-on folder, GitHub link. Also covered by "Update add-ons".
