@@ -526,6 +526,35 @@ appmod.core.online_info = _real_online
 check("« Mettre à jour les add-ons » : Photo Mode mis à jour, message, bouton caché (tout est à jour)",
       any("Shadsun Photo Mode 1.4.3" in str(m) for m in _msgs) and a.canvas.itemcget(a.btn_all.bg, "state") == "hidden",
       (_msgs[-1:], a.btn_all.cget("text")))
+# Bouton commun : vu dès la vérification à l'ouverture de la page, caché après
+# une mise à jour depuis la page de l'add-on (vu en 1.10.1 : absent puis « (1) » à tort)
+with open(os.path.join(addons_dir, "ShadsunPhotoMode", "ShadsunPhotoMode.toc"), "w") as f:
+    f.write("## Version: 1.4.2\n")
+a._rel.pop("pm", None)
+a._refresh_all_button()
+_hidden0 = a.canvas.itemcget(a.btn_all.bg, "state") == "hidden"
+a.show_page("pm")
+a.q.put(("rel_manual", "pm", _fake["pm"], None, True))
+pump(root, 0.6)
+check("Bouton commun : affiché dès la vérification à l'ouverture de la page (« (1) »)",
+      _hidden0 and a.canvas.itemcget(a.btn_all.bg, "state") != "hidden"
+      and a.btn_all.cget("text") == "Mettre à jour les add-ons (1)", a.btn_all.cget("text"))
+_msgs.clear()
+_fast_install = AD.install_online
+
+
+def _slow_install(addons, key, info, timeout=60):      # téléchargement réel : prend du temps
+    time.sleep(0.5)
+    return _fast_install(addons, key, info, timeout)
+
+
+AD.install_online = _slow_install
+a.install_addon("pm")
+pump(root, 2.0)
+AD.install_online = _fast_install
+check("Bouton commun : caché après la mise à jour depuis la page de l'add-on (plus de « (1) » à tort)",
+      any("1.4.3" in str(m) for m in _msgs) and a.canvas.itemcget(a.btn_all.bg, "state") == "hidden",
+      (a.addons_to_update(), a.btn_all.cget("text")))
 a.set_language("en")
 for _key in ("qe", "pm", "sdf"):
     a.show_page(_key)

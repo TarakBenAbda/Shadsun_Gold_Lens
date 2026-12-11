@@ -2,6 +2,10 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## App 1.10.2 — December 11, 2026
+
+- **"Update add-ons" button** (bottom of the window): now shown as soon as the check made when an add-on page opens finds a new version (before, only the banner announced it). After an update from an add-on's page it disappears instead of wrongly showing "(1)". An add-on being installed is no longer counted.
+
 ## App 1.10.1 — December 10, 2026
 
 - **Divine Flow page**: new picture of Aurelia in red, black and gold paladin armour ("Judgment" style, no helmet) with a large two-handed hammer, and a new, more readable logo.

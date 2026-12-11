@@ -1876,6 +1876,8 @@ class App:
         if inst and core.addon_offer(addons, self._online)[1] in ("online", "bundle"):
             out.append("gl")
         for key in AD.PRODUCTS:
+            if self.busy_addon.get(key):          # installation en cours : pas compté (1.10.2)
+                continue
             if AD.status(addons, key, self._rel.get(key))[1] == "maj":
                 out.append(key)
         return out
@@ -2215,6 +2217,7 @@ class App:
             if info and not err:
                 self._online = info
             self.refresh_main()
+            self._refresh_all_button()
             text, action = core.addon_offer(self.cfg["wow"].get("addons", ""), self._online)
             if err:
                 messagebox.showwarning(core.APP_NAME, t("Vérification impossible : %s\nRéessayez plus tard.") % E.net_hint(err))
@@ -2240,6 +2243,7 @@ class App:
             else:
                 messagebox.showerror(core.APP_NAME, t("Installation impossible : %s\nFermez le jeu et réessayez.") % msg)
             self.refresh_main()
+            self._refresh_all_button()
         elif kind == "rel":
             if ev[2]:
                 self._rel[ev[1]] = ev[2]
@@ -2251,6 +2255,7 @@ class App:
             if info and not err:
                 self._rel[key] = info
             self.refresh_addon_page()
+            self._refresh_all_button()      # vérification à l'ouverture de la page (1.10.2)
             if not quiet:
                 name = AD.PRODUCTS[key]["name"]
                 if err:
@@ -2267,6 +2272,7 @@ class App:
             else:
                 messagebox.showerror(core.APP_NAME, t("Installation impossible : %s\nFermez le jeu et réessayez.") % E.net_hint(msg))
             self.refresh_addon_page()
+            self._refresh_all_button()      # après installation : plus rien à mettre à jour (1.10.2)
         elif kind == "all_done":
             self.busy_addon.pop("all", None)
             done, failed = ev[1], ev[2]

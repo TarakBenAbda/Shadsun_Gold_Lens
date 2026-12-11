@@ -1,5 +1,11 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## Application 1.10.2 — 11 décembre 2026
+
+Add-on inchangé (0.24.2).
+
+- **Bouton « Mettre à jour les add-ons »** (bas de la fenêtre) : il s'affiche maintenant dès que la vérification faite à l'ouverture d'une page d'add-on trouve une nouvelle version (avant, seul le bandeau l'annonçait). Après une mise à jour depuis la page d'un add-on, il disparaît : il n'affiche plus « (1) » à tort. Un add-on en cours d'installation n'est plus compté.
+
 ## Application 1.10.1 — 10 décembre 2026
 
 Add-on inchangé (0.24.2).
