@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.24.2 — WoW Forever
+# Shadsun Gold Lens 0.25.0 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -89,7 +89,7 @@ La **loupe** lance une recherche **non exacte** : toutes les variantes d'un obje
 
 ### Colonnes des tableaux et indicateurs de marché
 
-Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes, Anomalies) a son propre choix de colonnes :
+Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes, Flip, Anomalies) a son propre choix de colonnes :
 
 1. Cliquez sur le bouton **« Colonnes »**, ou faites un **clic droit sur un en-tête** puis **Colonnes…**.
 2. Les cases sont rangées par groupes, chacun sous un titre souligné : **Objet et source** (objet, métier, marchand, zone, exclusivité, HDV), **Prix et gain** (achat, revente, repère, bénéfice, rentabilité, gain/j), **Marché et conseils** (ventes/j, quantité conseillée, écart à l'habituel, avis), **Vos objets** (sacs, ventes en cours), **Prix par HDV** (grille : ligne **PNJ** avec Achat et Rachat, puis une ligne par HDV — Alliance, neutre, Horde — avec Prix, Qté, Ventes/j) et **Caractéristiques de l'objet** (niveau requis, niveau d'objet, métier requis).
@@ -114,6 +114,7 @@ Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes, Anomalies) a son pro
 | PNJ » HDV | Objet · **PNJ** (Achat / u., Vendeur, Zone) · **Revente · HDV x** (HDV / u., Qté, Ventes/j) · Bénéfice, Rentab., Gain/j, Conseil |
 | HDV » PNJ | Objet · **Achat · HDV x** (HDV / u., Qté, V/j) · **PNJ** (PNJ / u.) · Gain / u., Qté, Gain total |
 | Listes | Objet, Voulu, Possédé · **PNJ** · **HDV Alliance**, **HDV neutre**, **HDV Horde** (Prix, Qté) · Meilleure offre. Colonnes facultatives : **Sacs** (sacs et banque de vos personnages), **En vente** (quantité mise en vente à l'HDV), **Marchand** et **Zone** du meilleur marchand connu (grisé s'il ne vous vend pas l'objet) |
+| Flip | Objet · **Marché** (Ventes/j, Prix bas) · **Achat rapide** (N rapide, P.-v. rapide) · **Achat maximal** (N max., Coût, Revente, Plus-value, Rentab., Remises, Dépôt) · **Autres HDV** |
 | Anomalies | Objet · **Annonces basses** (Prix bas, Qté) · **Marché** (Suivant, Habituel, Ventes/j) · **Revente** (Conseillée, Gain net, Rentab.) · Confiance |
 
 **Filtres de colonne** (comme dans Excel), dans tous les tableaux :
@@ -210,6 +211,27 @@ En Neutre » Faction, seuls les joueurs de votre faction achètent à son HDV : 
 **Repère** : ce que les joueurs de l'autre faction paient chez eux. C'est le meilleur indice du prix auquel ils achèteront au neutre : en orange quand il est inférieur à votre prix de revente au neutre (ils n'ont aucune raison de payer plus cher au neutre). Explication au survol de la ligne. Disponible grâce aux prix de l'API Blizzard (ci-dessous) ou à un scan par un personnage de l'autre faction.
 
 Prix des annonces les moins chères au moment des relevés : vérifiez dans l'HDV avant d'acheter ; revendre suppose de rester sous l'annonce la moins chère.
+
+### Flip : acheter les moins chers, revendre juste au-dessus
+
+Pour les objets qui se vendent beaucoup (composants, herbes, minerais, tissus), l'onglet **Flip** du panneau de l'HDV calcule combien d'unités acheter, les moins chères, pour les remettre en vente sur **le même HDV** juste sous le prix qui devient le plus bas. Le calcul se fait à la fin de la lecture des annonces (scan complet), sur l'HDV ouvert.
+
+Calcul, annonce par annonce, du moins cher au plus cher :
+
+- **coût** : la somme des annonces achetées ;
+- **nouveau plancher** : le prix de l'annonce suivante ; **revente** : 1 pc dessous (plafonnée par les autres HDV et par la valeur habituelle, selon les réglages) ;
+- **plus-value** = revente de toutes les unités − commission de l'HDV ouvert (5 % faction, 15 % neutre) − dépôts perdus aux remises en vente − coût.
+
+La plus-value grandit par sauts : le meilleur nombre d'unités est presque toujours juste avant une grosse hausse de prix. Deux nombres sont proposés :
+
+- **N max.** : la plus grande plus-value (tri par défaut du tableau) ;
+- **N rapide** : la meilleure plus-value vendue en une seule mise en vente (ventes par jour × durée de l'enchère).
+
+**Durée** (2 h par défaut, 8 h, 24 h) : elle ne change pas la commission, mais le dépôt (5 %, 20 % ou 60 % du prix de vente au marchand, 1 pa au moins par annonce). Le dépôt est rendu si l'objet se vend ; seules les unités invendues à la fin d'une enchère le perdent. **Remises** : nombre de mises en vente estimé pour tout écouler (1 = tout part pendant la durée).
+
+Réglages dans l'onglet : **Ventes/j min.** (50 par défaut ; 0 = tous les objets, y compris ventes inconnues), **Rentab. min. (%)** (5), **Plus-value min. (po)**, **Durée**, **Autres HDV** (le moins cher, le plus cher des deux, ignorés), **Habituel max. (%)** (50 ; 0 = désactivé).
+
+**Clic sur une ligne** : détail par palier sous le tableau (unités, coût, nouveau plancher, revente, plus-value, rentabilité, remises), avec N rapide et N max. repérés. Les ventes par jour viennent de l'application (mise à jour des prix) ; vos annonces sont ignorées ; armes et armures exclues. **L'achat reste manuel** : vérifiez chaque prix dans l'HDV, les annonces datent du scan.
 
 ### Anomalies : erreurs de mise en vente
 

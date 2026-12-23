@@ -65,6 +65,7 @@ AP.MODES = {
     { "reverse", "HDV » PNJ", "Acheter à l'HDV, revendre à un marchand (prix de rachat du jeu)." },
     { "forward", "PNJ » HDV", "Acheter chez un marchand, revendre à l'HDV." },
     { "cross", "HDV » HDV", "Acheter sur un HDV, revendre sur un autre HDV du serveur, d'après vos scans." },
+    { "flip", "Flip", "Objets qui se vendent beaucoup : combien d'unités acheter (les moins chères) pour les remettre en vente juste sous le nouveau prix le plus bas, et la plus-value attendue. Achat manuel." },
     -- Listes toujours en dernier (0.23)
     { "anom", "Anomalies", "Erreurs de mise en vente repérées dans la lecture des annonces : peu d'unités bien sous l'annonce suivante, à racheter puis remettre en vente sur cet HDV. Achat manuel." },
     { "lists", "Listes", "Vos listes d'achats : loupe par article et recherche de toute la liste." },
@@ -93,7 +94,7 @@ local function create()
         if pages[d] and pages[d].Refresh and d == "lists" then pages[d].Refresh() end
     end
     local tabs = W.Segmented(frame, AP.MODES, function() return ns.settings.ah.direction or "reverse" end,
-        function(v) ns.settings.ah.direction = v; applyDirection() end, { 146, 146, 146, 150, 146 }, 24, "GameFontNormal")
+        function(v) ns.settings.ah.direction = v; applyDirection() end, { 122, 122, 122, 122, 124, 123 }, 24, "GameFontNormal")
     tabs:SetPoint("TOPLEFT", 14, -98)
     frame.tabs = tabs
     local tabRule = frame:CreateTexture(nil, "ARTWORK")
@@ -121,6 +122,10 @@ local function create()
     local anom = ns.AnomUI.Build(frame, "ah", 16)
     anom:SetPoint("TOPLEFT", 14, top)
     frame.anom, pages.anom = anom, anom
+    -- Flip (0.25) : HDV ouvert, calcul à la fin de la lecture des annonces
+    local flip = ns.FlipUI.Build(frame, 11)
+    flip:SetPoint("TOPLEFT", 14, top)
+    frame.flip, pages.flip = flip, flip
     -- Badge du nombre d'anomalies sur l'onglet / count badge
     local function badge()
         local b = tabs:Find("anom")

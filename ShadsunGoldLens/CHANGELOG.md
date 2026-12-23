@@ -1,5 +1,18 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.25.0 — 23 décembre 2026
+
+Application inchangée (1.10.2).
+
+- **Nouvel onglet « Flip »** dans le panneau de l'HDV (entre HDV » HDV et Anomalies, Listes toujours en dernier) : pour les objets qui se vendent beaucoup, combien d'unités acheter (les moins chères) pour les remettre en vente sur le même HDV juste sous le nouveau prix le plus bas, et la plus-value attendue. Calcul à la fin de la lecture des annonces (scan complet), HDV ouvert.
+- Le carnet d'annonces est parcouru annonce par annonce. Pour chaque palier de prix : unités achetées, coût, nouveau prix plancher, revente (1 pc dessous), plus-value nette.
+  - **N max.** : la plus grande plus-value (tri par défaut).
+  - **N rapide** : la meilleure plus-value qui se vend en une seule mise en vente (ventes par jour × durée de l'enchère).
+- **Commission** selon l'HDV ouvert (5 % faction, 15 % neutre). **Dépôt** selon la durée choisie (2 h, 8 h, 24 h : 5 %, 20 %, 60 % du prix de vente au marchand, 1 pa au moins par annonce) : rendu si l'objet se vend, seuls les dépôts perdus aux remises en vente sont ôtés de la plus-value. Colonne **Remises** : mises en vente estimées pour tout écouler.
+- Réglages dans l'onglet : **Ventes/j min.** (50 par défaut), **Rentab. min.** (5 %), **Plus-value min.**, **Durée** (2 h par défaut), **Autres HDV** (revente plafonnée par les autres HDV, comme les Anomalies), **Habituel max.** (revente plafonnée à la valeur habituelle + 50 %, 0 = désactivé).
+- **Clic sur une ligne** : détail par palier sous le tableau (unités, coût, nouveau plancher, revente, plus-value, rentabilité, remises), N rapide et N max. repérés.
+- Vos annonces sont ignorées ; armes et armures exclues. Achat toujours manuel.
+
 ## Application 1.10.2 — 11 décembre 2026
 
 Add-on inchangé (0.24.2).

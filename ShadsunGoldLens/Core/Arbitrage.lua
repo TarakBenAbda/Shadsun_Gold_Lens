@@ -300,6 +300,8 @@ function A.ReadReplicate(force)
             if ns.Market and marketKey then ns.Market.Commit(marketKey, A.liveUnit, A.liveQty, readAt, total, A.liveVar) end
             -- Anomalies (0.21) : annonces anormalement basses, analysées en tranches
             if ns.Anomalies and marketKey then ns.Anomalies.Start(items, marketKey, readAt, total) end
+            -- Flip (0.25) : combien acheter et revendre sur le même HDV
+            if ns.Flip and marketKey then ns.Flip.Compute(items, marketKey, readAt) end
             A.Results("live")
             ns.Diag.Log(string.format("Annonces lues : %d · %d opportunités HDV » PNJ", total, #A.liveResults))
             ns.Fire("ARBITRAGE_CHANGED")

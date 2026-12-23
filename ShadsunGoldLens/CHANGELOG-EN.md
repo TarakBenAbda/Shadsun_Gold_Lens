@@ -2,6 +2,16 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.25.0 — December 23, 2026
+
+App unchanged (1.10.2).
+
+- **New "Flip" tab** in the AH panel (between AH » AH and Anomalies; Lists stays last): for fast-selling items, how many units to buy (the cheapest) to relist them on the same AH just under the new lowest price, and the expected profit. Computed at the end of the listing read (full scan), AH open.
+- The order book is walked listing by listing; for each price step: units bought, cost, new lowest price, resale (1c below), net profit. **Max N**: the largest profit (default sort). **Quick N**: the best profit sold in a single listing (sales per day × auction duration).
+- **AH cut** from the open AH (5 % faction, 15 % neutral). **Deposit** from the chosen duration (2 h, 8 h, 24 h: 5 %, 20 %, 60 % of the vendor sell price, at least 1s per listing): returned when the item sells; only deposits lost on relists are taken off the profit. **Relists** column: estimated listings to sell everything.
+- Settings in the tab: **Min. sales/d** (50), **Min. ROI** (5 %), **Min. profit**, **Duration** (2 h), **Other AHs** (resale capped by the other AHs), **Usual max.** (resale capped at the usual value + 50 %, 0 = off).
+- **Click a row**: step detail below the table, with quick N and max N marked. Your own listings are ignored; weapons and armour excluded. Buying stays manual.
+
 ## App 1.10.2 — December 11, 2026
 
 - **"Update add-ons" button** (bottom of the window): now shown as soon as the check made when an add-on page opens finds a new version (before, only the banner announced it). After an update from an add-on's page it disappears instead of wrongly showing "(1)". An add-on being installed is no longer counted.

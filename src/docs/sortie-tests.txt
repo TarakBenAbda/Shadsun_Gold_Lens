@@ -2,7 +2,7 @@
  Shadsun Gold Lens — tests hors jeu / offline tests
  Auteur : Tarak Ben Abda
 ======================================================================
-  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 54 ms · ≈ 554 Ko par HDV dans les SavedVariables
+  (mesure) 2 HDV × 25 000 objets : 1281 Ko en mémoire Lua · HDV » HDV calculé en 24 ms · ≈ 554 Ko par HDV dans les SavedVariables
 
   OK    Chargement complet de l'add-on (ordre du .toc, ADDON_LOADED, PLAYER_LOGIN)
   OK    Post-call d'infobulle enregistré une seule fois
@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.085 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.049 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -230,7 +230,7 @@
   OK    Filtre catégorie : Robe rangée avec le torse
   OK    Recherche « epee » trouve « Épée courte usée »
   OK    Qualité min. Rare : objet bleu accepté, objet blanc refusé
-  OK    Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV, Anomalies, puis Listes en dernier (0.23)
+  OK    Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV, Flip, Anomalies, puis Listes en dernier (0.25)
   OK    Menu Catégorie ouvert : « Recette » proposé
   OK    Case « Sélection multiple » en tête de liste, décochée par défaut (0.19.4)
   OK    Choix unique (par défaut) : « Recette » appliqué, menu fermé
@@ -268,7 +268,7 @@
   OK    Autre serveur : aucun scan de « Forever » utilisé
   OK    Scans de plus de 30 jours supprimés au démarrage
   OK    Migrations v0.8.0 et v0.11.0 : infobulle portée de 9 à 12 lignes
-  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (54 ms)
+  OK    Volume : 2 × 25 000 objets, HDV » HDV en moins de 500 ms (24 ms)
   OK    Volume : mémoire des deux scans sous 3 Mo (1281 Ko)
   OK    Interface v0.8.0 : aucun caractère absent de la police du jeu
   OK    Aucune erreur interne (bloc v0.8.0)
@@ -642,6 +642,30 @@
   OK    Liste « Autres HDV » : choix « Écarter les objets sans prix sur les autres HDV » (décoché)
   OK    Option cochée : réglage enregistré
   OK    Aucune erreur interne (bloc v0.24.1)
+  OK    Flip : N max. = 450 unités (juste avant le mur à 1,70 po), revente 1 pc dessous
+  OK    Flip : plus-value de N max. = recette nette − coût − dépôts perdus (1 404 772 pc)
+  OK    Flip : N rapide = 130 unités (vendues en une enchère de 24 h à 150 ventes/j)
+  OK    Flip : paliers seulement aux changements de prix, perdants exclus (130, 250, 450)
+  OK    Flip : 3 remises en vente pour 450 unités à 150 ventes/j (24 h)
+  OK    Flip : dépôt de 1 pa minimum par annonce (23 annonces de 20)
+  OK    Flip 2 h : 12,5 ventes par enchère, aucun N rapide (premier palier de 50 unités)
+  OK    Flip sans ventes par jour : N max. calculé, remises inconnues
+  OK    Flip : revente plafonnée par l'autre HDV (1,20 po) → 1,1999 po, N max. 250
+  OK    Flip : revente plafonnée à l'habituel + 20 %
+  OK    Flip : prix tous égaux → aucun flip
+  OK    Flip : une seule annonce → aucun flip
+  OK    Flip : vos annonces ignorées (ni achat ni plancher)
+  OK    Lecture : Étoffe de lin à flipper à l'Alliance (150 ventes/j, N max. 450)
+  OK    Lecture : objet sans ventes par jour écarté (seuil 50 ventes/j)
+  OK    Onglet Flip affiché, une ligne (Étoffe de lin)
+  OK    Onglet Flip : réglages (ventes/j min., rentab. min., durée, autres HDV, habituel max.)
+  OK    Onglet Flip, disposition Standard : colonnes non tassées, dans le cadre
+  OK    Clic sur la ligne : détail des 3 paliers sous le tableau
+  OK    Liste « Durée » : 2 h, 8 h, 24 h
+  OK    Durée 2 h enregistrée et recalcul immédiat (N rapide vide)
+  OK    Ligne choisie conservée après le recalcul (détail affiché)
+  OK    Ventes/j min. 2000 : liste vide
+  OK    Aucune erreur interne (bloc v0.25.0)
   OK    Langue : client français → français ; réglage « auto » par défaut
   OK    Français : onglets et sous-onglets inchangés
   OK    Traductions : toutes les clés de Locale/frFR.lua ont leur anglais
@@ -662,4 +686,4 @@
   OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
   OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 657 réussis, 0 échoués
+Résultat : 681 réussis, 0 échoués

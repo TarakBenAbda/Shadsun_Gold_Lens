@@ -42,6 +42,9 @@ DB.defaults = {
     -- 0.23 : erreurs de mise en vente — écart avec l'annonce suivante (%), unités max. au prix bas
     -- 0.24 : plafond des autres HDV ("min" | "max" | "off"), écart minimal à l'habituel (%, 0 = désactivé)
     anomalies = { dropNext = 30, maxUnits = 3, minGain = 1, alert = true, sound = true, capMode = "min", usualGap = 20 },
+    -- 0.25 : flip sur le même HDV (ventes par jour minimales, durée de l'enchère en heures,
+    -- rentabilité minimale en %, plafond des autres HDV, plafond habituel en % au-dessus)
+    flip = { minSales = 50, duration = 2, minRoi = 5, capMode = "min", usualMax = 50 },
     ah = { autoShow = true, speed = "normal", direction = "reverse", merchantBorder = true, borderColor = { 0.2, 1, 0.3 }, listBorder = true, listBorderColor = { 0.35, 0.65, 1 } },
     minimap = { hide = false, minimapPos = 205 },
     windows = {},

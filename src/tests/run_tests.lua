@@ -1134,8 +1134,8 @@ do
 
     -- --- Interface : menus déroulants ------------------------------------------------
     local fr = ShadsunGoldLensAuctionPanel
-    check("Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV, Anomalies, puis Listes en dernier (0.23)", #fr.tabs.buttons == 5 and fr.tabs.buttons[3].__text == "HDV » HDV"
-        and fr.tabs.buttons[4].__text:find("Anomalies", 1, true) == 1 and fr.tabs.buttons[5].__text == "Listes")
+    check("Panneau HDV : onglets HDV » PNJ, PNJ » HDV, HDV » HDV, Flip, Anomalies, puis Listes en dernier (0.25)", #fr.tabs.buttons == 6 and fr.tabs.buttons[3].__text == "HDV » HDV"
+        and fr.tabs.buttons[4].__text == "Flip" and fr.tabs.buttons[5].__text:find("Anomalies", 1, true) == 1 and fr.tabs.buttons[6].__text == "Listes")
     fr.tabs:Find("forward"):Click()
     local fwd = fr.fwd
     fwd.Compute()
@@ -3208,6 +3208,106 @@ do
     check("Option cochée : réglage enregistré", ns.settings.anomalies.requireCap == true)
     ns.W.Menu.CloseAll()
     check("Aucune erreur interne (bloc v0.24.1)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
+end
+
+-- =============================================================================
+-- 13i. v0.25.0 : onglet Flip — combien d'unités acheter (les moins chères)
+--      pour les remettre en vente sous le nouveau prix plancher
+-- =============================================================================
+do
+    local G = {}
+    local ns = boot({}, G, {})
+    local FL, MK, A = ns.Flip, ns.Market, ns.Arbitrage
+    -- Carnet de l'exemple : 50 à 1 po, 80 à 1,05, 120 à 1,10, 200 à 1,60, puis 1,70
+    local function L(t)
+        local out = {}
+        for _, x in ipairs(t) do out[#out + 1] = { u = x[1], c = x[2], b = x[1] * x[2], mine = x[3] } end
+        return out
+    end
+    local book = { { 10000, 50 }, { 10500, 80 }, { 11000, 120 }, { 16000, 200 }, { 17000, 100 } }
+    local function o(extra)
+        local t = { rate = 0.05, sell = 0, depPct = 5, stack = 20, spd = 150, hours = 24 }
+        for k, v in pairs(extra or {}) do t[k] = v end
+        return t
+    end
+    local r = FL.Analyze(L(book), o())
+    check("Flip : N max. = 450 unités (juste avant le mur à 1,70 po), revente 1 pc dessous", r and r.max.q == 450 and r.max.resale == 16999, r and r.max.q)
+    check("Flip : plus-value de N max. = recette nette − coût − dépôts perdus (1 404 772 pc)", r and r.max.profit == 1404772, r and r.max.profit)
+    check("Flip : N rapide = 130 unités (vendues en une enchère de 24 h à 150 ventes/j)", r and r.fast and r.fast.q == 130 and r.fast.relists == 1, r and r.fast and r.fast.q)
+    check("Flip : paliers seulement aux changements de prix, perdants exclus (130, 250, 450)", r and #r.steps == 3 and r.steps[1].q == 130 and r.steps[2].q == 250)
+    check("Flip : 3 remises en vente pour 450 unités à 150 ventes/j (24 h)", r and r.max.relists == 3)
+    check("Flip : dépôt de 1 pa minimum par annonce (23 annonces de 20)", r and r.max.deposit == 2300, r and r.max.deposit)
+    r = FL.Analyze(L(book), o({ hours = 2 }))
+    check("Flip 2 h : 12,5 ventes par enchère, aucun N rapide (premier palier de 50 unités)", r and r.fast == nil and r.max.relists == 36)
+    r = FL.Analyze(L(book), o({ spd = 0 }))
+    check("Flip sans ventes par jour : N max. calculé, remises inconnues", r and r.max.q == 450 and r.max.relists == nil and r.fast == nil)
+    r = FL.Analyze(L(book), o({ cap = 12000, capKey = "N" }))
+    check("Flip : revente plafonnée par l'autre HDV (1,20 po) → 1,1999 po, N max. 250", r and r.max.resale == 11999 and r.max.capped and r.max.q == 250, r and r.max.q)
+    r = FL.Analyze(L(book), o({ usual = 10000, usualMax = 0.2 }))
+    check("Flip : revente plafonnée à l'habituel + 20 %", r and r.max.resale == 11999)
+    check("Flip : prix tous égaux → aucun flip", FL.Analyze(L({ { 10000, 20 }, { 10000, 20 }, { 10000, 20 } }), o()) == nil)
+    check("Flip : une seule annonce → aucun flip", FL.Analyze(L({ { 10000, 20 } }), o()) == nil)
+    local mineBook = { { 5000, 20, true }, { 10000, 50 }, { 10500, 80 }, { 11000, 120 }, { 16000, 200 }, { 17000, 100 } }
+    r = FL.Analyze(L(mineBook), o())
+    check("Flip : vos annonces ignorées (ni achat ni plancher)", r and r.low == 10000 and r.max.q == 450)
+
+    -- Lecture complète : Étoffe de lin (2589) très vendue à l'Alliance
+    local now = time()
+    MK.ext = { A = { time = now, total = 6, char = "Forever AH", source = "api", d = { [2589] = MK.Pack(10000, 550) }, s = { [2589] = MK.Pack(30000, 1500) } } }
+    MK.extStatus = "ok"
+    MK.InvalidateSnap()
+    ns.DB.C.ahMarket = "faction"
+    ns.settings.flip.duration = 24
+    M.listings = {}
+    for _, x in ipairs(book) do
+        local left = x[2]
+        while left > 0 do
+            local c = math.min(20, left)
+            M.listings[#M.listings + 1] = { id = 2589, count = c, buyout = x[1] * c, owner = "V" .. #M.listings }
+            left = left - c
+        end
+    end
+    M.listings[#M.listings + 1] = { id = 159, count = 20, buyout = 2000 }
+    M.listings[#M.listings + 1] = { id = 159, count = 20, buyout = 9000 }
+    M.FireEvent("AUCTION_HOUSE_SHOW")
+    M.RunTimers()
+    A.ReadReplicate(true)
+    M.RunTimers()
+    local l = FL.List("A")
+    local found, other
+    for _, x in ipairs(l) do if x.id == 2589 then found = x elseif x.id == 159 then other = x end end
+    check("Lecture : Étoffe de lin à flipper à l'Alliance (150 ventes/j, N max. 450)", found and found.max.q == 450 and found.spd == 150, found and found.max.q)
+    check("Lecture : objet sans ventes par jour écarté (seuil 50 ventes/j)", other == nil)
+    -- Onglet Flip : ligne, détail par palier au clic
+    local fr = ShadsunGoldLensAuctionPanel
+    fr.tabs:Find("flip"):Click()
+    local page = fr.flip
+    check("Onglet Flip affiché, une ligne (Étoffe de lin)", page:IsShown() and #page.list.data == 1 and page.list.data[1].id == 2589)
+    check("Onglet Flip : réglages (ventes/j min., rentab. min., durée, autres HDV, habituel max.)",
+        page.salesEdit and page.roiEdit and page.durationDrop and page.capDrop and page.usualEdit and page.durationDrop.__text:find("24 h", 1, true) ~= nil)
+    local tight = {}
+    for _, c in ipairs(page.columns.Layout()) do if c.key ~= "name" and c.vw < c.uw * 0.9 then tight[#tight + 1] = c.key end end
+    local vis = page.columns.Layout()
+    local lastC = vis[#vis]
+    check("Onglet Flip, disposition Standard : colonnes non tassées, dans le cadre", #tight == 0 and lastC.vx + lastC.vw <= 716, table.concat(tight, ","))
+    page.list.rows[1]:Click("LeftButton")
+    check("Clic sur la ligne : détail des 3 paliers sous le tableau", #page.detailList.data == 3 and page.list.selectedIndex == 1)
+    -- Durée 2 h : nouveau calcul, N rapide disparaît (12,5 ventes par enchère)
+    page.durationDrop:Click()
+    local item = ns.W.Menu.Find("2 h")
+    check("Liste « Durée » : 2 h, 8 h, 24 h", item ~= nil and ns.W.Menu.Find("8 h") ~= nil and ns.W.Menu.Find("24 h") ~= nil)
+    if item then item:Click() end
+    ns.W.Menu.CloseAll()
+    M.RunTimers()
+    local d = page.list.data[1]
+    check("Durée 2 h enregistrée et recalcul immédiat (N rapide vide)", ns.settings.flip.duration == 2 and d and d.qFast == nil, d and tostring(d.qFast))
+    check("Ligne choisie conservée après le recalcul (détail affiché)", #page.detailList.data == 3)
+    -- Seuil de ventes relevé : plus rien
+    page.salesEdit:SetText("2000")
+    page.salesEdit:GetScript("OnEnterPressed")(page.salesEdit)
+    M.RunTimers()
+    check("Ventes/j min. 2000 : liste vide", #page.list.data == 0 and ns.settings.flip.minSales == 2000)
+    check("Aucune erreur interne (bloc v0.25.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
 end
 
 -- =============================================================================
