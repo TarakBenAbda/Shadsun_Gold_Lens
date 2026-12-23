@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.25.1 — WoW Forever
+# Shadsun Gold Lens 0.25.2 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -114,7 +114,7 @@ Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes, Flip, Anomalies) a s
 | PNJ » HDV | Objet · **PNJ** (Achat / u., Vendeur, Zone) · **Revente · HDV x** (HDV / u., Qté, Ventes/j) · Bénéfice, Rentab., Gain/j, Conseil |
 | HDV » PNJ | Objet · **Achat · HDV x** (HDV / u., Qté, V/j) · **PNJ** (PNJ / u.) · Gain / u., Qté, Gain total |
 | Listes | Objet, Voulu, Possédé · **PNJ** · **HDV Alliance**, **HDV neutre**, **HDV Horde** (Prix, Qté) · Meilleure offre. Colonnes facultatives : **Sacs** (sacs et banque de vos personnages), **En vente** (quantité mise en vente à l'HDV), **Marchand** et **Zone** du meilleur marchand connu (grisé s'il ne vous vend pas l'objet) |
-| Flip | Objet · **Marché** (Ventes/j, Prix bas) · **Achat dans le budget** (Unités, Coût, Revente, Plus-value, Rentab., Remises, Dépôt) · **Sans budget** (N max., Coût max., P.-v. max.) · **Autres HDV** |
+| Flip | Objet · **Marché** (Ventes/j, Prix bas) · **Achat dans le budget** (Acheter sous, Unités, Coût, Revente, Plus-value, Rentab., Remises, Dépôt) · **Sans budget** (N max., Coût max., P.-v. max.) · **Autres HDV** |
 | Anomalies | Objet · **Annonces basses** (Prix bas, Qté) · **Marché** (Suivant, Habituel, Ventes/j) · **Revente** (Conseillée, Gain net, Rentab.) · Confiance |
 
 **Filtres de colonne** (comme dans Excel), dans tous les tableaux :
@@ -226,6 +226,10 @@ Calcul, annonce par annonce, du moins cher au plus cher :
 - **plus-value** = revente de toutes les unités − commission de l'HDV (5 % faction, 15 % neutre) − dépôts perdus aux remises en vente − coût.
 
 La plus-value grandit par sauts : le meilleur nombre d'unités est presque toujours juste avant une grosse hausse de prix.
+
+**Acheter sous** (0.25.2) : le prix d'arrêt. Achetez toutes les annonces dont le prix unitaire est inférieur à ce montant, et arrêtez-vous quand la moins chère qui reste l'atteint ; revendez ensuite au prix de **Revente/u.** (1 pc dessous). La règle reste valable si le nombre d'unités a changé depuis le scan ; surveillez alors l'or dépensé, et refaites un scan si le carnet a beaucoup bougé.
+
+**Remises** : unités ÷ (ventes par jour × durée de l'enchère ÷ 24), arrondi au-dessus. Exemple : 1 506 unités, 6 766 ventes par jour, enchères de 2 h → 564 ventes par enchère → 3 remises. Estimation optimiste : elle suppose que vous captez toutes les ventes de l'HDV.
 
 **Budget max. (po)** (en début de ligne, vide par défaut = sans limite ; bouton **Mon or** = l'or du personnage connecté). Il s'applique **à chaque objet** : pour chaque objet, la meilleure plus-value dont le coût tient dans le budget. Une stratégie à 9 000 po est ramenée à sa version dans le budget, si elle reste rentable. Si le budget ne permet même pas d'acheter tout le premier palier de prix, l'objet n'apparaît pas : acheter une partie d'un palier ne fait pas monter le prix plancher. Les colonnes facultatives **N max.**, **Coût max.** et **P.-v. max.** montrent la stratégie sans budget.
 

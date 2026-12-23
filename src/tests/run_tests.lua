@@ -3301,6 +3301,9 @@ do
     local vis = page.columns.Layout()
     local lastC = vis[#vis]
     check("Onglet Flip, disposition Standard : colonnes non tassées, dans le cadre", #tight == 0 and lastC.vx + lastC.vw <= 716, table.concat(tight, ","))
+    check("Acheter sous (0.25.2) : affichée par défaut (1 po 70 pour 450 unités) ; prix des autres HDV masqués, Remises affichée",
+        page.columns.IsShown("buyBelow") and page.list.data[1].buyBelow == 17000 and not page.columns.IsShown("pA") and not page.columns.IsShown("pH")
+        and not page.columns.IsShown("pN") and page.columns.IsShown("relists"))
     check("Colonnes N rapide supprimées ; N max. (sans budget) facultative, masquée par défaut",
         (function()
             for _, c in ipairs(page.cols) do if c.key == "qFast" or c.key == "gFast" then return false end end
@@ -3313,6 +3316,7 @@ do
     page.budgetEdit:GetScript("OnEnterPressed")(page.budgetEdit)
     local d = page.list.data[1]
     check("Budget 300 po : ligne recalculée à 250 unités (coût 266 po), sans nouvelle lecture", ns.settings.flip.budget == 3000000 and d and d.q == 250 and d.cost == 2660000 and d.qFull == 450, d and d.q)
+    check("Acheter sous : 1 po 60 pour 250 unités (le mur), 1 po 70 sans budget", d and d.buyBelow == 16000, d and d.buyBelow)
     check("Détail : palier « dans le budget » et N max. repérés, hors budget grisé",
         page.detailList.rows[2].mark.__text:find("dans le budget", 1, true) ~= nil and page.detailList.rows[3].mark.__text:find("hors budget", 1, true) ~= nil)
     page.budgetEdit:SetText("100")

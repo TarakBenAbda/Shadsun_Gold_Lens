@@ -2,6 +2,13 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.25.2 — December 23, 2026
+
+App unchanged (1.10.2).
+
+- **Flip: "Buy below" column** (after Low/u.): the stop price. Buy every listing below it and stop when the cheapest remaining one reaches it: the new lowest price after your purchases (the "wall"). Also in the row tooltip and the step detail (replacing "New lowest price").
+- Default layout: other AH prices hidden (optional columns); **Relists** kept, with its calculation in the tooltip.
+
 ## 0.25.1 — December 23, 2026
 
 App unchanged (1.10.2).

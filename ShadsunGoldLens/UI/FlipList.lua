@@ -37,6 +37,9 @@ local function makeCols(mode)
             fmt = function(d) return d.spd and MK.SalesNum(d.spd) or dim("-") end },
         { key = "low", label = "Prix bas/u.", w = 62, right = true, money = true,
             tip = "Prix unitaire de l'annonce la moins chère (hors vos annonces).", fmt = function(d) return U.Color(U.colors.good, U.MoneyShort(d.low)) end },
+        { key = "buyBelow", label = "Acheter sous", w = 70, right = true, money = true,
+            tip = "Prix d'arrêt : achetez toutes les annonces dont le prix unitaire est inférieur à ce montant ; arrêtez-vous quand la moins chère qui reste l'atteint. C'est le nouveau prix plancher après vos achats (le « mur »). Reste valable si le nombre d'unités a changé depuis le scan ; surveillez alors l'or dépensé.",
+            fmt = function(d) return d.buyBelow and U.Color("ffffd100", U.MoneyShort(d.buyBelow)) or dim("-") end },
         { key = "q", label = "Unités", w = 48, right = true, menuLabel = "Unités à acheter",
             tip = "Unités à acheter (les moins chères, annonce par annonce) : la meilleure plus-value dans votre budget ; sans budget, N max.",
             fmt = function(d) return qty(d.q) end },
@@ -54,7 +57,7 @@ local function makeCols(mode)
         { key = "roi", label = "Rentab.", w = 46, right = true,
             tip = "Plus-value rapportée au coût d'achat.", fmt = function(d) return d.roi and (math.floor(d.roi + 0.5) .. " %") or dim("-") end },
         { key = "relists", label = "Remises", w = 48, right = true, menuLabel = "Remises en vente estimées",
-            tip = "Mises en vente estimées pour tout écouler : 1 = tout part pendant la durée de l'enchère. Vide : ventes par jour inconnues.",
+            tip = "Mises en vente estimées pour tout écouler = unités ÷ (ventes par jour × durée de l'enchère ÷ 24), arrondi au-dessus. 1 = tout part pendant une enchère. Suppose que vous captez toutes les ventes de l'HDV (vous êtes le moins cher) : estimation optimiste. Vide : ventes par jour inconnues.",
             fmt = function(d)
                 if not d.relists then return dim("-") end
                 return U.Color(d.relists <= 1 and U.colors.good or U.colors.warn, tostring(d.relists))
@@ -77,19 +80,20 @@ local function makeCols(mode)
             enumGet = function(d) return d.key end,
             fmt = function(d) return MK.ColorLabel(d.key, true) end })
     end
-    local ORDER = { name = 1, hdv = 1.5, spd = 2, low = 3, q = 6, cost = 7, resale = 8, profit = 9, roi = 10, relists = 11, deposit = 12, qFull = 13, cFull = 14, gFull = 15 }
+    local ORDER = { name = 1, hdv = 1.5, spd = 2, low = 3, buyBelow = 4, q = 6, cost = 7, resale = 8, profit = 9, roi = 10, relists = 11, deposit = 12, qFull = 13, cFull = 14, gFull = 15 }
     ns.TK.AddCommonCols(cols, ORDER)
     for _, c in ipairs(cols) do c.order = ORDER[c.key] end
     return cols
 end
 
-FUI.ORDER = { "name", "hdv", "spd", "low", "q", "cost", "resale", "profit", "roi", "relists", "deposit", "qFull", "cFull", "gFull", "pA", "pN", "pH" }
+FUI.ORDER = { "name", "hdv", "spd", "low", "buyBelow", "q", "cost", "resale", "profit", "roi", "relists", "deposit", "qFull", "cFull", "gFull", "pA", "pN", "pH" }
 function FUI.Presets(getKey)
     local TK = ns.TK
     return {
-        { "ess", "Essentiel", { "name", "hdv", "spd", "low", "q", "cost", "profit" } },
+        { "ess", "Essentiel", { "name", "hdv", "spd", "buyBelow", "q", "cost", "profit" } },
         { "std", "Standard", function()
-            return TK.Keys("name", "hdv", "spd", "low", "q", "cost", "resale", "profit", "roi", "relists", ns.AnomUI.OtherKeys(getKey))
+            -- 0.25.2 : prix des autres HDV retirés du modèle (colonnes facultatives)
+            return TK.Keys("name", "hdv", "spd", "low", "buyBelow", "q", "cost", "resale", "profit", "roi", "relists")
         end },
         { "all", "Complet" },
     }
@@ -97,7 +101,7 @@ end
 function FUI.Bands()
     local TK = ns.TK
     local map = TK.Band({}, { TR("Marché"), U.colors.text }, { "spd", "low" })
-    TK.Band(map, { TR("Achat dans le budget"), U.colors.title }, { "q", "cost", "resale", "profit", "roi", "relists", "deposit" })
+    TK.Band(map, { TR("Achat dans le budget"), U.colors.title }, { "buyBelow", "q", "cost", "resale", "profit", "roi", "relists", "deposit" })
     TK.Band(map, { TR("Sans budget"), U.colors.good }, { "qFull", "cFull", "gFull" })
     return TK.Band(map, { TR("Autres HDV"), U.colors.dim }, { "pA", "pN", "pH", "qA", "qN", "qH", "sA", "sN", "sH" })
 end
@@ -110,7 +114,7 @@ function FUI.Row(r, key, budget)
     if not st then return nil end
     local m = r.max
     return { id = r.id, key = key, spd = r.spd, usual = r.usual, low = r.low, steps = r.steps, max = m, pick = st,
-        q = st.q, cost = st.cost, resale = st.resale, profit = st.profit, roi = st.roi or (st.cost > 0 and st.profit / st.cost * 100 or nil),
+        buyBelow = st.next, q = st.q, cost = st.cost, resale = st.resale, profit = st.profit, roi = st.roi or (st.cost > 0 and st.profit / st.cost * 100 or nil),
         relists = st.relists, deposit = st.deposit, capped = st.capped,
         qFull = m.q, cFull = m.cost, gFull = m.profit }
 end
@@ -120,7 +124,8 @@ function FUI.Build(parent, mode, rowsCount)
     rowsCount = rowsCount or 10
     local WIDTH = mode == "window" and 812 or FUI.WIDTH
     -- 0.25.1 : nouvelle clé (colonnes changées depuis la 0.25.0) / new key
-    local tableKey = mode == "window" and "flip_window" or "flip2_ah"
+    -- 0.25.2 : colonne « Acheter sous », autres HDV retirés du modèle → nouvelles clés
+    local tableKey = mode == "window" and "flip2_window" or "flip3_ah"
     local cols = makeCols(mode)
     local DR = FUI.DETAIL_ROWS
     local headerTop, listTop = -150, -170
@@ -340,7 +345,9 @@ function FUI.Build(parent, mode, rowsCount)
                 GameTooltip:SetOwner(self.tipOwner, "ANCHOR_RIGHT")
                 GameTooltip:SetItemByID(d.id)
                 GameTooltip:AddLine(" ")
-                GameTooltip:AddLine(TR("Dans le budget : ") .. FL.StepText(d.pick), 1, 0.82, 0, true)
+                GameTooltip:AddLine(string.format(TR("Achetez toutes les annonces sous %s / u. (%s u. au scan, coût %s), puis revendez à %s / u."),
+                    U.Money(d.buyBelow, true), U.Group(d.q), U.Money(d.cost, true), U.Money(d.resale, true)), 1, 0.82, 0, true)
+                GameTooltip:AddLine(TR("Dans le budget : ") .. FL.StepText(d.pick), 1, 1, 1, true)
                 if d.pick.q ~= d.max.q then GameTooltip:AddLine(TR("N max. : ") .. FL.StepText(d.max), 0.5, 0.9, 0.6, true) end
                 if d.capped then GameTooltip:AddLine(TR("Revente plafonnée (autres HDV ou valeur habituelle)."), 1, 0.6, 0.2, true) end
                 GameTooltip:AddLine(TR("Cliquez sur la ligne pour le détail par palier. Vérifiez le prix affiché par l'HDV avant d'acheter : les annonces datent du scan. Achat manuel."), 1, 0.8, 0.4, true)
@@ -385,7 +392,7 @@ function FUI.Build(parent, mode, rowsCount)
     dTitle:SetWordWrap(false)
     page.detailTitle = dTitle
     -- Colonnes du détail : unités, coût, nouveau plancher, revente, plus-value, rentab., remises
-    local DC = { { "q", 60, TR("Unités") }, { "cost", 80, TR("Coût") }, { "next", 96, TR("Nouveau plancher") }, { "resale", 76, TR("Revente/u.") },
+    local DC = { { "q", 60, TR("Unités") }, { "cost", 80, TR("Coût") }, { "next", 96, TR("Acheter sous") }, { "resale", 76, TR("Revente/u.") },
         { "profit", 86, TR("Plus-value") }, { "roi", 56, TR("Rentab.") }, { "relists", 56, TR("Remises") } }
     local function dfmt(key, st)
         if key == "q" then return U.Group(st.q) end

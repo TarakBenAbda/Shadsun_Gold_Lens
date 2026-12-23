@@ -73,7 +73,7 @@
   OK    Sous-catégorie générique : aucun métier supposé
   OK    Recette : profession toujours affichée
   OK    Lien d'objet du chat (ItemRefTooltip) : bloc présent
-  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.058 ms, hors client)
+  OK    Coût d'un rendu en cache < 1 ms (mesuré 0.053 ms, hors client)
   OK    Test 8 — relevé marchand enregistré (prix payé 36 pc, PNJ 5494)
   OK    Test 8 — l'observation personnelle prime dans l'infobulle
   OK    Test 9 — TomTom : waypoint ajouté avec uiMapID et coordonnées 0–1
@@ -666,9 +666,11 @@
   OK    Onglet Flip affiché, une ligne (Étoffe de lin, 450 unités sans budget)
   OK    Onglet Flip : réglages (budget en premier, ventes/j, rentab., plus-value, durée, autres HDV, habituel)
   OK    Onglet Flip, disposition Standard : colonnes non tassées, dans le cadre
+  OK    Acheter sous (0.25.2) : affichée par défaut (1 po 70 pour 450 unités) ; prix des autres HDV masqués, Remises affichée
   OK    Colonnes N rapide supprimées ; N max. (sans budget) facultative, masquée par défaut
   OK    Clic sur la ligne : détail des 3 paliers sous le tableau
   OK    Budget 300 po : ligne recalculée à 250 unités (coût 266 po), sans nouvelle lecture
+  OK    Acheter sous : 1 po 60 pour 250 unités (le mur), 1 po 70 sans budget
   OK    Détail : palier « dans le budget » et N max. repérés, hors budget grisé
   OK    Budget 100 po : aucun palier ne tient → liste vide, message du budget
   OK    Bouton « Mon or » : budget = or du personnage (300 po)
@@ -701,4 +703,4 @@
   OK    Anglais : aucun texte français visible dans les onglets, tableaux, infobulles et messages (0 restant(s))
   OK    Aucune erreur interne (bloc anglais)
 
-Résultat : 696 réussis, 0 échoués
+Résultat : 698 réussis, 0 échoués

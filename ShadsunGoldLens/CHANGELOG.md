@@ -1,5 +1,13 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.25.2 — 23 décembre 2026
+
+Application inchangée (1.10.2).
+
+- **Flip : colonne « Acheter sous »** (après Prix bas/u.) : prix d'arrêt. Achetez toutes les annonces dont le prix unitaire est inférieur à ce montant, et arrêtez-vous quand la moins chère qui reste l'atteint : c'est le nouveau prix plancher après vos achats (le « mur »). La règle reste valable si le nombre d'unités a changé depuis le scan (surveillez alors l'or dépensé). Aussi dans l'infobulle de la ligne et dans le détail par palier (à la place de « Nouveau plancher »).
+- Disposition par défaut : les prix des autres HDV ne sont plus affichés (colonnes facultatives) ; **Remises** reste affichée. Infobulle de Remises : calcul détaillé (unités ÷ ventes par enchère).
+- Les colonnes du Flip repartent à la nouvelle disposition par défaut.
+
 ## 0.25.1 — 23 décembre 2026
 
 Application inchangée (1.10.2).

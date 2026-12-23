@@ -1103,3 +1103,8 @@ E["Unités à acheter (les moins chères, annonce par annonce) : la meilleure pl
 E["Unités à acheter pour la plus grande plus-value, sans limite de budget."] = "Units to buy for the largest profit, with no budget limit."
 E["dans le budget"] = "within budget"
 E["hors budget"] = "over budget"
+-- 0.25.2 : Acheter sous / Buy below
+E["Acheter sous"] = "Buy below"
+E["Achetez toutes les annonces sous %s / u. (%s u. au scan, coût %s), puis revendez à %s / u."] = "Buy every listing below %s / u. (%s u. at scan time, cost %s), then resell at %s / u."
+E["Mises en vente estimées pour tout écouler = unités ÷ (ventes par jour × durée de l'enchère ÷ 24), arrondi au-dessus. 1 = tout part pendant une enchère. Suppose que vous captez toutes les ventes de l'HDV (vous êtes le moins cher) : estimation optimiste. Vide : ventes par jour inconnues."] = "Estimated listings to sell everything = units ÷ (sales per day × auction duration ÷ 24), rounded up. 1 = everything sells within one auction. Assumes you capture all the AH's sales (you are the cheapest): an optimistic estimate. Empty: sales per day unknown."
+E["Prix d'arrêt : achetez toutes les annonces dont le prix unitaire est inférieur à ce montant ; arrêtez-vous quand la moins chère qui reste l'atteint. C'est le nouveau prix plancher après vos achats (le « mur »). Reste valable si le nombre d'unités a changé depuis le scan ; surveillez alors l'or dépensé."] = "Stop price: buy every listing whose unit price is below this amount; stop when the cheapest remaining one reaches it. It is the new lowest price after your purchases (the \"wall\"). Still valid if the unit count changed since the scan; then watch the gold spent."
