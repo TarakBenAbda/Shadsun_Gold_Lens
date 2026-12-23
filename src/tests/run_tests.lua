@@ -3211,8 +3211,9 @@ do
 end
 
 -- =============================================================================
--- 13i. v0.25.0 : onglet Flip — combien d'unités acheter (les moins chères)
---      pour les remettre en vente sous le nouveau prix plancher
+-- 13i. v0.25 : onglet Flip — combien d'unités acheter (les moins chères)
+--      pour les remettre en vente sous le nouveau prix plancher ; 0.25.1 :
+--      budget maximal, N rapide supprimé, Opportunités › Flip
 -- =============================================================================
 do
     local G = {}
@@ -3233,14 +3234,21 @@ do
     local r = FL.Analyze(L(book), o())
     check("Flip : N max. = 450 unités (juste avant le mur à 1,70 po), revente 1 pc dessous", r and r.max.q == 450 and r.max.resale == 16999, r and r.max.q)
     check("Flip : plus-value de N max. = recette nette − coût − dépôts perdus (1 404 772 pc)", r and r.max.profit == 1404772, r and r.max.profit)
-    check("Flip : N rapide = 130 unités (vendues en une enchère de 24 h à 150 ventes/j)", r and r.fast and r.fast.q == 130 and r.fast.relists == 1, r and r.fast and r.fast.q)
+    check("Flip : N rapide supprimé (0.25.1)", r and r.fast == nil)
     check("Flip : paliers seulement aux changements de prix, perdants exclus (130, 250, 450)", r and #r.steps == 3 and r.steps[1].q == 130 and r.steps[2].q == 250)
     check("Flip : 3 remises en vente pour 450 unités à 150 ventes/j (24 h)", r and r.max.relists == 3)
     check("Flip : dépôt de 1 pa minimum par annonce (23 annonces de 20)", r and r.max.deposit == 2300, r and r.max.deposit)
+    -- Budget (0.25.1) : le meilleur palier dont le coût tient dans le budget
+    check("Budget 100 po : premier palier rentable (130 u., 134 po) hors budget → aucun", FL.Pick(r, 1000000) == nil)
+    local p = FL.Pick(r, 2000000)
+    check("Budget 200 po : 130 unités (coût 134 po)", p and p.q == 130 and p.cost == 1340000, p and p.q)
+    p = FL.Pick(r, 3000000)
+    check("Budget 300 po : 250 unités (coût 266 po)", p and p.q == 250, p and p.q)
+    check("Budget 1 000 po ou sans budget : N max. 450", FL.Pick(r, 10000000).q == 450 and FL.Pick(r, nil).q == 450)
     r = FL.Analyze(L(book), o({ hours = 2 }))
-    check("Flip 2 h : 12,5 ventes par enchère, aucun N rapide (premier palier de 50 unités)", r and r.fast == nil and r.max.relists == 36)
+    check("Flip 2 h : 36 remises pour 450 unités", r and r.max.relists == 36)
     r = FL.Analyze(L(book), o({ spd = 0 }))
-    check("Flip sans ventes par jour : N max. calculé, remises inconnues", r and r.max.q == 450 and r.max.relists == nil and r.fast == nil)
+    check("Flip sans ventes par jour : N max. calculé, remises inconnues", r and r.max.q == 450 and r.max.relists == nil)
     r = FL.Analyze(L(book), o({ cap = 12000, capKey = "N" }))
     check("Flip : revente plafonnée par l'autre HDV (1,20 po) → 1,1999 po, N max. 250", r and r.max.resale == 11999 and r.max.capped and r.max.q == 250, r and r.max.q)
     r = FL.Analyze(L(book), o({ usual = 10000, usualMax = 0.2 }))
@@ -3258,6 +3266,7 @@ do
     MK.InvalidateSnap()
     ns.DB.C.ahMarket = "faction"
     ns.settings.flip.duration = 24
+    check("Budget vide par défaut", ns.settings.flip.budget == nil and FL.Config().budget == nil)
     M.listings = {}
     for _, x in ipairs(book) do
         local left = x[2]
@@ -3278,36 +3287,74 @@ do
     for _, x in ipairs(l) do if x.id == 2589 then found = x elseif x.id == 159 then other = x end end
     check("Lecture : Étoffe de lin à flipper à l'Alliance (150 ventes/j, N max. 450)", found and found.max.q == 450 and found.spd == 150, found and found.max.q)
     check("Lecture : objet sans ventes par jour écarté (seuil 50 ventes/j)", other == nil)
+    check("Résultats enregistrés par royaume et par HDV (fenêtre principale)", G.flip and next(G.flip) and FL.Has("A"))
     -- Onglet Flip : ligne, détail par palier au clic
     local fr = ShadsunGoldLensAuctionPanel
     fr.tabs:Find("flip"):Click()
     local page = fr.flip
-    check("Onglet Flip affiché, une ligne (Étoffe de lin)", page:IsShown() and #page.list.data == 1 and page.list.data[1].id == 2589)
-    check("Onglet Flip : réglages (ventes/j min., rentab. min., durée, autres HDV, habituel max.)",
-        page.salesEdit and page.roiEdit and page.durationDrop and page.capDrop and page.usualEdit and page.durationDrop.__text:find("24 h", 1, true) ~= nil)
+    check("Onglet Flip affiché, une ligne (Étoffe de lin, 450 unités sans budget)", page:IsShown() and #page.list.data == 1 and page.list.data[1].id == 2589 and page.list.data[1].q == 450)
+    check("Onglet Flip : réglages (budget en premier, ventes/j, rentab., plus-value, durée, autres HDV, habituel)",
+        page.budgetEdit and page.myGoldButton and page.salesEdit and page.roiEdit and page.profitEdit and page.durationDrop and page.capDrop and page.usualEdit
+        and page.durationDrop.__text:find("24 h", 1, true) ~= nil)
     local tight = {}
     for _, c in ipairs(page.columns.Layout()) do if c.key ~= "name" and c.vw < c.uw * 0.9 then tight[#tight + 1] = c.key end end
     local vis = page.columns.Layout()
     local lastC = vis[#vis]
     check("Onglet Flip, disposition Standard : colonnes non tassées, dans le cadre", #tight == 0 and lastC.vx + lastC.vw <= 716, table.concat(tight, ","))
+    check("Colonnes N rapide supprimées ; N max. (sans budget) facultative, masquée par défaut",
+        (function()
+            for _, c in ipairs(page.cols) do if c.key == "qFast" or c.key == "gFast" then return false end end
+            return true
+        end)() and not page.columns.IsShown("qFull") and not page.columns.IsShown("gFull") and page.columns.IsShown("q"))
     page.list.rows[1]:Click("LeftButton")
     check("Clic sur la ligne : détail des 3 paliers sous le tableau", #page.detailList.data == 3 and page.list.selectedIndex == 1)
-    -- Durée 2 h : nouveau calcul, N rapide disparaît (12,5 ventes par enchère)
+    -- Budget 300 po : 250 unités, coût 266 po
+    page.budgetEdit:SetText("300")
+    page.budgetEdit:GetScript("OnEnterPressed")(page.budgetEdit)
+    local d = page.list.data[1]
+    check("Budget 300 po : ligne recalculée à 250 unités (coût 266 po), sans nouvelle lecture", ns.settings.flip.budget == 3000000 and d and d.q == 250 and d.cost == 2660000 and d.qFull == 450, d and d.q)
+    check("Détail : palier « dans le budget » et N max. repérés, hors budget grisé",
+        page.detailList.rows[2].mark.__text:find("dans le budget", 1, true) ~= nil and page.detailList.rows[3].mark.__text:find("hors budget", 1, true) ~= nil)
+    page.budgetEdit:SetText("100")
+    page.budgetEdit:GetScript("OnEnterPressed")(page.budgetEdit)
+    check("Budget 100 po : aucun palier ne tient → liste vide, message du budget",
+        #page.list.data == 0 and page.list.emptyText.__text:find("budget", 1, true) ~= nil)
+    M.money = 3000000
+    page.myGoldButton:Click()
+    check("Bouton « Mon or » : budget = or du personnage (300 po)", ns.settings.flip.budget == 3000000 and #page.list.data == 1)
+    page.budgetEdit:SetText("")
+    page.budgetEdit:GetScript("OnEnterPressed")(page.budgetEdit)
+    check("Budget effacé : sans limite (450 unités)", ns.settings.flip.budget == nil and page.list.data[1].q == 450)
+    -- Durée 2 h : nouveau calcul
     page.durationDrop:Click()
     local item = ns.W.Menu.Find("2 h")
     check("Liste « Durée » : 2 h, 8 h, 24 h", item ~= nil and ns.W.Menu.Find("8 h") ~= nil and ns.W.Menu.Find("24 h") ~= nil)
     if item then item:Click() end
     ns.W.Menu.CloseAll()
     M.RunTimers()
-    local d = page.list.data[1]
-    check("Durée 2 h enregistrée et recalcul immédiat (N rapide vide)", ns.settings.flip.duration == 2 and d and d.qFast == nil, d and tostring(d.qFast))
+    d = page.list.data[1]
+    check("Durée 2 h enregistrée et recalcul immédiat (36 remises)", ns.settings.flip.duration == 2 and d and d.relists == 36, d and tostring(d.relists))
     check("Ligne choisie conservée après le recalcul (détail affiché)", #page.detailList.data == 3)
+    -- Fenêtre principale : Opportunités › Flip, dernier scan de chaque HDV
+    ns.UI.Show("opp")
+    local opp = ns.UI.pages.opp
+    local ok = opp and opp.tabs and opp.tabs:Find("flip")
+    check("Fenêtre principale : sous-onglet Opportunités › Flip", ok ~= nil)
+    if ok then
+        ok:Click()
+        local wp = opp.flip
+        check("Opportunités › Flip : ligne de l'Alliance, colonne HDV, 812 px", wp:IsShown() and #wp.list.data == 1 and wp.list.data[1].key == "A"
+            and wp.columns.IsShown("hdv") and wp:GetWidth() == 812)
+        local v2 = wp.columns.Layout()
+        local lc = v2[#v2]
+        check("Opportunités › Flip : colonnes dans le cadre", lc.vx + lc.vw <= 798)
+    end
     -- Seuil de ventes relevé : plus rien
     page.salesEdit:SetText("2000")
     page.salesEdit:GetScript("OnEnterPressed")(page.salesEdit)
     M.RunTimers()
-    check("Ventes/j min. 2000 : liste vide", #page.list.data == 0 and ns.settings.flip.minSales == 2000)
-    check("Aucune erreur interne (bloc v0.25.0)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
+    check("Ventes/j min. 2000 : liste vide", ns.settings.flip.minSales == 2000 and #FL.List("A") == 0)
+    check("Aucune erreur interne (bloc v0.25)", ns.Diag.counters.errors == 0, ns.Diag.errors[1] and ns.Diag.errors[1].err)
 end
 
 -- =============================================================================

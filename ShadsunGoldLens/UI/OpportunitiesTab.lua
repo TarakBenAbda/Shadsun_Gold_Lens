@@ -4,7 +4,8 @@
 -- FR : Onglet Opportunités, trois sens d'arbitrage :
 --       - PNJ » HDV (liste partagée, icônes Aller et Copier) ;
 --       - HDV » PNJ (liste d'arbitrage partagée) ;
---       - HDV » HDV (écarts entre les HDV scannés du serveur).
+--       - HDV » HDV (écarts entre les HDV scannés du serveur) ;
+--       - Flip (0.25.1) et Anomalies : dernier scan de chaque HDV.
 -- EN : Opportunities tab: vendor » AH, AH » vendor, AH » AH.
 -- =============================================================================
 local _, ns = ...
@@ -20,13 +21,14 @@ ns.UI.RegisterTab("opp", "Opportunités", function(root)
         { "forward", TR("PNJ » HDV"), TR("Acheter chez un marchand, revendre à l'HDV.") },
         { "reverse", TR("HDV » PNJ"), TR("Acheter à l'HDV, revendre à un marchand (prix de rachat du jeu).") },
         { "cross", TR("HDV » HDV"), TR("Acheter sur un HDV, revendre sur un autre HDV du serveur, d'après vos scans.") },
+        { "flip", TR("Flip"), TR("Flip du dernier scan de chaque HDV : combien d'unités acheter (les moins chères, dans votre budget) pour les remettre en vente juste sous le nouveau prix le plus bas.") },
         { "anom", TR("Anomalies"), TR("Erreurs de mise en vente du dernier scan de chaque HDV (lecture des annonces à l'HDV).") },
     }, function() return direction end, function(v)
         direction = v
         for k, p in pairs(pages) do p:SetShown(k == v) end
         root.note:SetShown(v == "forward")
         if v == "forward" and #pages.forward.Rows() == 0 then pages.forward.Compute() end
-    end, { 150, 150, 150, 150 }, 24, "GameFontNormal")
+    end, { 150, 150, 150, 120, 150 }, 24, "GameFontNormal")
     tabs:SetPoint("TOPLEFT", 0, 0)
     root.tabs = tabs
     local rule = root:CreateTexture(nil, "ARTWORK")
@@ -46,6 +48,10 @@ ns.UI.RegisterTab("opp", "Opportunités", function(root)
     cross:SetPoint("TOPLEFT", 0, top)
     cross:Hide()
     pages.cross, root.cross = cross, cross
+    local flip = ns.FlipUI.Build(root, "window", 9)
+    flip:SetPoint("TOPLEFT", 0, top)
+    flip:Hide()
+    pages.flip, root.flip = flip, flip
     local anom = ns.AnomUI.Build(root, "window", 14)
     anom:SetPoint("TOPLEFT", 0, top)
     anom:Hide()

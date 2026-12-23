@@ -2,6 +2,14 @@
 
 The detailed changelog is in French: `CHANGELOG.md`. This file summarizes each release in English, starting with 0.17.0.
 
+## 0.25.1 — December 23, 2026
+
+App unchanged (1.10.2).
+
+- **Maximum budget** in the Flip tab (first in the row, empty by default = no limit; **My gold** button = the logged-in character's gold). The budget applies per item: for each item, the best profit whose cost fits the budget; a 9,000g strategy is brought down to its in-budget version if still profitable. Changing the budget updates the list at once, without recomputing.
+- Columns: **Units** (within budget), Cost, Resale, Profit, ROI, Relists; optional **Max N**, **Max. cost**, **Max. profit** (no budget). **Quick N removed.** Step detail marks the in-budget step and max N; steps over budget are greyed.
+- **Main window** (minimap button): new **Opportunities › Flip** sub-tab with the last scan of each AH (AH column). Results are now kept between sessions.
+
 ## 0.25.0 — December 23, 2026
 
 App unchanged (1.10.2).

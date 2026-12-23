@@ -1,5 +1,16 @@
 # Journal des modifications — Shadsun Gold Lens
 
+## 0.25.1 — 23 décembre 2026
+
+Application inchangée (1.10.2).
+
+- **Budget maximal** dans l'onglet Flip (en début de ligne, vide par défaut = sans limite ; bouton **Mon or** = l'or du personnage connecté). Le budget s'applique à chaque objet : pour chaque objet, la meilleure plus-value dont le coût tient dans le budget. Une stratégie à 9 000 po n'est pas écartée, elle est ramenée à sa version dans le budget, si elle reste rentable. Changer le budget ne refait pas le calcul : la liste se met à jour tout de suite.
+- Si le budget ne permet même pas d'acheter tout le premier palier de prix, l'objet n'apparaît pas : acheter une partie d'un palier ne fait pas monter le prix plancher.
+- Colonnes : **Unités** (dans le budget), Coût, Revente, Plus-value, Rentab., Remises ; facultatives **N max.**, **Coût max.**, **P.-v. max.** (sans budget). **N rapide supprimé** : vendre tout pendant une seule enchère de 2 h n'était presque jamais possible.
+- Détail par palier : palier « dans le budget » et N max. repérés, paliers hors budget grisés.
+- **Fenêtre principale** (bouton de la mini-carte) : nouveau sous-onglet **Opportunités › Flip**, avec le dernier scan de chaque HDV (colonne HDV). Les résultats sont maintenant enregistrés d'une session à l'autre.
+- Réglages réorganisés sur deux lignes : budget, ventes/j min., rentab. min., plus-value min. ; puis durée, autres HDV, habituel max.
+
 ## 0.25.0 — 23 décembre 2026
 
 Application inchangée (1.10.2).

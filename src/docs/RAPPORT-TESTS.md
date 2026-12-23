@@ -1,4 +1,4 @@
-# Rapport de tests — Shadsun Gold Lens 0.25.0 et application 1.10.2
+# Rapport de tests — Shadsun Gold Lens 0.25.1 et application 1.10.2
 
 Auteur : Tarak Ben Abda — 23 décembre 2026.
 
@@ -441,6 +441,7 @@ Pagination du site réel vérifiée le 26 novembre 2026 : `limit` plafonné à 2
 |---|---|
 | Métier requis lu dans l'infobulle (« Cuisine (50) requis » → Cuisine 50) ; niveau requis et niveau d'objet | réussi |
 | 0.20 : bloc de prix commun (Achat / Rachat PNJ ; Prix, Qté, V/j des HDV Alliance, neutre, Horde) : valeurs PNJ » HDV et HDV » HDV, ordre après la stratégie, masqué par défaut, recalculé après un nouveau relevé | réussi |
+| 0.25.1 : budget — 100 po : aucun palier (premier palier rentable à 134 po) ; 200 po : 130 u. ; 300 po : 250 u. (coût 266 po) ; 1 000 po ou vide : 450 u. ; budget vide par défaut, saisie, « Mon or », effacement, liste mise à jour sans nouvelle lecture ; détail « dans le budget » / « hors budget » ; N rapide supprimé, colonnes N max. facultatives ; résultats enregistrés ; Opportunités › Flip (colonne HDV, 812 px, colonnes dans le cadre) | réussi |
 | 0.25.0 : Flip — carnet de l'exemple (50 à 1 po, 80 à 1,05, 120 à 1,10, 200 à 1,60, puis 1,70) : N max. 450 (revente 1 po 69 pa 99), plus-value 140 po 47 pa 72, N rapide 130 en 24 h, paliers seulement aux changements de prix, 3 remises, dépôt de 1 pa minimum par annonce ; 2 h : pas de N rapide, 36 remises ; sans ventes/j ; plafond des autres HDV et de l'habituel ; prix égaux, annonce seule, vos annonces ignorées ; lecture complète (objet sans ventes/j écarté) ; onglet entre HDV » HDV et Anomalies, colonnes dans le cadre, détail au clic, durée 2 h / 8 h / 24 h avec recalcul, seuil de ventes | réussi |
 | 0.24.2 : loupe d'une variante — recherche non exacte du nom de base, variante rappelée ; objet d'équipement sans informations et un seul nom : objet de base sans attente ; variantes seules : attente puis reprise | réussi |
 | 0.24.1 : objet d'équipement sans informations à la fin de la lecture — analyse en attente puis reprise ; gants à 29 po 10 au neutre contre 28 po 99 à l'Alliance écartés ; autres HDV ignorés → objet de base (pas une variante) ; nom de base deviné ; variante sans prix ailleurs gardée ; Prix A et H par défaut à l'HDV neutre ; option « Écarter les objets sans prix » | réussi |

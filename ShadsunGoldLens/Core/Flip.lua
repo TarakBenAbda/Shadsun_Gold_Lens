@@ -7,9 +7,11 @@
 --      Pour chaque objet, le carnet d'annonces (lecture complète de l'HDV) est
 --      parcouru annonce par annonce : coût cumulé, nouveau prix plancher,
 --      recette nette (commission de l'HDV ouvert), dépôt et plus-value.
---       - N max. : la plus grande plus-value ;
---       - N rapide : la meilleure plus-value vendue en une seule mise en vente
---         (ventes par jour × durée de l'enchère).
+--       - N max. : la plus grande plus-value, sans limite de budget ;
+--       - budget (0.25.1) : le meilleur palier dont le coût tient dans le budget
+--         (choisi à l'affichage, sans nouveau calcul).
+--      0.25.1 : N rapide supprimé ; résultats enregistrés par HDV (fenêtre
+--      principale, Opportunités › Flip).
 --      Dépôt : rendu si l'objet se vend ; seules les remises en vente perdent
 --      un dépôt (estimation ôtée de la plus-value).
 --      Lecture seule : l'achat reste manuel, jamais automatique.
@@ -27,8 +29,7 @@ ns.Flip = FL
 FL.DEPOSIT_PCT = { [2] = 5, [8] = 20, [24] = 60 }
 FL.DURATIONS = { 2, 8, 24 }
 FL.MIN_DEPOSIT = 100          -- 1 pa par annonce / per listing
-FL.STEPS_MAX = 40             -- paliers gardés pour le détail / steps kept
-FL.results = {}               -- [clé HDV] = { time, list }
+FL.STEPS_MAX = 25             -- paliers gardés pour le détail et le budget / steps kept
 
 local function cfg()
     local s = ns.settings and ns.settings.flip or {}
@@ -38,19 +39,32 @@ local function cfg()
         minSales = math.max(0, tonumber(s.minSales) or 50),
         duration = dur,
         minRoi = math.max(0, tonumber(s.minRoi) or 5),
+        budget = (tonumber(s.budget) and tonumber(s.budget) > 0) and math.floor(tonumber(s.budget)) or nil,
         capMode = (s.capMode == "max" or s.capMode == "off") and s.capMode or "min",
         usualMax = math.max(0, tonumber(s.usualMax) or 50),
     }
 end
 FL.Config = cfg
-function FL.CfgKey(c) return table.concat({ c.minSales, c.duration, c.minRoi, c.capMode, c.usualMax }, ":") end
+-- Réglages qui demandent un nouveau calcul (budget et rentabilité : à l'affichage)
+function FL.CfgKey(c) return table.concat({ c.minSales, c.duration, c.capMode, c.usualMax }, ":") end
+
+-- Stockage par royaume et par HDV (partagé par le compte) / per realm and AH
+local function store(create)
+    local g = ns.DB and ns.DB.G
+    if not g then return nil end
+    g.flip = type(g.flip) == "table" and g.flip or {}
+    local realm = U.Realm()
+    local r = g.flip[realm]
+    if not r and create then r = {}; g.flip[realm] = r end
+    return r
+end
 
 -- -----------------------------------------------------------------------------
 -- Calcul pur, testable hors jeu / pure computation
 -- L : { { u = prix unitaire, c = quantité, b = prix total, mine = vrai }, ... }
 -- o : { rate, sell (prix PNJ / u.), depPct, stack, spd, hours, cap, capKey,
 --       usual, usualMax (fraction, 0 = sans plafond) }
--- Retourne nil, raison ou { low, n, max = palier, fast = palier, steps }.
+-- Retourne nil, raison ou { low, n, max = palier, steps }.
 -- Palier : { q, cost, next, resale, revenue, deposit, lost, relists, profit, roi, capped }
 -- -----------------------------------------------------------------------------
 function FL.Analyze(L, o)
@@ -70,7 +84,7 @@ function FL.Analyze(L, o)
         local u = o.usual * (1 + o.usualMax)
         if not ceil or u < ceil then ceil = u end
     end
-    local steps, best, fast = {}, nil, nil
+    local steps, best = {}, nil
     local q, cost = 0, 0
     for i = 1, n - 1 do
         local x = L[i]
@@ -103,13 +117,12 @@ function FL.Analyze(L, o)
                 if profit > 0 then
                     if #steps < FL.STEPS_MAX then steps[#steps + 1] = st end
                     if not best or profit > best.profit then best = st end
-                    if relists and relists <= 1 and (not fast or profit > fast.profit) then fast = st end
                 end
             end
         end
     end
     if not best then return nil, "gain" end
-    return { low = math.floor(L[1].u + 0.5), n = n, max = best, fast = fast, steps = steps, sold = sold }
+    return { low = math.floor(L[1].u + 0.5), n = n, max = best, steps = steps }
 end
 
 -- -----------------------------------------------------------------------------
@@ -144,23 +157,44 @@ function FL.Compute(items, key, readAt)
                 end)
                 if not ok then
                     if ns.Diag then ns.Diag.Error("flip", r) end
-                elseif r and (r.max.roi or 0) >= c.minRoi then
-                    r.id, r.key, r.spd, r.usual = id, key, spd, usual
+                elseif r then
+                    r.id, r.spd, r.usual = id, spd, usual
                     out[#out + 1] = r
                 end
             end
         end
     end
-    FL.results[key] = { time = readAt, list = out }
+    local st = store(true)
+    if st then st[key] = { time = readAt, list = out } end
     ns.Fire("FLIP_CHANGED")
     return true
 end
 
--- Résultats d'un HDV (lecture en mémoire) / results of a market
+-- Résultats d'un HDV (dernière lecture analysée) / results of a market
 function FL.List(key)
-    local r = FL.results[key]
-    if r then return r.list, r.time end
+    local st = store(false)
+    local r = st and st[key]
+    if r then return r.list or {}, r.time end
     return {}, nil
+end
+function FL.Has(key) local _, t = FL.List(key) return t ~= nil end
+
+-- Palier retenu pour un budget (pc) : la meilleure plus-value dont le coût
+-- tient dans le budget ; sans budget, N max. Nil si rien ne tient.
+function FL.Pick(r, budget)
+    if not budget or r.max.cost <= budget then return r.max end
+    local best
+    for _, st in ipairs(r.steps or {}) do
+        if st.cost <= budget and (not best or st.profit > best.profit) then best = st end
+    end
+    return best
+end
+
+-- Effacer les résultats d'un HDV / clear stored results
+function FL.Clear(key)
+    local st = store(false)
+    if st then st[key] = nil end
+    ns.Fire("FLIP_CHANGED")
 end
 
 -- Nouveau calcul sur la dernière lecture (réglages changés, onglet ouvert)

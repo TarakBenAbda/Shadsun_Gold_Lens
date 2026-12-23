@@ -123,7 +123,7 @@ local function create()
     anom:SetPoint("TOPLEFT", 14, top)
     frame.anom, pages.anom = anom, anom
     -- Flip (0.25) : HDV ouvert, calcul à la fin de la lecture des annonces
-    local flip = ns.FlipUI.Build(frame, 11)
+    local flip = ns.FlipUI.Build(frame, "ah", 10)
     flip:SetPoint("TOPLEFT", 14, top)
     frame.flip, pages.flip = flip, flip
     -- Badge du nombre d'anomalies sur l'onglet / count badge

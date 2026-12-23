@@ -1,4 +1,4 @@
-# Shadsun Gold Lens 0.25.0 — WoW Forever
+# Shadsun Gold Lens 0.25.1 — WoW Forever
 
 Créé par Shadsun. Add-on d'aide au commerce entre marchands PNJ et hôtels des ventes (HDV), dans trois sens : acheter au PNJ pour revendre à l'HDV, acheter à l'HDV pour revendre au PNJ, et acheter sur un HDV pour revendre sur un autre (Alliance, Horde, neutre), pour **World of Warcraft: Forever** (client 1.60.1, `## Interface: 16001`).
 
@@ -114,7 +114,7 @@ Chaque tableau (PNJ » HDV, HDV » HDV, HDV » PNJ, Listes, Flip, Anomalies) a s
 | PNJ » HDV | Objet · **PNJ** (Achat / u., Vendeur, Zone) · **Revente · HDV x** (HDV / u., Qté, Ventes/j) · Bénéfice, Rentab., Gain/j, Conseil |
 | HDV » PNJ | Objet · **Achat · HDV x** (HDV / u., Qté, V/j) · **PNJ** (PNJ / u.) · Gain / u., Qté, Gain total |
 | Listes | Objet, Voulu, Possédé · **PNJ** · **HDV Alliance**, **HDV neutre**, **HDV Horde** (Prix, Qté) · Meilleure offre. Colonnes facultatives : **Sacs** (sacs et banque de vos personnages), **En vente** (quantité mise en vente à l'HDV), **Marchand** et **Zone** du meilleur marchand connu (grisé s'il ne vous vend pas l'objet) |
-| Flip | Objet · **Marché** (Ventes/j, Prix bas) · **Achat rapide** (N rapide, P.-v. rapide) · **Achat maximal** (N max., Coût, Revente, Plus-value, Rentab., Remises, Dépôt) · **Autres HDV** |
+| Flip | Objet · **Marché** (Ventes/j, Prix bas) · **Achat dans le budget** (Unités, Coût, Revente, Plus-value, Rentab., Remises, Dépôt) · **Sans budget** (N max., Coût max., P.-v. max.) · **Autres HDV** |
 | Anomalies | Objet · **Annonces basses** (Prix bas, Qté) · **Marché** (Suivant, Habituel, Ventes/j) · **Revente** (Conseillée, Gain net, Rentab.) · Confiance |
 
 **Filtres de colonne** (comme dans Excel), dans tous les tableaux :
@@ -214,24 +214,26 @@ Prix des annonces les moins chères au moment des relevés : vérifiez dans l'HD
 
 ### Flip : acheter les moins chers, revendre juste au-dessus
 
-Pour les objets qui se vendent beaucoup (composants, herbes, minerais, tissus), l'onglet **Flip** du panneau de l'HDV calcule combien d'unités acheter, les moins chères, pour les remettre en vente sur **le même HDV** juste sous le prix qui devient le plus bas. Le calcul se fait à la fin de la lecture des annonces (scan complet), sur l'HDV ouvert.
+Pour les objets qui se vendent beaucoup (composants, herbes, minerais, tissus), l'onglet **Flip** calcule combien d'unités acheter, les moins chères, pour les remettre en vente sur **le même HDV** juste sous le prix qui devient le plus bas. Le calcul se fait à la fin de la lecture des annonces (scan complet). Où le voir :
+
+1. Panneau de l'HDV, onglet **Flip** (entre HDV » HDV et Anomalies) : HDV ouvert, loupe de recherche.
+2. Fenêtre principale (bouton de la mini-carte), **Opportunités › Flip** : dernier scan de chaque HDV, avec la colonne **HDV**. Les résultats sont gardés d'une session à l'autre.
 
 Calcul, annonce par annonce, du moins cher au plus cher :
 
 - **coût** : la somme des annonces achetées ;
 - **nouveau plancher** : le prix de l'annonce suivante ; **revente** : 1 pc dessous (plafonnée par les autres HDV et par la valeur habituelle, selon les réglages) ;
-- **plus-value** = revente de toutes les unités − commission de l'HDV ouvert (5 % faction, 15 % neutre) − dépôts perdus aux remises en vente − coût.
+- **plus-value** = revente de toutes les unités − commission de l'HDV (5 % faction, 15 % neutre) − dépôts perdus aux remises en vente − coût.
 
-La plus-value grandit par sauts : le meilleur nombre d'unités est presque toujours juste avant une grosse hausse de prix. Deux nombres sont proposés :
+La plus-value grandit par sauts : le meilleur nombre d'unités est presque toujours juste avant une grosse hausse de prix.
 
-- **N max.** : la plus grande plus-value (tri par défaut du tableau) ;
-- **N rapide** : la meilleure plus-value vendue en une seule mise en vente (ventes par jour × durée de l'enchère).
+**Budget max. (po)** (en début de ligne, vide par défaut = sans limite ; bouton **Mon or** = l'or du personnage connecté). Il s'applique **à chaque objet** : pour chaque objet, la meilleure plus-value dont le coût tient dans le budget. Une stratégie à 9 000 po est ramenée à sa version dans le budget, si elle reste rentable. Si le budget ne permet même pas d'acheter tout le premier palier de prix, l'objet n'apparaît pas : acheter une partie d'un palier ne fait pas monter le prix plancher. Les colonnes facultatives **N max.**, **Coût max.** et **P.-v. max.** montrent la stratégie sans budget.
 
 **Durée** (2 h par défaut, 8 h, 24 h) : elle ne change pas la commission, mais le dépôt (5 %, 20 % ou 60 % du prix de vente au marchand, 1 pa au moins par annonce). Le dépôt est rendu si l'objet se vend ; seules les unités invendues à la fin d'une enchère le perdent. **Remises** : nombre de mises en vente estimé pour tout écouler (1 = tout part pendant la durée).
 
-Réglages dans l'onglet : **Ventes/j min.** (50 par défaut ; 0 = tous les objets, y compris ventes inconnues), **Rentab. min. (%)** (5), **Plus-value min. (po)**, **Durée**, **Autres HDV** (le moins cher, le plus cher des deux, ignorés), **Habituel max. (%)** (50 ; 0 = désactivé).
+Réglages dans l'onglet : **Budget max. (po)**, **Ventes/j min.** (50 par défaut ; 0 = tous les objets, y compris ventes inconnues), **Rentab. min. (%)** (5), **Plus-value min. (po)** ; puis **Durée**, **Autres HDV** (le moins cher, le plus cher des deux, ignorés), **Habituel max. (%)** (50 ; 0 = désactivé).
 
-**Clic sur une ligne** : détail par palier sous le tableau (unités, coût, nouveau plancher, revente, plus-value, rentabilité, remises), avec N rapide et N max. repérés. Les ventes par jour viennent de l'application (mise à jour des prix) ; vos annonces sont ignorées ; armes et armures exclues. **L'achat reste manuel** : vérifiez chaque prix dans l'HDV, les annonces datent du scan.
+**Clic sur une ligne** : détail par palier sous le tableau (unités, coût, nouveau plancher, revente, plus-value, rentabilité, remises), avec le palier « dans le budget » et N max. repérés ; les paliers hors budget sont grisés. Les ventes par jour viennent de l'application (mise à jour des prix) ; vos annonces sont ignorées ; armes et armures exclues. **L'achat reste manuel** : vérifiez chaque prix dans l'HDV, les annonces datent du scan.
 
 ### Anomalies : erreurs de mise en vente
 
